@@ -13,7 +13,7 @@ namespace Bellatrix.Cli.E2E;
 /// The in-page collector of the "lines v1" snapshot format against real pages: headless Chrome loads each fixture
 /// page of <c>tests/fixtures/snapshot-lines/</c>, the collector runs, the formatter formats, and the result must equal
 /// the golden <c>.txt</c> that the unit tests also check against the recorded raw records. Skipped unless
-/// <c>BELLATRIX_E2E=1</c> and <c>BELLATRIX_E2E_WEB=1</c> (not run in CI). With <c>BELLATRIX_UPDATE_GOLDEN=1</c> it
+/// <c>BELLATRIX_E2E=1</c> and <c>BELLATRIX_E2E_WEB=1</c> (CI sets them only in its <c>browser-tests</c> job). With <c>BELLATRIX_UPDATE_GOLDEN=1</c> it
 /// re-records the <c>.records.json</c> files (then run the unit tests with the same variable to regenerate the
 /// <c>.txt</c> goldens from them).
 /// </summary>

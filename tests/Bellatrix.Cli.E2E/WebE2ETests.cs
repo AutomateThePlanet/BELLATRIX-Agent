@@ -48,7 +48,8 @@ public class WebE2ETests
         _ = cli.Run("web", "navigate", "--session", session, "--url", Site, "--json").Ok;
 
         var snap = cli.Run("web", "snapshot", "--session", session, "--json").Ok;
-        Assert.True(snap.GetProperty("elementCount").GetInt32() > 0);
+        Assert.True(snap.GetProperty("lineCount").GetInt32() > 0);
+        Assert.EndsWith(".lines.txt", snap.GetProperty("path").GetString());
         var path = snap.GetProperty("path").GetString()!;
 
         var found = cli.Run("web", "find", "--session", session, "--snapshot", path, "--text", "Falcon 9", "--json").Ok;
