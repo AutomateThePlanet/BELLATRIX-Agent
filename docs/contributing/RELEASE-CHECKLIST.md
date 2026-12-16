@@ -44,12 +44,19 @@ Work through this list in order; the release is published by the tag push, so ev
 4. **Install docs.** Change the version in `docs/INSTALL-PREVIEW.md` (the workflow fails without
    `--version <version>` there) and `docs/TESTING.md`.
 5. **Checks.**
-   ```bash
-   dotnet build BELLATRIX-Agent.sln
-   dotnet test tests/Bellatrix.Cli.Tests
-   powershell -File scripts/gen-readme-matrix.ps1 -Check
-   dotnet pack src/Bellatrix.Cli/Bellatrix.Cli.csproj -c Release -o artifacts/nuget -p:Version=<version>
-   ```
+   - **Framework pins.** Update `framework-pins.json` to the framework release tags (C# `5.0.0.0`, Java `4.8.0.0`,
+     TypeScript `v0.1.0` once they exist) and run the `template-api-check` workflow (Actions → Template API check →
+     Run workflow, `workflow_dispatch`) green before tagging, even when no template changed: it checks every API name
+     the templates use against those releases. `release.yml` repeats the check with `-RequireTags` and stops before
+     anything is packed or published if a pin is a branch or a commit. Locally:
+     `powershell -File scripts/template-api-check.ps1` (see its header for the local clone options).
+   - Build, tests, README matrices, pack:
+     ```bash
+     dotnet build BELLATRIX-Agent.sln
+     dotnet test tests/Bellatrix.Cli.Tests
+     powershell -File scripts/gen-readme-matrix.ps1 -Check
+     dotnet pack src/Bellatrix.Cli/Bellatrix.Cli.csproj -c Release -o artifacts/nuget -p:Version=<version>
+     ```
    Open the `.nupkg` (a zip) and check the `.nuspec`, `README.md` and `bellatrix_icon.png`.
 6. **Manual E2E checks** (a human, on the release candidate; details and expected results in
    [LIVE-VERIFICATION-CHECKLIST.md](LIVE-VERIFICATION-CHECKLIST.md)). **Record the screen during C.1 for the docs

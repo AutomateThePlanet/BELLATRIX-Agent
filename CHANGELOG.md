@@ -13,6 +13,12 @@ installs with `--add-source` ([docs/INSTALL-PREVIEW.md](docs/INSTALL-PREVIEW.md)
 ## [Unreleased]
 
 ### Added
+- Template API check (AGENTS.md rule 6): `scripts/template-api-check.ps1` and the `template-api-check` workflow check every
+  framework API name the language templates use (imports, component types, attributes, base types, enum members, app
+  members, the `Create*`/`Validate*`/`To*`/`Wait*` families) against the BELLATRIX, BELLATRIX-Java and BELLATRIX-JavaScript sources at the
+  refs pinned in `framework-pins.json`, read only, and write a JSON and markdown report; deliberate exceptions go to
+  `framework-api-exceptions.json` with a reason. The release workflow repeats the check against framework release tags.
+  The checker is a repository tool (`tools/Bellatrix.TemplateApiCheck`), not part of the `Bellatrix.Cli` package.
 - The "lines v1" snapshot format: [docs/snapshot-lines-v1.md](docs/snapshot-lines-v1.md), an in-page collector, a
   plain-C# formatter and the generated-token rules (`VolatilityRules`), with fixture pages and golden files.
 - `bellatrix web snapshot --max-lines <n> --keep <n>` and `bellatrix web find --max <n> --keep <n>`.
