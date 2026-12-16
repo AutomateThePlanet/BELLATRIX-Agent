@@ -53,7 +53,7 @@ public class WebSnapshotCommandTests : IDisposable
     [Fact]
     public void Snapshot_Inline_ReturnsTheLines_AndStillSavesThePair()
     {
-        var reply = Json(Run("web", "snapshot", "--session", "w1", "--inline"));
+        var reply = Json(Run("web", "snapshot", "--session", "w1", "--inline", "--allow-large"));
 
         Assert.Equal(17, reply.GetProperty("lines").GetArrayLength());
         Assert.StartsWith("n1 div id=root", reply.GetProperty("lines")[0].GetString());
@@ -132,6 +132,28 @@ public class WebSnapshotCommandTests : IDisposable
         Assert.False(Directory.Exists(SnapshotDir)); // nothing was captured or saved
     }
 
+    [Theory]
+    [InlineData("--text", "Sign", "text")]
+    [InlineData("--id", "root", "id")]
+    [InlineData("--data-testid", "login", "data-testid")]
+    [InlineData("--role", "button", "role")]
+    [InlineData("--name", "email", "name")]
+    [InlineData("--grep", "login", "grep")]
+    [InlineData("--interactive-only", "", "interactive-only")]
+    public void Find_QueryMode_IsLowercase_LikeTheFlag(string flag, string value, string expected)
+    {
+        var path = Json(Run("web", "snapshot", "--session", "w1")).GetProperty("path").GetString()!;
+        var args = new List<string> { "web", "find", "--snapshot", path, flag };
+        if (value.Length > 0)
+        {
+            args.Add(value);
+        }
+
+        var reply = Json(Run(args.ToArray()));
+
+        Assert.Equal(expected, reply.GetProperty("query").GetProperty("mode").GetString());
+    }
+
     [Fact]
     public void Find_OverASavedSnapshot_ReturnsLines_WithTotalAndTruncated()
     {
@@ -144,7 +166,7 @@ public class WebSnapshotCommandTests : IDisposable
         Assert.Equal(4, reply.GetProperty("total").GetInt32());
         Assert.True(reply.GetProperty("truncated").GetBoolean());
         Assert.StartsWith("n8 input data-testid=login-email", reply.GetProperty("lines")[0].GetString());
-        Assert.Equal("DataTestid", reply.GetProperty("query").GetProperty("mode").GetString());
+        Assert.Equal("data-testid", reply.GetProperty("query").GetProperty("mode").GetString());
         Assert.Equal("login", reply.GetProperty("query").GetProperty("value").GetString());
         Assert.Equal(path, reply.GetProperty("snapshot").GetString());
 

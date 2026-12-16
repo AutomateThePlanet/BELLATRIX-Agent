@@ -41,7 +41,7 @@ internal static class DesktopCommands
             Verb("list-sessions", "List the live desktop sessions (stale rows of this domain are pruned).", ListSessions, "{sessions[], count}"),
             Verb("get-title", "Get the current window title.", GetTitle, "{title}", session),
             Verb("maximize", "Maximize the current window.", Maximize, "{success}", session),
-            Verb("get-page-source", "Return the raw UIA page source XML (context-heavy; prefer snapshot + find).", GetPageSource, "{pageSource}", session),
+            Verb("get-page-source", "Return the raw UIA page source XML (guarded: needs --allow-large; prefer snapshot + find).", GetPageSource, "{pageSource}", session, Flags.AllowLarge),
             Verb("snapshot", "Capture the UI tree to a file and return only a compact reference.", Snapshot, Flags.SnapshotOutput,
                 session, Flags.SnapshotCapture) with { Aliases = new[] { "get-view-snapshot" } },
             Verb("find", "Query a saved snapshot (--snapshot) or the live view for a handful of matching nodes.", Find, Flags.FindOutput,
@@ -50,7 +50,7 @@ internal static class DesktopCommands
                 Flags.Value("automation-id", "<id>", "Nodes whose AutomationId matches."),
                 Flags.Value("control-type", "<type>", "Nodes whose ControlType matches (e.g. Button)."),
                 Flags.FindText, Flags.FindGrep, Flags.FindInteractive) with { Aliases = new[] { "query-snapshot" } },
-            Verb("take-screenshot", "Screenshot the current window.", TakeScreenshot, Flags.ScreenshotOutput, session, Flags.Out, Flags.ScreenshotInline),
+            Verb("take-screenshot", "Screenshot the current window.", TakeScreenshot, Flags.ScreenshotOutput, session, Flags.Out, Flags.ScreenshotInline, Flags.AllowLarge),
             Verb("click", "Click an element.", Click, "{success}", session, locator),
             Verb("type-text", "Type text into an element.", TypeText, "{success}", session, locator,
                 Flags.Value("text", "<text>", "Text to type.", required: true)),
@@ -230,6 +230,7 @@ internal static class DesktopCommands
 
     public static async Task<int> GetPageSource(CommandContext ctx)
     {
+        ContextGuard.Require(ctx.Options.ContainsKey("allow-large"), "get-page-source", "Use snapshot + find instead");
         var (manager, service) = ctx.BuildEngine();
         var realId = ctx.MountSession(manager);
         var pageSource = await service.GetPageSourceAsync(realId);
@@ -244,6 +245,11 @@ internal static class DesktopCommands
     /// </summary>
     public static async Task<int> Snapshot(CommandContext ctx)
     {
+        if (ctx.Options.ContainsKey("inline"))
+        {
+            ContextGuard.Require(ctx.Options.ContainsKey("allow-large"), "snapshot --inline", "Run snapshot without --inline and query it with find");
+        }
+
         var (manager, service) = ctx.BuildEngine();
         var realId = ctx.MountSession(manager);
         var nodes = await service.GetViewSnapshotAsync(realId);
@@ -308,6 +314,11 @@ internal static class DesktopCommands
 
     public static async Task<int> TakeScreenshot(CommandContext ctx)
     {
+        if (ctx.Options.ContainsKey("inline"))
+        {
+            ContextGuard.Require(ctx.Options.ContainsKey("allow-large"), "take-screenshot --inline", "Save the PNG with take-screenshot --out <file>");
+        }
+
         var (manager, service) = ctx.BuildEngine();
         var realId = ctx.MountSession(manager);
         var screenshot = await service.TakeScreenshotAsync(realId);

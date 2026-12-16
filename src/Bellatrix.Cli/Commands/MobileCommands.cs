@@ -52,7 +52,7 @@ internal static class MobileCommands
                 Flags.Value("app-id", "<id>", "Package name / bundle id.", required: true)),
             Verb("is-app-installed", "Whether an app is installed.", IsAppInstalled, "{installed}", session,
                 Flags.Value("bundle-id", "<id>", "Package name / bundle id.", required: true)),
-            Verb("get-page-source", "Return the raw page source XML (context-heavy; prefer snapshot + find).", GetPageSource, "{pageSource}", session),
+            Verb("get-page-source", "Return the raw page source XML (guarded: needs --allow-large; prefer snapshot + find).", GetPageSource, "{pageSource}", session, Flags.AllowLarge),
             Verb("snapshot", "Capture the screen's element tree to a file and return only a compact reference.", Snapshot, Flags.SnapshotOutput,
                 session, Flags.SnapshotCapture) with { Aliases = new[] { "get-view-snapshot" } },
             Verb("find", "Query a saved snapshot (--snapshot) or the live screen for a handful of matching nodes.", Find, Flags.FindOutput,
@@ -61,7 +61,7 @@ internal static class MobileCommands
                 Flags.Value("content-desc", "<text>", "Nodes whose content-desc (accessibility id) matches."),
                 Flags.Value("class", "<class>", "Nodes whose class matches (e.g. android.widget.TextView)."),
                 Flags.FindText, Flags.FindGrep, Flags.FindInteractive) with { Aliases = new[] { "query-snapshot" } },
-            Verb("take-screenshot", "Screenshot the device screen.", TakeScreenshot, Flags.ScreenshotOutput, session, Flags.Out, Flags.ScreenshotInline),
+            Verb("take-screenshot", "Screenshot the device screen.", TakeScreenshot, Flags.ScreenshotOutput, session, Flags.Out, Flags.ScreenshotInline, Flags.AllowLarge),
             Verb("click", "Tap an element.", Tap, "{success}", session, locator) with { Aliases = new[] { "tap" } },
             Verb("type-text", "Type text into an element.", TypeText, "{success}", session, locator,
                 Flags.Value("text", "<text>", "Text to type.", required: true)),
@@ -228,6 +228,7 @@ internal static class MobileCommands
 
     public static async Task<int> GetPageSource(MobileCommandContext ctx)
     {
+        ContextGuard.Require(ctx.Options.ContainsKey("allow-large"), "get-page-source", "Use snapshot + find instead");
         var (manager, service) = ctx.BuildEngine();
         var realId = ctx.MountSession(manager);
         var pageSource = await service.GetPageSourceAsync(realId);
@@ -241,6 +242,11 @@ internal static class MobileCommands
     /// </summary>
     public static async Task<int> Snapshot(MobileCommandContext ctx)
     {
+        if (ctx.Options.ContainsKey("inline"))
+        {
+            ContextGuard.Require(ctx.Options.ContainsKey("allow-large"), "snapshot --inline", "Run snapshot without --inline and query it with find");
+        }
+
         var (manager, service) = ctx.BuildEngine();
         var realId = ctx.MountSession(manager);
         var nodes = await service.GetViewSnapshotAsync(realId);
@@ -305,6 +311,11 @@ internal static class MobileCommands
 
     public static async Task<int> TakeScreenshot(MobileCommandContext ctx)
     {
+        if (ctx.Options.ContainsKey("inline"))
+        {
+            ContextGuard.Require(ctx.Options.ContainsKey("allow-large"), "take-screenshot --inline", "Save the PNG with take-screenshot --out <file>");
+        }
+
         var (manager, service) = ctx.BuildEngine();
         var realId = ctx.MountSession(manager);
         var screenshot = await service.TakeScreenshotAsync(realId);

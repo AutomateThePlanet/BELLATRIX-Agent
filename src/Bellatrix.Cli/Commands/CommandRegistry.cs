@@ -74,8 +74,11 @@ internal static class Flags
     public static readonly FlagSpec Out = Value("out", "<file.png>",
         "Write the PNG to this file instead of .bellatrix/screenshots/.");
 
+    public static readonly FlagSpec AllowLarge = Switch("allow-large",
+        "Bypass the context guard: allow output that can fill an agent's context (whole page/tree, inline image, long script result). Humans only; an agent never passes it.");
+
     public static readonly FlagSpec ScreenshotInline = Switch("inline",
-        "Return the base64 PNG inline instead of saving a file (context-heavy; avoid in agents).");
+        "Return the base64 PNG inline instead of saving a file (guarded: needs --allow-large).");
 
     public const string ScreenshotOutput = "{path, width, height} (saved PNG, default .bellatrix/screenshots/) | --inline: {screenshot (base64 PNG)}";
 
@@ -85,7 +88,8 @@ internal static class Flags
 
     public static readonly IReadOnlyList<FlagSpec> SnapshotCapture = new[]
     {
-        Switch("inline", "Return the full node array instead of the saved-file reference (context-heavy; avoid in agents)."),
+        Switch("inline", "Return the full node array instead of the saved-file reference (guarded: needs --allow-large)."),
+        AllowLarge,
         Value("grep", "<regex>", "Return only nodes whose attributes match the regex (filtered in-process)."),
         Switch("interactive-only", "Return only interactive nodes (filtered in-process)."),
     };
@@ -110,7 +114,8 @@ internal static class Flags
 
     public static readonly IReadOnlyList<FlagSpec> WebSnapshotCapture = new[]
     {
-        Switch("inline", "Return the lines in the reply as well (context-heavy; avoid in agents). The pair is saved too, so every printed ref stays resolvable."),
+        Switch("inline", "Return the lines in the reply as well (guarded: needs --allow-large). The pair is saved too, so every printed ref stays resolvable."),
+        AllowLarge,
         Value("grep", "<regex>", "Reply with only the lines whose printed fields match the regex (the full pair is still saved)."),
         Switch("interactive-only", "Reply with only the interactive lines (the full pair is still saved)."),
         WebMax,

@@ -42,6 +42,9 @@ public sealed class FakeSeleniumServer : IDisposable
     /// <summary>When set, a script run WITH an element argument (the collector's single-element mode) returns this string.</summary>
     public volatile string? ElementExecuteResult;
 
+    /// <summary>When set, a script run returns this raw JSON value (e.g. <c>null</c>) instead of <see cref="ExecuteResult"/>.</summary>
+    public volatile string? ExecuteRawJson;
+
     /// <summary>The page URL the server reports.</summary>
     public volatile string Url = "https://example.test/";
 
@@ -106,6 +109,10 @@ public sealed class FakeSeleniumServer : IDisposable
             Interlocked.Increment(ref NewSessionRequestCount);
             json = "{\"value\":{\"sessionId\":\"" + SessionId + "\",\"capabilities\":{\"browserName\":\"chrome\"}}}";
         }
+        else if (method == "GET" && path.EndsWith("/source", StringComparison.Ordinal))
+        {
+            json = "{\"value\":\"<html><body>fake</body></html>\"}";
+        }
         else if (method == "GET" && path.EndsWith("/title", StringComparison.Ordinal))
         {
             json = "{\"value\":\"Fake Shop\"}";
@@ -141,7 +148,7 @@ public sealed class FakeSeleniumServer : IDisposable
         else if (path.EndsWith("/execute/sync", StringComparison.Ordinal))
         {
             var withElement = ElementExecuteResult is not null && body.Contains("\"args\":[{", StringComparison.Ordinal);
-            json = "{\"value\":" + System.Text.Json.JsonSerializer.Serialize(withElement ? ElementExecuteResult : ExecuteResult ?? "complete") + "}";
+            json = "{\"value\":" + (ExecuteRawJson ?? System.Text.Json.JsonSerializer.Serialize(withElement ? ElementExecuteResult : ExecuteResult ?? "complete")) + "}";
         }
         else
         {

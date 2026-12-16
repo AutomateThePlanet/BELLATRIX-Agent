@@ -48,7 +48,7 @@ internal static class WebCommands
             Verb("refresh", "Reload the page.", Refresh, "{success, url}", session),
             Verb("get-title", "Get the page title.", GetTitle, "{title}", session),
             Verb("get-url", "Get the current URL.", GetUrl, "{url}", session),
-            Verb("get-page-source", "Return the raw HTML (context-heavy; prefer snapshot + find).", GetPageSource, "{pageSource}", session),
+            Verb("get-page-source", "Return the raw HTML (guarded: needs --allow-large; prefer snapshot + find/locator).", GetPageSource, "{pageSource}", session, Flags.AllowLarge),
             Verb("snapshot", "Capture the page as lines (one per element) to a file pair and return only a compact reference.", Snapshot, Flags.WebSnapshotOutput,
                 session, Flags.WebSnapshotCapture) with { Aliases = new[] { "get-view-snapshot" } },
             Verb("find", "Query a saved snapshot (--snapshot) or the live page (which is saved too) for a handful of matching lines.", Find, Flags.WebFindOutput,
@@ -74,9 +74,9 @@ internal static class WebCommands
             Verb("wait-for-element", "Wait until an element exists.", WaitForElement, "{success, found[, error]}", session, locator,
                 Flags.Value("timeout-ms", "<ms>", "Maximum wait.", @default: "30000")),
             Verb("wait-for-page-ready", "Wait until document.readyState is complete.", WaitForPageReady, "{success}", session),
-            Verb("execute-js", "Run JavaScript in the page and return its result.", ExecuteJs, "{result}", session,
-                Flags.Value("script", "<js>", "Script body (use return to produce a value).", required: true)),
-            Verb("take-screenshot", "Screenshot the viewport.", TakeScreenshot, Flags.ScreenshotOutput, session, Flags.Out, Flags.ScreenshotInline),
+            Verb("execute-js", "Run JavaScript in the page and return its result (a result over 1000 characters is withheld unless --allow-large).", ExecuteJs, "{result}", session,
+                Flags.Value("script", "<js>", "Script body (use return to produce a value).", required: true), Flags.AllowLarge),
+            Verb("take-screenshot", "Screenshot the viewport.", TakeScreenshot, Flags.ScreenshotOutput, session, Flags.Out, Flags.ScreenshotInline, Flags.AllowLarge),
         };
     }
 
@@ -214,6 +214,8 @@ internal static class WebCommands
 
     public static async Task<int> GetPageSource(WebCommandContext ctx)
     {
+        ContextGuard.Require(ctx.Options.ContainsKey("allow-large"), "get-page-source",
+            "Use snapshot + find, or locator --ref, instead");
         var (manager, service) = ctx.BuildEngine();
         var realId = ctx.MountSession(manager);
         var pageSource = await service.GetPageSourceAsync(realId);
@@ -231,6 +233,12 @@ internal static class WebCommands
         var keep = PositiveInt("keep", ctx.Opt("keep"), WebSnapshotStore.DefaultKeep);
         int? maxLines = ctx.Opt("max-lines") is { } cap ? PositiveInt("max-lines", cap, 0) : null;
         var inline = ctx.Options.ContainsKey("inline");
+        if (inline)
+        {
+            ContextGuard.Require(ctx.Options.ContainsKey("allow-large"), "snapshot --inline",
+                "Run snapshot without --inline and query it with find or locator --ref");
+        }
+
         var grep = ctx.Opt("grep");
         var interactiveOnly = ctx.Options.ContainsKey("interactive-only");
 
@@ -275,7 +283,7 @@ internal static class WebCommands
                 count = matches.Count,
                 total = matches.Total,
                 truncated = matches.Truncated,
-                query = new { mode = mode == SnapshotLinesQueryMode.Grep ? "grep" : "interactive-only", value = grep },
+                query = new { mode = QueryModeName(mode), value = grep },
             },
         });
     }
@@ -338,7 +346,7 @@ internal static class WebCommands
             count = matches.Count,
             total = matches.Total,
             truncated = matches.Truncated,
-            query = new { mode = mode.ToString(), value },
+            query = new { mode = QueryModeName(mode), value },
             snapshot = snapshotPath,
         });
     }
@@ -381,11 +389,11 @@ internal static class WebCommands
         }
 
         var result = LocatorResolver.Resolve(target, snapshot.Records, allowBrittle, service.CreateLocatorProbe(realId));
-        return JsonOutput.SuccessReadable(new
+        var reply = new Dictionary<string, object>
         {
-            @ref = "n" + number,
-            domain = "web",
-            candidates = result.Candidates.Select(c =>
+            ["ref"] = "n" + number,
+            ["domain"] = "web",
+            ["candidates"] = result.Candidates.Select(c =>
             {
                 var item = new Dictionary<string, object> { ["kind"] = c.Candidate.Kind, ["value"] = c.Candidate.Value };
                 if (c.ShadowPath.Count > 0)
@@ -406,11 +414,24 @@ internal static class WebCommands
                 };
                 return item;
             }).ToArray(),
-            lacked = result.Lacked,
-            rejected = result.Rejected,
-            note = result.Note,
-        });
+            ["lacked"] = result.Lacked,
+            ["rejected"] = result.Rejected,
+        };
+        if (!string.IsNullOrEmpty(result.Note))
+        {
+            reply["note"] = result.Note;
+        }
+
+        return JsonOutput.SuccessReadable(reply);
     }
+
+    // The printed name of a query mode (lowercase, as the flag is spelled).
+    private static string QueryModeName(SnapshotLinesQueryMode mode) => mode switch
+    {
+        SnapshotLinesQueryMode.Interactive => "interactive-only",
+        SnapshotLinesQueryMode.DataTestid => "data-testid",
+        _ => mode.ToString().ToLowerInvariant(),
+    };
 
     // The page URL without its fragment (a #anchor does not make a snapshot stale).
     private static bool SameUrl(string a, string b)
@@ -515,11 +536,17 @@ internal static class WebCommands
         var (manager, service) = ctx.BuildEngine();
         var realId = ctx.MountSession(manager);
         var result = await service.ExecuteJavaScriptAsync(realId, ctx.RequireOpt("script"));
+        ContextGuard.RequireSmallResult(ctx.Options.ContainsKey("allow-large"), result);
         return JsonOutput.Success(new { result });
     }
 
     public static async Task<int> TakeScreenshot(WebCommandContext ctx)
     {
+        if (ctx.Options.ContainsKey("inline"))
+        {
+            ContextGuard.Require(ctx.Options.ContainsKey("allow-large"), "take-screenshot --inline", "Save the PNG with take-screenshot --out <file>");
+        }
+
         var (manager, service) = ctx.BuildEngine();
         var realId = ctx.MountSession(manager);
         var screenshot = await service.TakeScreenshotAsync(realId);

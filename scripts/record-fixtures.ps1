@@ -69,7 +69,7 @@ function Save-PageSource($domainId, $startArgs, $envVars, $xmlName) {
     if ($start.exitCode -ne 0) { throw "$domainId start-session failed: $($start.text)" }
     try {
         Start-Sleep -Seconds 2
-        $ps = Invoke-Cli @($domainId, "get-page-source", "--session", "rec", "--json") $envVars
+        $ps = Invoke-Cli @($domainId, "get-page-source", "--session", "rec", "--allow-large", "--json") $envVars
         if ($ps.exitCode -ne 0 -or -not $ps.json.pageSource) { throw "$domainId get-page-source failed: $($ps.text)" }
         [IO.File]::WriteAllText((Join-Path $fixtureDir $xmlName), [string]$ps.json.pageSource, $utf8)
     } finally {
