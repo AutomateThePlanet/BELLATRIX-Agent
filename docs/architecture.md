@@ -33,10 +33,14 @@ new session is created and no background process is kept.
 An AI agent's context is its scarcest resource; a full UI tree can be hundreds of kilobytes. So:
 
 1. `bellatrix <domain> snapshot` writes the tree to `.bellatrix/snapshots/<session>-<ticks>.json` and returns only
-   `{ path, elementCount, summary }` (the summary counts interactive elements per the domain's rules).
+   `{ path, elementCount, summary }` (the summary counts interactive elements per the domain's rules). **Web** writes the
+   "lines v1" pair instead (`<session>-<ticks>.lines.txt` + `.records.json`, [snapshot-lines-v1.md](snapshot-lines-v1.md)),
+   returns `{ path, lineCount, totalLines, approxTokens, truncated, summary }` and keeps the newest 20 per session
+   (`--keep`). The records file is what a later ref-to-element step resolves against; the main agent never reads either file.
 2. The agent hands `path` plus a description to the locator specialist subagent, which returns a single locator.
 3. Where an agent has no subagents, it uses `bellatrix <domain> find --snapshot <path> --name|--text|--grep …`,
-   which returns only the matching nodes.
+   which returns only the matching nodes (web: at most `--max` lines, default 10, with `total`/`truncated`; a live web
+   `find` saves the snapshot it queried and names it, so printed refs stay resolvable).
 4. `snapshot --inline`, `get-page-source` and `take-screenshot --inline` exist but are "context-heavy";
    `take-screenshot` saves a PNG and returns `{ path, width, height }` by default.
 5. `BELLATRIX_TRACE=<file>` logs one JSON line per invocation and flags context-heavy calls, so a run can be audited.

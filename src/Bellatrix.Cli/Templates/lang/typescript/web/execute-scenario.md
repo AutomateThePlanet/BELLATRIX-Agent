@@ -1,9 +1,9 @@
 <!-- lang:component-mapping -->
 ## HTML Element → BELLATRIX Component Mapping (TypeScript)
 
-Use the snapshot `Tag` + `Type` (+ `Role`) of each validated element to pick the TypeScript component class (all from `'@bellatrix/web/components'`) for the generated Map class.
+Use the snapshot line's tag + `type=` (+ `role=`) of each validated element to pick the TypeScript component class (all from `'@bellatrix/web/components'`) for the generated Map class.
 
-| HTML element (snapshot `Tag` / `Type`) | BELLATRIX component | Typical actions (all `await`ed) |
+| HTML element (snapshot line tag / `type=`) | BELLATRIX component | Typical actions (all `await`ed) |
 |----------------------------------------|---------------------|-----------------|
 | `button`, `input type=submit/button` | `Button` | `click()` |
 | `input type=reset` | `Reset` | `click()` |

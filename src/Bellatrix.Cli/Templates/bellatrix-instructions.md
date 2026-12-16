@@ -38,7 +38,7 @@ The file is the user's and is committed; change only what the user confirmed.
 
 Never read a full UI tree (`snapshot --inline`, `get-page-source`, or a snapshot file)
 into this context. Capture a snapshot — which returns only a compact reference
-`{ path, elementCount, summary }` — then resolve each locator in one of two ways:
+(the saved file's `path`, counts and a `summary`) — then resolve each locator in one of two ways:
 
 1. **Delegate (preferred, when your agent supports subagents):** hand the description
    and the snapshot `path` to the domain's isolated **locator-specialist** subagent
@@ -101,8 +101,11 @@ Never use dynamic AutomationIds or generated ClassNames.
 ## Web domain (`bellatrix web <verb>`)
 
 Drives browsers over Selenium. Locator specialist: **`bellatrix-web-locator-specialist`**.
-Narrow query: `bellatrix web find --session <s> --snapshot <path> --data-testid "…" --json`
-(also `--id`, `--role`, `--name`, `--text`, `--grep`, `--interactive-only`).
+Narrow query: `bellatrix web find --session <s> --snapshot <path> --data-testid "…" --max 5 --json`
+(also `--id`, `--role`, `--name`, `--text`, `--grep`, `--interactive-only`; at most `--max` lines, default 10).
+`snapshot` saves a `.lines.txt` + `.records.json` pair and returns `{ path, lineCount, totalLines, approxTokens, truncated, summary }`;
+a line reads `n12 button data-testid=login-submit type=submit {Sign in}` (`[S:host>host]` marks open shadow DOM; a ref is a
+handle, not a locator). The main agent never reads those files (no Read, no `cat`, no `--inline`); only the locator specialist does.
 
 Flow: `start-session --browser <chrome|firefox|edge>` → `navigate --url` →
 `snapshot` → resolve a selector → interact with `click`/`type-text`/`clear`/`select`/

@@ -11,7 +11,7 @@ Locators are validated live with the `bellatrix web` CLI first, then written int
 
 ## Reading UI State (Context Economy — MANDATORY)
 
-Never read the full DOM into context (`snapshot --inline`, `get-page-source`, or the snapshot file). Capture a snapshot — it returns only `{ path, elementCount, summary }` — then delegate to the **`bellatrix-web-locator-specialist`** subagent (pass a description + the `path`; it returns one `{ strategy, selector }`) or query narrowly:
+Never read the full DOM into context (`snapshot --inline`, `get-page-source`). The main agent never reads a `.lines.txt` or `.records.json` file itself (no Read, no `cat`); only the locator specialist does. Capture a snapshot — it returns only `{ path, lineCount, totalLines, approxTokens, truncated, summary }` — then delegate to the **`bellatrix-web-locator-specialist`** subagent (pass a description + the `path`; it returns one `{ strategy, selector }`) or query narrowly:
 
 ```
 bellatrix web snapshot --session s --json
@@ -24,7 +24,7 @@ bellatrix web find --session s --snapshot <path> --grep "submit|continue" --json
 bellatrix web find --session s --snapshot <path> --interactive-only --json
 ```
 
-Snapshot keys: `Tag`, `Id`, `DataTestid`, `Name`, `Role`, `AriaLabel`, `Text`, `Type`, `Placeholder`, `Href`, `Class`, `Value`. `find` uses contains-matching (`--role` is exact), so a hit is a candidate — confirm uniqueness by exercising the selector live.
+Each snapshot line is `n12 button data-testid=login-submit type=submit {Sign in}`: a ref, the tag, stable `key=value` signals (`id`, `data-testid`/`data-test`/`data-qa`, `aria-label`, `role`, `name`, `placeholder`, `type`, `href`, `for`, `class`) and the element's text in braces; `[S:host>host]` after the ref marks an element inside an open shadow root. Generated ids/classes are already stripped, and a ref is a handle, not a locator. `find` prints at most `--max` lines (default 10) with `total`/`truncated`; it uses contains-matching (`--role` is exact), so a hit is a candidate — confirm uniqueness by exercising the selector live.
 
 ## CLI Selector Strategies (`--strategy`)
 

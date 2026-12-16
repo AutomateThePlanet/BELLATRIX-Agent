@@ -1,9 +1,9 @@
 <!-- lang:component-mapping -->
 ## HTML Element → BELLATRIX Component Mapping
 
-Use the snapshot `Tag` + `Type` (+ `Role`) of each validated element to pick the C# component type for the generated Map file.
+Use the snapshot line's tag + `type=` (+ `role=`) of each validated element to pick the C# component type for the generated Map file.
 
-| HTML element (snapshot `Tag` / `Type`) | BELLATRIX component | Typical actions |
+| HTML element (snapshot line tag / `type=`) | BELLATRIX component | Typical actions |
 |----------------------------------------|---------------------|-----------------|
 | `button`, `input type=submit/button` | `Button` | `Click()` |
 | `input type=reset` | `Reset` | `Click()` |

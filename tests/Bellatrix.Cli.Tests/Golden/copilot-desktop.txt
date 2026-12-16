@@ -62,7 +62,7 @@ applyTo: "**"
 Drive UI automation with the **`bellatrix <domain> <verb>`** CLI. It runs no model and
 holds no credentials — all inference is yours. The driver, browser server, or device
 is the user's to run; never start, stop, or probe it (if a command returns a
-# sha256: bc12e98524fffd94
+# sha256: d2bcd442b50a138f
 # file: .github/skills/bellatrix-desktop-components/SKILL.md
 ---
 name: bellatrix-desktop-components

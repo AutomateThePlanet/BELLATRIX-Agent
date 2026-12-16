@@ -11,7 +11,7 @@ Automatically execute SPECTRA manual test cases by driving a live browser throug
 - `bellatrix web` CLI — browser interaction (navigate, click, type, read, snapshot)
 - `spectra/*` tools — execution state (start run, read test, advance test, finalize)
 
-> **MANDATORY — context economy:** `snapshot` returns only `{ path, elementCount, summary }`. Never read the snapshot file, `snapshot --inline`, or `get-page-source` into this conversation. Resolve each locator with the **`bellatrix-web-locator-specialist`** subagent (description + snapshot `path`) or `bellatrix web find --session <s> --snapshot <path> --data-testid|--id|--role|--name|--text|--grep … --json`.
+> **MANDATORY — context economy:** `snapshot` returns only `{ path, lineCount, …, summary }`. The main agent never reads a `.lines.txt` or `.records.json` file itself (no Read, no `cat`), and never runs `snapshot --inline` or `get-page-source`. Resolve each locator with the **`bellatrix-web-locator-specialist`** subagent (description + snapshot `path`) or `bellatrix web find --session <s> --snapshot <path> --data-testid|--id|--role|--name|--text|--grep … --json`.
 
 ---
 

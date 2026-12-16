@@ -3,7 +3,8 @@
 A compact, line-oriented description of a web page for an AI agent that has to choose a locator. One element per line,
 a few stable signals per element, no state. It replaces the JSON snapshot that lists every visible element with its
 class string and full `innerText`. This page is the specification; the code is
-`src/Bellatrix.Execution/Snapshots/Lines/`. The `snapshot` and `find` commands do not use it yet.
+`src/Bellatrix.Execution/Snapshots/Lines/`. The web `snapshot` and `find` commands use it as their only format
+(desktop and mobile snapshots are unchanged); see "In the commands" below.
 
 ## Two parts
 
@@ -78,6 +79,37 @@ will not survive a rebuild. Non-interactive wrappers are never listed this way, 
 
 `SnapshotLinesFormatter.Format` returns `TotalLines`, `ApproxTokens` (characters / 4, rounded up, of the printed text)
 and, with `MaxLines`, the first N lines and `Truncated = true`. Callers must surface `Truncated`; the text carries no marker.
+
+## In the commands
+
+`bellatrix web snapshot` saves a pair under `.bellatrix/snapshots/`, both named `<session>-<ticks>`:
+
+| File | Content |
+|------|---------|
+| `.lines.txt` | the lines above, one per line (what an agent may read, if it is the locator specialist) |
+| `.records.json` | `{ "version": 1, "capturedAtUtc", "records": [...] }`: every raw collector record (also the dropped wrappers, with `parent`), plus `"ref": n` on each printed one. A later step resolves a ref to an element from it. |
+
+The reply is a reference: `{ path, sessionId, lineCount, totalLines, approxTokens, truncated, summary { interactive, topTags } }`.
+
+- `--keep <n>` (default 20): after saving, older pairs of the same session beyond the newest `n` are deleted. Other sessions, desktop/mobile snapshots and any other file are never touched.
+- `--max-lines <n>`: caps `.lines.txt` at `n` lines and sets `truncated: true`; the records file and `find` still cover the whole page.
+- `--inline`: also returns the lines (context-heavy; the pair is saved anyway).
+- `--grep <regex>` / `--interactive-only`: the pair is always the full page; the reply adds `matches { lines, count, total, truncated, query }`, at most `--max` lines (default 10).
+
+`bellatrix web find` returns `{ lines, count, total, truncated, query { mode, value }, snapshot }`: matching lines in document
+order, at most `--max` (default 10); `total` counts all matches. With `--snapshot <path>` (either file of a pair) it needs no driver;
+without it, it captures the live page, **saves the pair** (retention applies) and returns its path in `snapshot`, so every ref it printed
+can be resolved later. Matching is over the printed fields only, never over generated or unprinted data:
+
+| Filter | Matches |
+|--------|---------|
+| `--text` | full (uncut) text, `aria-label`, `placeholder`: contains, case-insensitive |
+| `--id` | printed `id`: contains |
+| `--data-testid` | `data-testid`, `data-test`, `data-qa`: contains |
+| `--name` | `name`: contains |
+| `--role` | `role`: equals |
+| `--grep` | regex, case-insensitive, applied to each printed field separately (tag, each key's value, each printed class token, full text) |
+| `--interactive-only` | the interactive lines: links, buttons, inputs, selects, options, textareas, labels, summaries, interactive ARIA roles |
 
 ## Intentionally excluded
 

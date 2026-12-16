@@ -33,17 +33,17 @@ All element verbs accept `--strategy css|xpath|id|class|name|tag|linktext|partia
 
 ### Reading the Element Type from a Snapshot
 
-Each snapshot node carries `Tag` (lowercase), `Type`, and `Role` — use them to choose the component:
+Each snapshot line starts with the element's tag (lowercase) and prints `type=` (inputs and buttons) and `role=` when present — use them to choose the component:
 
-| Snapshot | Means |
-|----------|-------|
-| `Tag: input`, `Type: password` | Password field |
-| `Tag: input`, `Type: checkbox` | Checkbox |
-| `Tag: div`, `Role: button` | Clickable non-button element — type it as a clickable component |
-| `Tag: a`, `Href: …` | Link |
-| `Tag: select` | Native dropdown — the CLI `select` verb works; a custom dropdown needs click + re-snapshot + click |
+| Snapshot line | Means |
+|---------------|-------|
+| `input type=password …` | Password field |
+| `input type=checkbox …` | Checkbox |
+| `div role=button …` | Clickable non-button element — type it as a clickable component |
+| `a href=… {…}` | Link |
+| `select …` | Native dropdown — the CLI `select` verb works; a custom dropdown needs click + re-snapshot + click |
 
-`--interactive-only` keeps tags `button`, `input`, `select`, `a`, `textarea`, `option` and roles `button`, `link`, `checkbox`, `radio`, `textbox`, `combobox`, `menuitem`, `tab`, `switch`.
+`--interactive-only` keeps links, buttons, inputs, selects, options, textareas, labels, summaries and elements with an interactive ARIA role.
 
 Always resolve a locator from a fresh snapshot, interact, and re-snapshot after the DOM changes. Prefer `data-testid`; fall back per the ladder in `bellatrix-web-locators-and-waits`.
 

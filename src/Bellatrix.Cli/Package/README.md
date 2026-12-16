@@ -71,8 +71,8 @@ command prints one line of JSON.
 ```
 bellatrix web start-session --browser chrome --session w1
 bellatrix web navigate --session w1 --url https://demos.bellatrix.solutions/
-bellatrix web snapshot --session w1          # saved to .bellatrix/snapshots/ -> { path, elementCount, summary }
-bellatrix web find --session w1 --snapshot <path> --text "Falcon 9"
+bellatrix web snapshot --session w1          # saved to .bellatrix/snapshots/ (.lines.txt + .records.json) -> { path, lineCount, totalLines, approxTokens, truncated, summary }
+bellatrix web find --session w1 --snapshot <path> --text "Falcon 9"   # -> { lines[], count, total, truncated, ... }, at most --max (10)
 bellatrix web click --session w1 --locator "<selector>"
 bellatrix web close-session --session w1
 ```

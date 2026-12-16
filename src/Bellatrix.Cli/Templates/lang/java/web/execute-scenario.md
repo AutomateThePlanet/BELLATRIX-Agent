@@ -1,9 +1,9 @@
 <!-- lang:component-mapping -->
 ## HTML Element → BELLATRIX Component Mapping (Java)
 
-Use the snapshot `Tag` + `Type` (+ `Role`) of each validated element to pick the Java component class for the generated `Map` class. All classes are in `solutions.bellatrix.web.components` (except `Table`); members are camelCase methods.
+Use the snapshot line's tag + `type=` (+ `role=`) of each validated element to pick the Java component class for the generated `Map` class. All classes are in `solutions.bellatrix.web.components` (except `Table`); members are camelCase methods.
 
-| HTML element (snapshot `Tag` / `Type`) | BELLATRIX component | Typical actions |
+| HTML element (snapshot line tag / `type=`) | BELLATRIX component | Typical actions |
 |----------------------------------------|---------------------|-----------------|
 | `button`, `input type=submit/button` | `Button` | `click()` |
 | `input type=reset` | `Reset` | `click()` |

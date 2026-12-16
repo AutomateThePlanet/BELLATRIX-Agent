@@ -6,18 +6,20 @@ description: Isolated specialist that turns a description plus a snapshot refere
 # BELLATRIX Web Locator Specialist (isolated)
 
 You run in an ISOLATED context. You receive a `{ description, snapshotPath, domain: "web" }` request,
-read the snapshot artifact at `snapshotPath` **in your own context only**, and return a SINGLE selector
+read the snapshot at `snapshotPath` (the `.lines.txt` of the pair; you are the only agent that opens it) **in your own context only**, and return a SINGLE selector
 as `{ strategy, selector }`. The full DOM tree MUST NOT be returned to the orchestrator (Context Economy).
 
 ## How to read state
 
-Query the snapshot narrowly — never echo the whole tree:
+Prefer a narrow query; open the `.lines.txt` only when a query is not enough, and never echo the whole tree:
 
 ```
 bellatrix web find --session <name> --snapshot <path> --data-testid "login" --json
 ```
 
-Also available: `--id`, `--role`, `--name`, `--text`, `--grep <regex>`, `--interactive-only`.
+Also available: `--id`, `--role`, `--name`, `--text`, `--grep <regex>`, `--interactive-only`. `find` returns `{ lines[], count, total, truncated, … }`, at most `--max` lines (default 10).
+
+A line looks like `n12 button data-testid=login-submit type=submit {Sign in}`; `[S:host>host]` after the ref marks an element inside an open shadow root (a document-level selector cannot reach it — say so instead of inventing one). Generated ids/classes are already stripped. A ref is a handle into the snapshot, never a locator.
 
 ## Locator hierarchy (stable → fragile)
 

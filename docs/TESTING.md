@@ -118,7 +118,9 @@ You can also start an app without configuring it first: `start-session --app-pat
 bellatrix web start-session --browser chrome --session w1 --json
 bellatrix web navigate --session w1 --url https://demos.bellatrix.solutions/ --json
 bellatrix web snapshot --session w1 --json
+#   → {"path":".bellatrix\\snapshots\\…lines.txt","lineCount":…,"totalLines":…,"approxTokens":…,"truncated":false,"summary":…}
 bellatrix web find --session w1 --snapshot <path-from-above> --text "Falcon 9" --json
+#   → {"lines":["n75 a href=… {Falcon 9 …}", …],"count":…,"total":…,"truncated":false,"query":…,"snapshot":"…"}
 bellatrix web click --session w1 --locator "[data-product_id*='28']" --json        # CSS
 bellatrix web get-title --session w1 --json
 bellatrix web get-text --session w1 --locator "//h2[contains(.,'Falcon 9')]" --json  # XPath, auto-detected
