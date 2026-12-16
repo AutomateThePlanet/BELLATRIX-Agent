@@ -14,6 +14,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- The in-page collector of the "lines v1" snapshot format (docs/snapshot-lines-v1.md). -->
+    <EmbeddedResource Include="Snapshots\Lines\snapshot-lines-collector.js" LogicalName="Bellatrix.Execution.Snapshots.Lines.snapshot-lines-collector.js" />
+  </ItemGroup>
+
+  <ItemGroup>
     <!-- Protocol-agnostic driver engine: shared by the CLI and the retained MCP shim. -->
     <PackageReference Include="Appium.WebDriver" Version="5.1.0" />
     <!-- Web domain (Selenium). Pinned to the Selenium version Appium 5.1.0 already resolves (4.23.0)
