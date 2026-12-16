@@ -1,0 +1,264 @@
+{
+  "negative": {
+    "headings": "(do(es)? not exist|not exist|\\bwrong\\b|forbidden|anti-?pattern|mistakes|pitfalls|compile errors?|build errors?)",
+    "columns": "(do not use|\\bwrong\\b|does not exist|not exist|\\bavoid\\b|incorrect|\\bbad\\b)",
+    "proseLines": "(does not exist|doesn't exist|do not exist|don't exist|no such|non-?existent|does not compile|type error|there (is|are) [*_]*no\\b|\\bhas no\\b|\\bhave no\\b|\\bno\\s+[*_]*\\x60|\\bneither\\b|known (built-in )?gaps?|no longer|not available|\\(no |\\bwrong\\b|incorrect|not supported|(is|are) not (a |an )?(valid|real))",
+    "codeComments": "\\b(WRONG|BAD|INCORRECT|DO NOT|DON'T|NOT EXIST|DOES NOT EXIST|DOESN'T EXIST|NEVER|AVOID|INVALID|OBSOLETE)\\b",
+    "positiveComments": "\\b(CORRECT|RIGHT|GOOD|OK|PREFERRED|INSTEAD)\\b"
+  },
+  "languages": {
+    "csharp": {
+      "fences": [
+        "csharp",
+        "cs"
+      ],
+      "rootPrefix": "Bellatrix",
+      "sourceExtension": ".cs",
+      "excludePaths": [
+        "/bin/",
+        "/obj/"
+      ],
+      "domains": {
+        "web": [
+          "src/Bellatrix.Core",
+          "src/Bellatrix.Web"
+        ],
+        "desktop": [
+          "src/Bellatrix.Core",
+          "src/Bellatrix.Desktop"
+        ],
+        "mobile": [
+          "src/Bellatrix.Core",
+          "src/Bellatrix.Mobile"
+        ]
+      },
+      "families": [
+        "Create(All)?By\\w+",
+        "Validate\\w+",
+        "To(Be|Has|Have|Not|Exist|Is)\\w*",
+        "Wait\\w*"
+      ],
+      "appTypes": [
+        "App",
+        "AndroidApp",
+        "IOSApp",
+        "DesktopApp"
+      ],
+      "thirdParty": [
+        "Test",
+        "TestFixture",
+        "TestCase",
+        "TestCaseSource",
+        "Category",
+        "SetUp",
+        "TearDown",
+        "OneTimeSetUp",
+        "OneTimeTearDown",
+        "SetUpFixture",
+        "Assert",
+        "Is",
+        "Does",
+        "Has",
+        "Throws",
+        "Retry",
+        "Order",
+        "Ignore",
+        "Explicit",
+        "Parallelizable",
+        "Description",
+        "Author",
+        "Values",
+        "Range",
+        "Repeat",
+        "MaxTime",
+        "Timeout",
+        "TestClass",
+        "TestMethod",
+        "TestCategory",
+        "TestInitialize",
+        "TestCleanup",
+        "ClassInitialize",
+        "ClassCleanup",
+        "AssemblyInitialize",
+        "AssemblyCleanup",
+        "DataRow",
+        "DataTestMethod",
+        "TestContext",
+        "Owner",
+        "Priority",
+        "TestProperty",
+        "Attribute",
+        "AttributeUsage",
+        "AttributeTargets",
+        "Serializable",
+        "Obsolete",
+        "Flags",
+        "Exception",
+        "ArgumentException",
+        "DateTime",
+        "TimeSpan",
+        "Task",
+        "List",
+        "Dictionary",
+        "IEnumerable",
+        "Environment",
+        "Path",
+        "File",
+        "Directory",
+        "Console",
+        "Math",
+        "String",
+        "Enum",
+        "By",
+        "Keys",
+        "ScreenOrientation",
+        "ExpectedConditions",
+        "WebDriverWait",
+        "Actions",
+        "IWebElement",
+        "IWebDriver",
+        "Cookie",
+        "AppiumBy"
+      ],
+      "placeholders": [
+        "MyComponent",
+        "CustomComponent"
+      ]
+    },
+    "java": {
+      "fences": [
+        "java"
+      ],
+      "rootPrefix": "solutions.bellatrix",
+      "sourceExtension": ".java",
+      "excludePaths": [
+        "/src/test/"
+      ],
+      "domains": {
+        "web": [
+          "bellatrix.core/src/main/java",
+          "bellatrix.web/src/main/java"
+        ],
+        "desktop": [
+          "bellatrix.core/src/main/java",
+          "bellatrix.desktop/src/main/java"
+        ],
+        "mobile": [
+          "bellatrix.core/src/main/java",
+          "bellatrix.android/src/main/java",
+          "bellatrix.ios/src/main/java"
+        ]
+      },
+      "families": [
+        "by[A-Z]\\w*",
+        "createBy\\w+",
+        "validate[A-Z]\\w*",
+        "to(Be|Have|Has|Exist|NotExist)\\w*",
+        "waitTo\\w+",
+        "getShadowRoot"
+      ],
+      "appTypes": [
+        "App",
+        "BellatrixApp"
+      ],
+      "thirdParty": [
+        "Test",
+        "ParameterizedTest",
+        "CsvSource",
+        "MethodSource",
+        "ValueSource",
+        "DisplayName",
+        "Tag",
+        "TestInstance",
+        "BeforeEach",
+        "AfterEach",
+        "BeforeAll",
+        "AfterAll",
+        "Nested",
+        "Disabled",
+        "RepeatedTest",
+        "Assertions",
+        "DataProvider",
+        "BeforeMethod",
+        "AfterMethod",
+        "BeforeClass",
+        "AfterClass",
+        "BeforeSuite",
+        "AfterSuite",
+        "Listeners",
+        "Assert",
+        "SoftAssert",
+        "Override",
+        "Retention",
+        "Target",
+        "Repeatable",
+        "Documented",
+        "Inherited",
+        "FunctionalInterface",
+        "SuppressWarnings",
+        "Deprecated",
+        "SafeVarargs",
+        "ElementType",
+        "RetentionPolicy",
+        "Duration",
+        "Thread",
+        "Optional",
+        "By",
+        "Keys",
+        "Actions",
+        "WebDriverWait",
+        "ExpectedConditions",
+        "ScreenOrientation"
+      ],
+      "placeholders": [
+        "MyComponent",
+        "CustomComponent"
+      ]
+    },
+    "typescript": {
+      "fences": [
+        "ts",
+        "typescript"
+      ],
+      "rootPrefix": "@bellatrix/",
+      "sourceExtension": ".ts",
+      "excludePaths": [
+        "/node_modules/",
+        ".test.ts",
+        ".spec.ts"
+      ],
+      "domains": {
+        "web": [
+          "@bellatrix/core/src",
+          "@bellatrix/web/src",
+          "@bellatrix/extras/web/src",
+          "@bellatrix/runner/src"
+        ],
+        "desktop": [
+          "@bellatrix/core/src"
+        ],
+        "mobile": [
+          "@bellatrix/core/src",
+          "@bellatrix/appium/src",
+          "@bellatrix/runner/src"
+        ]
+      },
+      "families": [
+        "by[A-Z]\\w*",
+        "allBy[A-Z]\\w*",
+        "validate[A-Z]\\w*",
+        "to(Be|Have|Has|Exist|NotExist)\\w*",
+        "waitTo\\w+",
+        "getShadowRoot"
+      ],
+      "appTypes": [
+        "App"
+      ],
+      "thirdParty": [],
+      "placeholders": [
+        "MyComponent",
+        "CustomComponent"
+      ]
+    }
+  }
+}
