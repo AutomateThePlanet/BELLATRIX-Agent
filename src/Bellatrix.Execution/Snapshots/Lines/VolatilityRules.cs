@@ -21,7 +21,8 @@ public enum TokenKind
 /// </summary>
 public static class VolatilityRules
 {
-    private sealed record Rule(string Name, Regex Pattern, bool ForId, bool ForClass);
+    // A rule may have one pattern per kind; null means the rule does not apply to that kind.
+    private sealed record Rule(string Name, Regex? IdPattern, Regex? ClassPattern);
 
     // Order matters only for which rule is reported; any match makes the token generated.
     private static readonly Rule[] Rules =
@@ -65,8 +66,10 @@ public static class VolatilityRules
         // 0b9f3c1e-4a5b-4c6d-8e7f-1a2b3c4d5e6f. It needs a digit, so words such as deadbeef survive.
         Both("hex-suffix", @"(?i)^(?:.*[-_.])?(?=[0-9a-f]*\d)[0-9a-f]{8,}$"),
 
-        // Auto-numbered ids: prefix-1234, ember1234, mui-12345, input_48213 (3+ digits); and purely numeric ids.
-        OnlyId("numeric-suffix", @"^[A-Za-z][A-Za-z0-9_-]*?[-_]?\d{3,}$"),
+        // Auto-numbered names. Ids: prefix-1234, ember1234, mui-12345, input_48213 (3+ digits, separator optional).
+        // Classes: page-item-3342, row-1287 (a - or _ then 4+ digits; 3 digits would catch the utility scales
+        // w-100, duration-300, bg-blue-500). Purely numeric ids are a rule of their own.
+        IdAndClass("numeric-suffix", @"^[A-Za-z][A-Za-z0-9_-]*?[-_]?\d{3,}$", @"^[A-Za-z][A-Za-z0-9_-]*[-_]\d{4,}$"),
         OnlyId("numeric-id", @"^\d+$"),
     };
 
@@ -84,7 +87,7 @@ public static class VolatilityRules
         var value = token.Trim();
         foreach (var rule in Rules)
         {
-            if ((kind == TokenKind.Id ? rule.ForId : rule.ForClass) && rule.Pattern.IsMatch(value))
+            if ((kind == TokenKind.Id ? rule.IdPattern : rule.ClassPattern)?.IsMatch(value) == true)
             {
                 return rule.Name;
             }
@@ -99,9 +102,16 @@ public static class VolatilityRules
     /// <summary>True when a single class token looks generated.</summary>
     public static bool IsGeneratedClass(string? token) => MatchingRule(token, TokenKind.Class) is not null;
 
-    private static Rule Both(string name, string pattern) => new(name, Compile(pattern), true, true);
+    private static Rule Both(string name, string pattern)
+    {
+        var regex = Compile(pattern);
+        return new Rule(name, regex, regex);
+    }
 
-    private static Rule OnlyId(string name, string pattern) => new(name, Compile(pattern), true, false);
+    private static Rule OnlyId(string name, string pattern) => new(name, Compile(pattern), null);
+
+    private static Rule IdAndClass(string name, string idPattern, string classPattern)
+        => new(name, Compile(idPattern), Compile(classPattern));
 
     private static Regex Compile(string pattern)
         => new(pattern, RegexOptions.CultureInvariant | RegexOptions.Compiled, TimeSpan.FromSeconds(1));

@@ -6,3 +6,4 @@ n5 strong {$1,299.00}
 n6 p {A deliberately long paragraph with irregular whitespace that keeps going until i...}
 n7 a href=/help {Need help?}
 n8 button data-testid=pay {Pay now}
+n9 button data-testid=shout {Sign in}

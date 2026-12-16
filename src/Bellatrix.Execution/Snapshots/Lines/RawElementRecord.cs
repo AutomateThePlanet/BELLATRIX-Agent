@@ -34,8 +34,11 @@ public sealed class RawElementRecord
     /// <summary>The element's own text nodes, raw; null when blank.</summary>
     [JsonPropertyName("ownText")] public string? OwnText { get; set; }
 
-    /// <summary>The element's rendered text; only collected for interactive elements (null for the others).</summary>
-    [JsonPropertyName("innerText")] public string? InnerText { get; set; }
+    /// <summary>
+    /// The element's <c>textContent</c> (DOM text, so CSS such as <c>text-transform</c> never changes it); only collected
+    /// for interactive elements (null for the others).
+    /// </summary>
+    [JsonPropertyName("textContent")] public string? TextContent { get; set; }
 
     /// <summary>True when the element has a rendered, non-empty box (or <c>display: contents</c>).</summary>
     [JsonPropertyName("visible")] public bool Visible { get; set; }

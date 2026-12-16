@@ -6,13 +6,13 @@
 // anonymous wrappers) lives in the C# formatter (SnapshotLinesFormatter), so it can be reused unchanged.
 //
 // JS decides only: visibility, skipping script/style/template/hidden inputs, which elements are interactive (only
-// they carry innerText), and how to walk (open shadow roots and slots are entered; closed roots cannot be).
+// they carry textContent), and how to walk (open shadow roots and slots are entered; closed roots cannot be).
 //
-// Record: { tag, parent, attrs?, ownText?, innerText?, visible, hostChain? }
+// Record: { tag, parent, attrs?, ownText?, textContent?, visible, hostChain? }
 //   parent    index of the record this element was reached from (-1 for the root), for the formatter's use
 //   attrs     raw values of: id data-testid data-test data-qa aria-label role name placeholder type href for class
 //   ownText   the element's own text nodes, raw (omitted when blank)
-//   innerText only for interactive elements (may be an empty string)
+//   textContent only for interactive elements (may be an empty string); DOM text, never CSS-rendered text
 //   visible   rendered with a non-empty box (display:contents counts as visible); false is kept, not dropped
 //   hostChain tag names of the shadow hosts that enclose the element, outermost first
 return (function () {
@@ -107,7 +107,7 @@ return (function () {
 
         var own = ownTextOf(el);
         if (own !== '') record.ownText = own;
-        if (isInteractive(el)) record.innerText = el.innerText || '';
+        if (isInteractive(el)) record.textContent = el.textContent || '';
         record.visible = isVisible(el, style);
 
         var chain = hostChainOf(el);

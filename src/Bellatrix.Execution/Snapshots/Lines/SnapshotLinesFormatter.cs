@@ -170,7 +170,7 @@ public static class SnapshotLinesFormatter
         }
 
         var own = Normalize(record.OwnText);
-        var full = own.Length > 0 ? own : record.IsInteractive ? Normalize(record.InnerText) : string.Empty;
+        var full = own.Length > 0 ? own : record.IsInteractive ? Normalize(record.TextContent) : string.Empty;
         return (Cut(full, MaxTextLength), full);
     }
 
@@ -182,7 +182,7 @@ public static class SnapshotLinesFormatter
         while (parent >= 0 && parent < index)
         {
             var ancestor = records[parent];
-            if (ancestor.IsInteractive && Normalize(ancestor.InnerText).Contains(text, StringComparison.OrdinalIgnoreCase))
+            if (ancestor.IsInteractive && Normalize(ancestor.TextContent).Contains(text, StringComparison.OrdinalIgnoreCase))
             {
                 return true;
             }
@@ -206,7 +206,7 @@ public static class SnapshotLinesFormatter
         line.Append('n').Append(ordinal);
         if (record.HostChain.Count > 0)
         {
-            line.Append(" S:").Append(string.Join('>', record.HostChain));
+            line.Append(" [S:").Append(string.Join('>', record.HostChain)).Append(']');
         }
 
         line.Append(' ').Append(record.Tag);

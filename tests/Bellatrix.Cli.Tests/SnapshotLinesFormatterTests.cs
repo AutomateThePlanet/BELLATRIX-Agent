@@ -6,14 +6,14 @@ namespace Bellatrix.Cli.Tests;
 /// <summary>"lines v1" formatter rules on hand-built records (the fixture goldens are in <see cref="SnapshotLinesFixtureTests"/>).</summary>
 public class SnapshotLinesFormatterTests
 {
-    private static RawElementRecord Rec(string tag, string? own = null, string? inner = null, int parent = -1,
+    private static RawElementRecord Rec(string tag, string? own = null, string? content = null, int parent = -1,
         bool visible = true, string[]? host = null, params (string Key, string Value)[] attrs)
         => new()
         {
             Tag = tag,
             Parent = parent,
             OwnText = own,
-            InnerText = inner,
+            TextContent = content,
             Visible = visible,
             HostChain = host?.ToList() ?? new List<string>(),
             Attrs = attrs.ToDictionary(a => a.Key, a => a.Value),
@@ -94,13 +94,13 @@ public class SnapshotLinesFormatterTests
     }
 
     [Fact]
-    public void Text_IsOwnText_OrInnerTextForAControlWithoutOwnText_Collapsed()
+    public void Text_IsOwnText_OrTextContentForAControlWithoutOwnText_Collapsed()
     {
         var lines = Format(
             Rec("p", own: "  Hello \n   world  "),
-            Rec("button", inner: "  Pay\n now ", attrs: ("name", "pay")),
-            Rec("button", own: "Own", inner: "Own and more", attrs: ("name", "own")),
-            Rec("div", inner: "innerText of a wrapper is not collected", attrs: ("id", "w")));
+            Rec("button", content: "  Pay\n now ", attrs: ("name", "pay")),
+            Rec("button", own: "Own", content: "Own and more", attrs: ("name", "own")),
+            Rec("div", content: "textContent of a wrapper is not collected", attrs: ("id", "w")));
 
         Assert.Equal("n1 p {Hello world}\nn2 button name=pay {Pay now}\nn3 button name=own {Own}\nn4 div id=w", lines);
     }
@@ -119,9 +119,9 @@ public class SnapshotLinesFormatterTests
     public void SelectAndTextarea_ShowNoText_ButTheirOptionsDo()
     {
         var lines = Format(
-            Rec("select", inner: "Small\nLarge", attrs: ("name", "size")),
-            Rec("option", own: "Small", inner: "Small", parent: 0),
-            Rec("textarea", own: "typed content", inner: "typed content", attrs: ("name", "notes")));
+            Rec("select", content: "Small\nLarge", attrs: ("name", "size")),
+            Rec("option", own: "Small", content: "Small", parent: 0),
+            Rec("textarea", own: "typed content", content: "typed content", attrs: ("name", "notes")));
 
         Assert.Equal("n1 select name=size\nn2 option {Small}\nn3 textarea name=notes", lines);
     }
@@ -149,18 +149,18 @@ public class SnapshotLinesFormatterTests
             Rec("p", own: "Light"));
 
         Assert.Equal(
-            "n1 h1 {Title}\nn2 S:app-shell>user-card button {Inner}\nn3 S:app-shell a href=/ {Outer}\nn4 p {Light}", lines);
+            "n1 h1 {Title}\nn2 [S:app-shell>user-card] button {Inner}\nn3 [S:app-shell] a href=/ {Outer}\nn4 p {Light}", lines);
     }
 
     [Fact]
     public void KeylessTextInsideAControl_IsNotRepeated_ButKeyedOrUncoveredTextIs()
     {
         var lines = Format(
-            Rec("a", inner: "Need help?", attrs: ("href", "/help")),
+            Rec("a", content: "Need help?", attrs: ("href", "/help")),
             Rec("span", own: "Need help?", parent: 0),
             Rec("span", own: "Need", parent: 1),
             Rec("span", own: "keyed", parent: 0, attrs: ("class", "label")),
-            Rec("label", own: "Name", inner: "Name (required)", attrs: ("for", "n")),
+            Rec("label", own: "Name", content: "Name (required)", attrs: ("for", "n")),
             Rec("span", own: "(required)", parent: 4),
             Rec("span", own: "elsewhere", parent: 4));
 
@@ -236,7 +236,7 @@ public class SnapshotLinesFormatterTests
     public void ParseArray_ReadsTheCollectorJson()
     {
         var records = RawElementRecord.ParseArray(
-            "[{\"tag\":\"button\",\"parent\":0,\"attrs\":{\"role\":\"Tab Other\"},\"innerText\":\"x\",\"visible\":true,\"hostChain\":[\"a-b\"]}]");
+            "[{\"tag\":\"button\",\"parent\":0,\"attrs\":{\"role\":\"Tab Other\"},\"textContent\":\"x\",\"visible\":true,\"hostChain\":[\"a-b\"]}]");
 
         var record = Assert.Single(records);
         Assert.Equal("button", record.Tag);

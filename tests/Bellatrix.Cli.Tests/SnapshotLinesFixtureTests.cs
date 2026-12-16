@@ -72,7 +72,7 @@ public class SnapshotLinesFixtureTests
     [InlineData("react-hashed", new[] { "Products", "Cart", "menu-toggle", "Sign in", "login-email", "login-password", "Remember me", "login-submit", "Cancel", "Need an account?", "Register" })]
     [InlineData("angular-vue", new[] { "Your cart", "Falcon 9 model", "Remove", "Coupon code", "Write the fixtures", "todo-delete", "Review the golden files", "Details" })]
     [InlineData("shadow-dom", new[] { "Shadow DOM", "Menu", "Search users", "Edit (slotted)", "Save", "Light DOM note", "After the shadow roots" })]
-    [InlineData("deep-wrappers", new[] { "Checkout", "ships in two days", "Order total", "1,299.00", "Need help?", "Pay now" })]
+    [InlineData("deep-wrappers", new[] { "Checkout", "ships in two days", "Order total", "1,299.00", "Need help?", "Pay now", "Sign in" })]
     public void KnownMarkers_AppearInDocumentOrder(string fixture, string[] markers)
     {
         var text = Format(fixture).Text;
@@ -127,10 +127,10 @@ public class SnapshotLinesFixtureTests
     {
         var text = Format("shadow-dom").Text;
 
-        Assert.Matches(new Regex(@"n\d+ S:app-shell button id=shell-menu "), text);
-        Assert.Matches(new Regex(@"n\d+ S:app-shell>user-card input "), text);
-        Assert.Matches(new Regex(@"n\d+ S:app-shell>user-card button class=primary-action "), text);
-        Assert.Matches(new Regex(@"n\d+ S:app-shell button data-testid=slotted-edit "), text); // slotted: lives in the outer root
+        Assert.Matches(new Regex(@"n\d+ \[S:app-shell\] button id=shell-menu "), text);
+        Assert.Matches(new Regex(@"n\d+ \[S:app-shell>user-card\] input "), text);
+        Assert.Matches(new Regex(@"n\d+ \[S:app-shell>user-card\] button class=primary-action "), text);
+        Assert.Matches(new Regex(@"n\d+ \[S:app-shell\] button data-testid=slotted-edit "), text); // slotted: lives in the outer root
         Assert.Matches(new Regex(@"n\d+ p class=light-note "), text);
         Assert.Matches(new Regex(@"n\d+ button id=after-shadow "), text);
         Assert.DoesNotContain("SECRET-IN-CLOSED-ROOT", text);
@@ -162,6 +162,28 @@ public class SnapshotLinesFixtureTests
     }
 
     [Fact]
+    public void TextTransformUppercase_DoesNotChangeThePrintedText()
+    {
+        var text = Format("deep-wrappers").Text;
+
+        // The button is styled text-transform: uppercase (innerText would be "SIGN IN"); the DOM text is printed.
+        Assert.Contains("button data-testid=shout {Sign in}", text);
+        Assert.DoesNotContain("SIGN IN", text);
+        Assert.DoesNotContain("{Sign}", text); // the spans inside the button are not repeated
+        Assert.Single(Regex.Matches(text, "Sign in"));
+    }
+
+    [Fact]
+    public void ReactFixture_DropsCounterClasses_ButKeepsTheReadableOne()
+    {
+        var text = Format("react-hashed").Text;
+
+        Assert.Contains("section class=panel", text);
+        Assert.DoesNotContain("page-item-3342", text);
+        Assert.DoesNotContain("row-1287", text);
+    }
+
+    [Fact]
     public void NoStableSignalFixture_BrittleOptionBehavesAsSpecified()
     {
         var normal = Format("no-stable-signal").Text;
@@ -182,8 +204,8 @@ public class SnapshotLinesFixtureTests
     [MemberData(nameof(FixtureNames))]
     public void CollectorAndFormatter_AgreeOnWhichElementsAreInteractive(string fixture)
     {
-        // innerText is collected for interactive elements only; the formatter's list must match the collector's.
-        Assert.All(LoadRecords(fixture), r => Assert.Equal(r.IsInteractive, r.InnerText is not null));
+        // textContent is collected for interactive elements only; the formatter's list must match the collector's.
+        Assert.All(LoadRecords(fixture), r => Assert.Equal(r.IsInteractive, r.TextContent is not null));
     }
 
     [Theory]

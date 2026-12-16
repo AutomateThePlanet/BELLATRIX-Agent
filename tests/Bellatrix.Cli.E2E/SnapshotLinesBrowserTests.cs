@@ -75,7 +75,15 @@ public class SnapshotLinesBrowserTests
             {
                 var text = SnapshotLinesFormatter.Format(records).Text;
                 Assert.DoesNotContain("SECRET-IN-CLOSED-ROOT", text);
-                Assert.Contains("S:app-shell>user-card ", text);
+                Assert.Contains("[S:app-shell>user-card] ", text);
+            }
+
+            if (fixture == "deep-wrappers")
+            {
+                // text-transform: uppercase must not reach the printed text.
+                var text = SnapshotLinesFormatter.Format(records).Text;
+                Assert.Contains("button data-testid=shout {Sign in}", text);
+                Assert.DoesNotContain("SIGN IN", text);
             }
         }
 

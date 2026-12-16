@@ -30,14 +30,19 @@
   {"tag":"div","parent":6,"visible":true},
   {"tag":"div","parent":28,"visible":true},
   {"tag":"div","parent":29,"visible":true},
-  {"tag":"a","parent":30,"attrs":{"href":"/help"},"innerText":"Need help?","visible":true},
+  {"tag":"a","parent":30,"attrs":{"href":"/help"},"textContent":"Need help?","visible":true},
   {"tag":"span","parent":31,"visible":true},
   {"tag":"span","parent":32,"ownText":"Need help?","visible":true},
   {"tag":"div","parent":6,"visible":true},
   {"tag":"div","parent":34,"visible":true},
   {"tag":"div","parent":35,"visible":true},
-  {"tag":"button","parent":36,"attrs":{"data-testid":"pay"},"innerText":"Pay now","visible":true},
+  {"tag":"button","parent":36,"attrs":{"data-testid":"pay"},"textContent":"Pay now","visible":true},
   {"tag":"div","parent":37,"visible":true},
   {"tag":"span","parent":38,"ownText":"Pay","visible":true},
-  {"tag":"span","parent":38,"ownText":"now","visible":true}
+  {"tag":"span","parent":38,"ownText":"now","visible":true},
+  {"tag":"div","parent":6,"visible":true},
+  {"tag":"div","parent":41,"visible":true},
+  {"tag":"button","parent":42,"attrs":{"data-testid":"shout"},"textContent":"Sign in","visible":true},
+  {"tag":"span","parent":43,"ownText":"Sign","visible":true},
+  {"tag":"span","parent":43,"ownText":"in","visible":true}
 ]

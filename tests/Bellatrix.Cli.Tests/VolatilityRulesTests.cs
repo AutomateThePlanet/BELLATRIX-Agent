@@ -51,6 +51,10 @@ public class VolatilityRulesTests
         { "ng-tns-c27-1", "angular-animation-state" },
         { "data-v-7ba5bd90", "vue-scoped" },
         { "item-3f9a8c7d1e", "hex-suffix" },
+        { "page-item-3342", "numeric-suffix" },
+        { "row-1287", "numeric-suffix" },
+        { "item_20240", "numeric-suffix" },
+        { "post-1234", "numeric-suffix" },
     };
 
     // Hand-written names that must survive as ids and as classes.
@@ -65,7 +69,8 @@ public class VolatilityRulesTests
     // Utility classes with numbers: fine as classes (the counter rule is for ids only).
     public static readonly TheoryData<string> HandWrittenClasses = new()
     {
-        "bg-blue-500", "hover:bg-red-500", "w-1/2", "ember1234", "mt-100",
+        "bg-blue-500", "hover:bg-red-500", "w-1/2", "ember1234", "mt-100", "h1-title", "col-12", "grid-2", "w-100",
+        "h-100", "duration-300", "z-50", "page-item-17", "row-128",
     };
 
     // Hand-written ids that happen to look like a counter or a number but are short enough to be real names.

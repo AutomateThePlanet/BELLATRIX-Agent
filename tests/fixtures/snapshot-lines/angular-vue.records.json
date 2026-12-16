@@ -6,14 +6,14 @@
   {"tag":"app-cart-item","parent":2,"attrs":{"class":"ng-tns-c27-2"},"visible":true},
   {"tag":"div","parent":4,"attrs":{"class":"item-row ng-tns-c27-2"},"visible":true},
   {"tag":"span","parent":5,"ownText":"Falcon 9 model","visible":true},
-  {"tag":"button","parent":5,"attrs":{"data-qa":"remove-item","aria-label":"Remove Falcon 9 model","class":"mat-mdc-button ng-tns-c27-2"},"ownText":"Remove","innerText":"Remove","visible":true},
-  {"tag":"input","parent":2,"attrs":{"name":"coupon","placeholder":"Coupon code","class":"mat-mdc-input-element ng-tns-c27-3"},"innerText":"","visible":true},
+  {"tag":"button","parent":5,"attrs":{"data-qa":"remove-item","aria-label":"Remove Falcon 9 model","class":"mat-mdc-button ng-tns-c27-2"},"ownText":"Remove","textContent":"Remove","visible":true},
+  {"tag":"input","parent":2,"attrs":{"name":"coupon","placeholder":"Coupon code","class":"mat-mdc-input-element ng-tns-c27-3"},"textContent":"","visible":true},
   {"tag":"div","parent":0,"attrs":{"id":"app"},"visible":true},
   {"tag":"ul","parent":9,"attrs":{"class":"todo-list"},"visible":true},
   {"tag":"li","parent":10,"attrs":{"data-test":"todo-1","class":"todo-item is-done"},"visible":true},
   {"tag":"span","parent":11,"attrs":{"class":"todo-title"},"ownText":"Write the fixtures","visible":true},
-  {"tag":"button","parent":11,"attrs":{"data-testid":"todo-delete","class":"icon-btn"},"ownText":"x","innerText":"x","visible":true},
+  {"tag":"button","parent":11,"attrs":{"data-testid":"todo-delete","class":"icon-btn"},"ownText":"x","textContent":"x","visible":true},
   {"tag":"li","parent":10,"attrs":{"data-test":"todo-2","class":"todo-item"},"visible":true},
   {"tag":"span","parent":14,"attrs":{"class":"todo-title"},"ownText":"Review the golden files","visible":true},
-  {"tag":"a","parent":14,"attrs":{"href":"#todo-2","class":"todo-link"},"ownText":"Details","innerText":"Details","visible":true}
+  {"tag":"a","parent":14,"attrs":{"href":"#todo-2","class":"todo-link"},"ownText":"Details","textContent":"Details","visible":true}
 ]
