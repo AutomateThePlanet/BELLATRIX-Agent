@@ -1,0 +1,14 @@
+n1 section class=cart-page
+n2 h2 {Your cart}
+n3 div class=item-row
+n4 span {Falcon 9 model}
+n5 button data-qa=remove-item aria-label="Remove Falcon 9 model" class=mat-mdc-button {Remove}
+n6 input name=coupon placeholder="Coupon code" class=mat-mdc-input-element
+n7 div id=app
+n8 ul class=todo-list
+n9 li data-test=todo-1 class="todo-item is-done"
+n10 span class=todo-title {Write the fixtures}
+n11 button data-testid=todo-delete class=icon-btn {x}
+n12 li data-test=todo-2 class=todo-item
+n13 span class=todo-title {Review the golden files}
+n14 a href=#todo-2 class=todo-link {Details}

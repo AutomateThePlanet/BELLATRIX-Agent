@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Shadow DOM</title></head>
+<body>
+<h1>Shadow DOM</h1>
+<!-- Declarative shadow roots: the parser attaches them, so the page needs no script. -->
+<app-shell>
+  <template shadowrootmode="open">
+    <header><button id="shell-menu" aria-label="Main menu">Menu</button></header>
+    <user-card data-testid="card-1">
+      <template shadowrootmode="open">
+        <input type="text" placeholder="Search users" aria-label="Search users">
+        <slot name="actions"></slot>
+        <button class="primary-action">Save</button>
+      </template>
+      <button slot="actions" data-testid="slotted-edit">Edit (slotted)</button>
+    </user-card>
+    <slot></slot>
+  </template>
+  <p class="light-note">Light DOM note shown through the default slot</p>
+</app-shell>
+<closed-widget>
+  <template shadowrootmode="closed">
+    <button id="secret-button">SECRET-IN-CLOSED-ROOT</button>
+  </template>
+</closed-widget>
+<button id="after-shadow">After the shadow roots</button>
+</body>
+</html>

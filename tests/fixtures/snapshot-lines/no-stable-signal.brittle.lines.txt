@@ -1,0 +1,5 @@
+n1 button ~class=css-7lk2dd
+n2 select ~class=sc-bdVaJa
+n3 option {Small}
+n4 option {Large}
+n5 button {Save}
