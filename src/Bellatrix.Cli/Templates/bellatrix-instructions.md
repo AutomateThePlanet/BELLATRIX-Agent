@@ -117,7 +117,8 @@ XPath is auto-detected when it starts with `/`; legacy `--selector` also works)
 across invocations: without `--remote-url` the CLI starts a detached local browser driver and
 `close-session` stops it; with `--remote-url` the Selenium server is yours to run.
 Also: `list-sessions`, `get-title`, `get-url`, `get-page-source` (context-heavy; prefer `snapshot`), `take-screenshot`
-(saves a PNG under `.bellatrix/screenshots/` → `{ path, width, height }`; `--out <file>` picks the file).
+(saves a PNG under `.bellatrix/screenshots/` → `{ path, width, height }`; `--out <file>` picks the file),
+`locator --ref <nK>` (up to 3 locator candidates for a snapshot ref, each verified on the live page).
 Every verb's flags and output: `bellatrix web help --json`.
 
 ### Skills & agents

@@ -28,7 +28,7 @@ public class HelpDriftTests
         Assert.Equal(new[] { "init", "sessions", "version", "help" }, CommandRegistry.For(null).Select(s => s.Name));
         Assert.Equal(new[] { "show", "validate" }, CommandRegistry.For("config").Select(s => s.Name));
         Assert.Equal(20, CommandRegistry.For("desktop").Count()); // 19 verbs + deprecated scaffold
-        Assert.Equal(24, CommandRegistry.For("web").Count());
+        Assert.Equal(25, CommandRegistry.For("web").Count());
         Assert.Equal(27, CommandRegistry.For("mobile").Count());
     }
 
@@ -157,6 +157,7 @@ public class HelpDriftTests
         {
             ["Locator"] = new[] { "locator", "selector" },
             ["Strategy"] = new[] { "strategy", "locator", "selector" },
+            ["ShadowPath"] = new[] { "shadow-path", "strategy", "locator", "selector" },
             ["SessionName"] = new[] { "session" },
             ["MountSession"] = new[] { "session" },
             ["Json"] = new[] { "json" },

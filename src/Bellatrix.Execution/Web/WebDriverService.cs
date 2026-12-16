@@ -100,60 +100,42 @@ public class WebDriverService
 
     #endregion
 
+    /// <summary>A probe over the session's browser, for checking locator candidates live.</summary>
+    public Snapshots.Locators.ILocatorProbe CreateLocatorProbe(string sessionId)
+        => new SeleniumLocatorProbe(_sessionManager.GetDriver(sessionId));
+
     #region Element Interaction
 
-    private static IWebElement FindElement(IWebDriver driver, string selector, string strategy)
-    {
-        try
-        {
-            return driver.FindElement(ByFor(selector, strategy));
-        }
-        catch (NoSuchElementException ex)
-        {
-            throw new InvalidOperationException($"Element not found with {strategy} selector: {selector}", ex);
-        }
-    }
+    private static IWebElement FindElement(IWebDriver driver, string selector, string strategy, IReadOnlyList<string>? shadowPath)
+        => ElementResolver.Find(driver, selector, strategy, shadowPath);
 
-    private static By ByFor(string selector, string strategy) => strategy.ToLowerInvariant() switch
-    {
-        "css" => By.CssSelector(selector),
-        "xpath" => By.XPath(selector),
-        "id" => By.Id(selector),
-        "class" => By.ClassName(selector),
-        "name" => By.Name(selector),
-        "tag" => By.TagName(selector),
-        "linktext" => By.LinkText(selector),
-        "partiallinktext" => By.PartialLinkText(selector),
-        _ => throw new ArgumentException($"Unknown selector strategy: {strategy}")
-    };
-
-    public async Task<object> ClickElementAsync(string sessionId, string selector, string strategy = "css")
+    public async Task<object> ClickElementAsync(string sessionId, string selector, string strategy = "css", IReadOnlyList<string>? shadowPath = null)
     {
         await Task.CompletedTask;
-        FindElement(_sessionManager.GetDriver(sessionId), selector, strategy).Click();
+        FindElement(_sessionManager.GetDriver(sessionId), selector, strategy, shadowPath).Click();
         return new { success = true };
     }
 
-    public async Task<object> TypeTextAsync(string sessionId, string selector, string text, string strategy = "css")
+    public async Task<object> TypeTextAsync(string sessionId, string selector, string text, string strategy = "css", IReadOnlyList<string>? shadowPath = null)
     {
         await Task.CompletedTask;
-        var element = FindElement(_sessionManager.GetDriver(sessionId), selector, strategy);
+        var element = FindElement(_sessionManager.GetDriver(sessionId), selector, strategy, shadowPath);
         element.Clear();
         element.SendKeys(text);
         return new { success = true };
     }
 
-    public async Task<object> ClearElementAsync(string sessionId, string selector, string strategy = "css")
+    public async Task<object> ClearElementAsync(string sessionId, string selector, string strategy = "css", IReadOnlyList<string>? shadowPath = null)
     {
         await Task.CompletedTask;
-        FindElement(_sessionManager.GetDriver(sessionId), selector, strategy).Clear();
+        FindElement(_sessionManager.GetDriver(sessionId), selector, strategy, shadowPath).Clear();
         return new { success = true };
     }
 
-    public async Task<object> SelectOptionAsync(string sessionId, string selector, string value, string strategy = "css")
+    public async Task<object> SelectOptionAsync(string sessionId, string selector, string value, string strategy = "css", IReadOnlyList<string>? shadowPath = null)
     {
         await Task.CompletedTask;
-        var element = FindElement(_sessionManager.GetDriver(sessionId), selector, strategy);
+        var element = FindElement(_sessionManager.GetDriver(sessionId), selector, strategy, shadowPath);
         new SelectElement(element).SelectByText(value);
         return new { success = true };
     }
@@ -162,24 +144,24 @@ public class WebDriverService
 
     #region Element Inspection
 
-    public async Task<string> GetElementTextAsync(string sessionId, string selector, string strategy = "css")
+    public async Task<string> GetElementTextAsync(string sessionId, string selector, string strategy = "css", IReadOnlyList<string>? shadowPath = null)
     {
         await Task.CompletedTask;
-        return FindElement(_sessionManager.GetDriver(sessionId), selector, strategy).Text;
+        return FindElement(_sessionManager.GetDriver(sessionId), selector, strategy, shadowPath).Text;
     }
 
-    public async Task<string?> GetElementAttributeAsync(string sessionId, string selector, string attribute, string strategy = "css")
+    public async Task<string?> GetElementAttributeAsync(string sessionId, string selector, string attribute, string strategy = "css", IReadOnlyList<string>? shadowPath = null)
     {
         await Task.CompletedTask;
-        return FindElement(_sessionManager.GetDriver(sessionId), selector, strategy).GetAttribute(attribute);
+        return FindElement(_sessionManager.GetDriver(sessionId), selector, strategy, shadowPath).GetAttribute(attribute);
     }
 
-    public async Task<bool> IsElementVisibleAsync(string sessionId, string selector, string strategy = "css")
+    public async Task<bool> IsElementVisibleAsync(string sessionId, string selector, string strategy = "css", IReadOnlyList<string>? shadowPath = null)
     {
         await Task.CompletedTask;
         try
         {
-            return FindElement(_sessionManager.GetDriver(sessionId), selector, strategy).Displayed;
+            return FindElement(_sessionManager.GetDriver(sessionId), selector, strategy, shadowPath).Displayed;
         }
         catch
         {
@@ -187,12 +169,12 @@ public class WebDriverService
         }
     }
 
-    public async Task<bool> IsElementEnabledAsync(string sessionId, string selector, string strategy = "css")
+    public async Task<bool> IsElementEnabledAsync(string sessionId, string selector, string strategy = "css", IReadOnlyList<string>? shadowPath = null)
     {
         await Task.CompletedTask;
         try
         {
-            return FindElement(_sessionManager.GetDriver(sessionId), selector, strategy).Enabled;
+            return FindElement(_sessionManager.GetDriver(sessionId), selector, strategy, shadowPath).Enabled;
         }
         catch
         {
@@ -218,14 +200,15 @@ public class WebDriverService
         return Convert.ToBase64String(screenshot.AsByteArray);
     }
 
-    public async Task<object> WaitForElementAsync(string sessionId, string selector, int timeoutMs = 30000, string strategy = "css")
+    public async Task<object> WaitForElementAsync(string sessionId, string selector, int timeoutMs = 30000, string strategy = "css", IReadOnlyList<string>? shadowPath = null)
     {
         await Task.CompletedTask;
         try
         {
             var driver = _sessionManager.GetDriver(sessionId);
             var wait = new WebDriverWait(driver, TimeSpan.FromMilliseconds(timeoutMs));
-            var element = wait.Until(d => d.FindElement(ByFor(selector, strategy)));
+            wait.IgnoreExceptionTypes(typeof(InvalidOperationException)); // a shadow host that is not there yet is waited for too
+            var element = wait.Until(d => ElementResolver.FindAll(d, selector, strategy, shadowPath).FirstOrDefault());
             return new { success = true, found = element != null };
         }
         catch (WebDriverTimeoutException)

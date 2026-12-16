@@ -74,6 +74,10 @@ public sealed class RawElementRecord
         => JsonSerializer.Deserialize<List<RawElementRecord>>(string.IsNullOrWhiteSpace(json) ? "[]" : json, Json)
            ?? new List<RawElementRecord>();
 
+    /// <summary>Parses the JSON object the collector returns in single-element mode.</summary>
+    public static RawElementRecord ParseOne(string json)
+        => JsonSerializer.Deserialize<RawElementRecord>(json, Json) ?? throw new InvalidDataException("The collector returned no record.");
+
     private string FirstRole()
     {
         var role = Attr("role");
