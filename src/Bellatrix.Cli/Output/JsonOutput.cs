@@ -18,6 +18,32 @@ public static class JsonOutput
         return 0;
     }
 
+    private static readonly JsonSerializerOptions ReadableOptions = new()
+    {
+        WriteIndented = false,
+        Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
+    };
+
+    /// <summary>
+    /// Like <see cref="Success"/>, but quotes are written as <c>\"</c> and apostrophes and angle brackets as themselves
+    /// instead of <c>\u0022</c>-style escapes, so text read from the output (the snapshot lines) costs fewer tokens.
+    /// Non-ASCII characters stay <c>\uXXXX</c> escapes, so the output is ASCII whatever code page the console uses.
+    /// Still valid JSON; stdout is never HTML.
+    /// </summary>
+    public static int SuccessReadable(object payload)
+    {
+        var json = JsonSerializer.Serialize(payload, ReadableOptions);
+        var ascii = new System.Text.StringBuilder(json.Length);
+        foreach (var c in json)
+        {
+            if (c < 0x80) ascii.Append(c);
+            else ascii.Append("\\u").Append(((int)c).ToString("x4"));
+        }
+
+        Console.Out.WriteLine(ascii.ToString());
+        return 0;
+    }
+
     /// <summary>
     /// Serializes the error envelope to stdout and returns a non-zero exit code. Use
     /// <c>driver_unreachable</c> with the "start your driver at &lt;ServerUrl&gt;" message on

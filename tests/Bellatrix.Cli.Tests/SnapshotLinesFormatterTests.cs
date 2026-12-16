@@ -214,6 +214,32 @@ public class SnapshotLinesFormatterTests
         Assert.False(exact.Truncated);
     }
 
+    [Fact]
+    public void Entries_DescribeEveryPrintedLine_AndAreNotCappedByMaxLines()
+    {
+        var records = new[]
+        {
+            Rec("div"),
+            Rec("a", content: "Home", host: new[] { "app-shell" }, attrs: new[] { ("href", "/"), ("class", "css-1m3qz4e nav-item") }),
+            Rec("p", own: new string('x', 100)),
+            Rec("button", own: "Go"),
+        };
+
+        var result = SnapshotLinesFormatter.Format(records, new SnapshotLinesOptions { MaxLines = 1 });
+
+        Assert.Single(result.Lines);
+        Assert.Equal(3, result.Entries.Count);
+        var link = result.Entries[0];
+        Assert.Equal((1, 1, "a"), (link.Ref, link.RecordIndex, link.Tag));
+        Assert.Equal(result.Lines[0], link.Line);
+        Assert.Equal(new[] { "app-shell" }, link.HostChain);
+        Assert.Equal("/", link.Key("href"));
+        Assert.Equal("nav-item", link.Key("class")); // the printed tokens only
+        Assert.True(link.IsInteractive);
+        Assert.Equal(100, result.Entries[1].Text.Length); // the full text, though the line is cut at 80
+        Assert.Equal((3, 3), (result.Entries[2].Ref, result.Entries[2].RecordIndex));
+    }
+
     [Theory]
     [InlineData(0)]
     [InlineData(-1)]

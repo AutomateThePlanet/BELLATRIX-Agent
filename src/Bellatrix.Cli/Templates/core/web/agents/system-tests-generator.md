@@ -21,12 +21,12 @@ You are a world-class expert in the BELLATRIX web test automation framework. You
 
 The DOM of a real page is huge. Keeping it out of your context is not optional.
 
-- `bellatrix web snapshot --session <s> --json` saves the page to disk and returns only `{ path, elementCount, summary }`.
-- **NEVER** read the snapshot file, run `snapshot --inline`, run `get-page-source`, or `execute-js` that returns HTML. None of that enters your context.
+- `bellatrix web snapshot --session <s> --json` saves the page to disk (a `.lines.txt` + `.records.json` pair) and returns only `{ path, lineCount, totalLines, approxTokens, truncated, summary }`.
+- **NEVER** read a `.lines.txt` or `.records.json` file yourself (no Read, no `cat`), run `snapshot --inline`, run `get-page-source`, or `execute-js` that returns HTML. None of that enters your context. Only the locator specialist opens snapshot files.
 - **Delegate each locator** to the **`bellatrix-web-locator-specialist`** subagent: pass the element description (what it is, visible text, where on the page) and the snapshot `path`. It reads the snapshot in its own isolated context and returns ONE `{ strategy, selector }`. Resolve one locator per request.
 - **If you cannot delegate**, query the saved snapshot narrowly, one filter per call:
   `bellatrix web find --session <s> --snapshot <path> --data-testid|--id|--role|--name|--text|--grep <value> --json`
-  (`--interactive-only` lists only interactive elements).
+  (`--interactive-only` lists only interactive elements). `find` prints at most `--max` lines (default 10) and reports `total`/`truncated`; narrow the filter rather than raising `--max`.
 - A `find` hit is a candidate — exercise it with a CLI verb (`click`, `type-text`, `get-text`, `is-visible`) before it counts as validated.
 
 ---
@@ -165,7 +165,7 @@ After CREATING a page folder, section, component, model, or tests sub-folder, UP
 ## Workflow Rules (all languages)
 
 - **Live first, code second:** no locator, text, or wait goes into code unless it was observed in a `bellatrix web` session for THIS scenario
-- **Context economy:** snapshot → `{path, elementCount, summary}` only; locators via `bellatrix-web-locator-specialist` or narrow `find`; never read the snapshot file or page source
+- **Context economy:** snapshot → `{path, lineCount, …, summary}` only; locators via `bellatrix-web-locator-specialist` or narrow `find --max`; the main agent never reads `.lines.txt` / `.records.json` or page source
 - **Re-snapshot after every DOM change** (navigation, submit, modal, AJAX re-render) before resolving the next locator
 - **One page / modal = one page object**; shared blocks become sections
 - **SPECTRA traceability:** every automated SPECTRA case carries its TC-ID marker and gets `automated_by` updated in the SPECTRA file

@@ -50,7 +50,7 @@ connection error, ask the user to start it). Output is always JSON — the succe
 is the contract. Sessions persist across invocations by id (no daemon); always
 `close-session` when done.
 
-# sha256: 864f3c0fa22f48b2
+# sha256: 386c13f59e929c4d
 # file: .gemini/agents/bellatrix-desktop-locator-specialist.md
 ---
 name: bellatrix-desktop-locator-specialist

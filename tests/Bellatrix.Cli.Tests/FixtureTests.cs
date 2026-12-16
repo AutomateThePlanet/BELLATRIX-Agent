@@ -5,6 +5,7 @@ using Bellatrix.Cli;
 using Bellatrix.Execution;
 using Bellatrix.Execution.Mobile;
 using Bellatrix.Execution.Snapshots;
+using Bellatrix.Execution.Snapshots.Lines;
 using Xunit;
 
 namespace Bellatrix.Cli.Tests;
@@ -16,7 +17,10 @@ namespace Bellatrix.Cli.Tests;
 /// (<c>BELLATRIX_UPDATE_FIXTURES=1</c> regenerates), so key presence, skip rules and ControlType are exactly what a
 /// live snapshot would contain. Without the variable the committed JSON must equal the parser output.</item>
 /// <item>Every answer-key target resolves through the REAL <c>bellatrix &lt;domain&gt; find --snapshot</c> to exactly
-/// one node, and every expected locator selects that node and only that node in the fixture.</item>
+/// one node (web: one line, whose ref maps back to its record in <c>.records.json</c>), and every expected locator
+/// selects that node and only that node in the fixture.</item>
+/// <item>The web fixture is a live recording of the "lines v1" pair (<c>web-demo-shop.lines.txt</c> +
+/// <c>web-demo-shop.records.json</c>); the lines must equal what the formatter makes of the records.</item>
 /// </list>
 /// </summary>
 public class FixtureTests
@@ -87,10 +91,11 @@ public class FixtureTests
     public void AnswerKey_IsWellFormed(string fixture)
     {
         var key = LoadKey(fixture);
-        Assert.Equal(fixture + ".json", key.GetProperty("fixture").GetString());
+        var file = key.GetProperty("domain").GetString() == "web" ? fixture + ".lines.txt" : fixture + ".json";
+        Assert.Equal(file, key.GetProperty("fixture").GetString());
         Assert.Contains(key.GetProperty("domain").GetString(), new[] { "desktop", "web", "mobile" });
         Assert.Equal(5, key.GetProperty("targets").GetArrayLength());
-        Assert.True(File.Exists(Path.Combine(Dir(), fixture + ".json")));
+        Assert.True(File.Exists(Path.Combine(Dir(), file)));
     }
 
     [Theory]
@@ -100,6 +105,12 @@ public class FixtureTests
         var key = LoadKey(fixture);
         var domain = key.GetProperty("domain").GetString()!;
         var target = key.GetProperty("targets").EnumerateArray().Single(t => t.GetProperty("id").GetString() == targetId);
+        if (domain == "web")
+        {
+            AssertWebTarget(fixture, target);
+            return;
+        }
+
         var path = Path.Combine(Dir(), fixture + ".json");
 
         var args = new List<string> { domain, "find", "--snapshot", path };
@@ -119,6 +130,62 @@ public class FixtureTests
             Assert.True(predicate(found), $"[{fixture}/{targetId}] '{locator}' does not select the node find returned");
             Assert.True(all.Count(predicate) == 1, $"[{fixture}/{targetId}] '{locator}' selects {all.Count(predicate)} nodes, expected exactly 1");
         }
+    }
+
+    [Fact]
+    public void WebFixture_LinesFile_EqualsTheFormatterOutputOfTheRecords()
+    {
+        var store = new WebSnapshotStore();
+        var lines = Path.Combine(Dir(), "web-demo-shop.lines.txt");
+        var records = store.LoadRecords(lines);
+
+        Assert.Equal(WebSnapshotStore.Format(records).Text, File.ReadAllText(lines).Replace("\r\n", "\n").TrimEnd('\n'));
+        Assert.All(WebSnapshotStore.Format(records).Entries, e => Assert.Equal(e.Ref, records[e.RecordIndex].Ref));
+    }
+
+    private static void AssertWebTarget(string fixture, JsonElement target)
+    {
+        var lines = Path.Combine(Dir(), fixture + ".lines.txt");
+        var args = new List<string> { "web", "find", "--snapshot", lines };
+        args.AddRange(target.GetProperty("findArgs").EnumerateArray().Select(a => a.GetString()!));
+        args.Add("--json");
+        var (exit, stdout) = Capture(() => CliRunner.Run(args.ToArray()));
+
+        Assert.Equal(0, exit);
+        using var result = JsonDocument.Parse(stdout);
+        Assert.Equal(1, result.RootElement.GetProperty("count").GetInt32());
+        Assert.Equal(1, result.RootElement.GetProperty("total").GetInt32());
+        var line = result.RootElement.GetProperty("lines")[0].GetString()!;
+        var refNumber = int.Parse(Regex.Match(line, @"^n(\d+) ").Groups[1].Value);
+
+        var records = new WebSnapshotStore().LoadRecords(lines);
+        var all = records.Select(ToWebNode).ToList();
+        var found = ToWebNode(records.Single(r => r.Ref == refNumber));
+        var id = target.GetProperty("id").GetString();
+        foreach (var locator in target.GetProperty("expected").EnumerateArray().Select(e => e.GetString()!))
+        {
+            var predicate = LocatorMatcher.Parse("web", locator);
+            Assert.True(predicate(found), $"[{fixture}/{id}] '{locator}' does not select the node find returned");
+            Assert.True(all.Count(predicate) == 1, $"[{fixture}/{id}] '{locator}' selects {all.Count(predicate)} nodes, expected exactly 1");
+        }
+    }
+
+    // A raw record as the locator matcher sees a DOM node: the attributes and the element's own text.
+    private static Dictionary<string, string> ToWebNode(RawElementRecord r)
+    {
+        var node = new Dictionary<string, string> { ["Tag"] = r.Tag };
+        foreach (var (attr, key) in new[]
+                 {
+                     ("id", "Id"), ("class", "Class"), ("href", "Href"), ("type", "Type"), ("role", "Role"), ("name", "Name"),
+                     ("aria-label", "AriaLabel"), ("placeholder", "Placeholder"), ("data-testid", "DataTestid"),
+                 })
+        {
+            if (r.Attr(attr) is { } v) node[key] = v;
+        }
+
+        var text = r.OwnText ?? r.TextContent;
+        if (text is not null) node["Text"] = text;
+        return node;
     }
 
     private static Dictionary<string, string> ToDictionary(JsonElement node)

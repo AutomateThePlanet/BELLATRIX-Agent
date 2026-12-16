@@ -103,7 +103,7 @@ Use `bellatrix-web-execute-scenario` to perform the preconditions and steps agai
 | "Go back" | `back` |
 
 **CRITICAL:**
-- Always `snapshot` before interacting with any new page or state. Resolve every locator through the **`bellatrix-web-locator-specialist`** subagent (pass the description + snapshot `path`) or `find --snapshot <path>` — never guess, never read the snapshot file or `get-page-source` yourself.
+- Always `snapshot` before interacting with any new page or state. Resolve every locator through the **`bellatrix-web-locator-specialist`** subagent (pass the description + snapshot `path`) or `find --snapshot <path>` — never guess, and never read the `.lines.txt` / `.records.json` files or `get-page-source` yourself (only the locator specialist opens snapshot files).
 - Record the ACTUAL texts the site shows (messages, totals, headings) — they become the assertions.
 - Record every wait, cookie banner, modal, iframe, or dialog you had to handle.
 

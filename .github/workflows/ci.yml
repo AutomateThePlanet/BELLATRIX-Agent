@@ -29,7 +29,8 @@ jobs:
         run: dotnet build BELLATRIX-Agent.sln --configuration Release --no-restore
 
       # Unit tests include the help/flag drift tests, the README support-matrix test and the public-safety guard.
-      # The live E2E suite (tests/Bellatrix.Cli.E2E) needs real drivers and is not run in CI.
+      # The live E2E suite (tests/Bellatrix.Cli.E2E) needs real drivers; only its SnapshotLines* browser tests run in CI,
+      # in the browser-tests job below.
       - name: Unit tests
         run: dotnet test tests/Bellatrix.Cli.Tests --configuration Release --no-build --logger "trx;LogFileName=unit.trx" --results-directory artifacts/test-results
 
@@ -47,3 +48,60 @@ jobs:
           path: |
             artifacts/nuget/*.nupkg
             artifacts/test-results/*.trx
+
+  # Headless Chrome (preinstalled on windows-latest) against the local fixture pages of tests/fixtures/snapshot-lines:
+  # the in-page collector + formatter, and the built bellatrix CLI (web snapshot / web find). No live site is touched.
+  # The BELLATRIX_E2E* variables are set on the test step only, so no other step or job can enable live tests.
+  browser-tests:
+    runs-on: windows-latest
+    env:
+      DOTNET_NOLOGO: true
+      DOTNET_CLI_TELEMETRY_OPTOUT: true
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Restore
+        run: dotnet restore BELLATRIX-Agent.sln
+
+      - name: Build
+        run: dotnet build BELLATRIX-Agent.sln --configuration Release --no-restore
+
+      # The target framework folder is not hard-coded: exactly one bellatrix.exe must exist under the build output.
+      - name: Locate bellatrix.exe
+        id: exe
+        shell: pwsh
+        run: |
+          $found = @(Get-ChildItem -Path "src/Bellatrix.Cli/bin/Release/*/bellatrix.exe" -File)
+          if ($found.Count -ne 1) {
+            throw "Expected exactly one bellatrix.exe under src/Bellatrix.Cli/bin/Release/*/, found $($found.Count): $($found.FullName -join ', ')"
+          }
+          "path=$($found[0].FullName)" >> $env:GITHUB_OUTPUT
+
+      - name: Browser tests (headless Chrome)
+        env:
+          BELLATRIX_E2E: "1"
+          BELLATRIX_E2E_WEB: "1"
+          BELLATRIX_E2E_EXE: ${{ steps.exe.outputs.path }}
+        run: dotnet test tests/Bellatrix.Cli.E2E --configuration Release --no-build --filter "FullyQualifiedName~SnapshotLines" --logger "trx;LogFileName=browser.trx" --results-directory artifacts/test-results
+
+      # An unreachable driver is a SKIP in the tests; in CI that must not look like a pass.
+      - name: Browser tests ran (none skipped)
+        if: always()
+        shell: pwsh
+        run: |
+          $trx = "artifacts/test-results/browser.trx"
+          if (-not (Test-Path $trx)) { throw "No browser.trx: the browser tests did not run." }
+          [xml]$x = Get-Content $trx
+          $c = $x.TestRun.ResultSummary.Counters
+          Write-Host "total=$($c.total) executed=$($c.executed) passed=$($c.passed) failed=$($c.failed)"
+          if ([int]$c.passed -lt 1 -or [int]$c.executed -ne [int]$c.total) { throw "Browser tests were skipped or did not run." }
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: browser-test-results
+          path: artifacts/test-results/*.trx

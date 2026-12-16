@@ -13,9 +13,24 @@ installs with `--add-source` ([docs/INSTALL-PREVIEW.md](docs/INSTALL-PREVIEW.md)
 ## [Unreleased]
 
 ### Added
-- The "lines v1" snapshot format as a standalone component: [docs/snapshot-lines-v1.md](docs/snapshot-lines-v1.md), an
-  in-page collector, a plain-C# formatter and the generated-token rules (`VolatilityRules`), with fixture pages and
-  golden files. No command uses it yet; `snapshot` and `find` are unchanged.
+- The "lines v1" snapshot format: [docs/snapshot-lines-v1.md](docs/snapshot-lines-v1.md), an in-page collector, a
+  plain-C# formatter and the generated-token rules (`VolatilityRules`), with fixture pages and golden files.
+- `bellatrix web snapshot --max-lines <n> --keep <n>` and `bellatrix web find --max <n> --keep <n>`.
+- CI job `browser-tests`: headless Chrome runs the lines-format browser tests, including the built `bellatrix` CLI
+  (`snapshot` / `find`) against local fixture pages.
+
+### Changed (breaking)
+- Web `snapshot` and `find` use "lines v1" as their only format. `snapshot` saves `<session>-<ticks>.lines.txt` and
+  `.records.json` (the raw records, with the ref of every printed line) and returns `{ path, sessionId, lineCount,
+  totalLines, approxTokens, truncated, summary { interactive, topTags } }` (was `{ path, elementCount, summary }` over a
+  `.json` file). `find` returns `{ lines, count, total, truncated, query, snapshot }` (was `{ nodes, count, ... }`),
+  capped at `--max` (default 10) lines in document order. `find` matches the printed fields only (never generated ids or
+  classes); `--data-testid` also matches `data-test` and `data-qa`; `--interactive-only` also counts `label`,
+  `option`, `summary` and `a` without `href`. Old web `.json` snapshots cannot be queried any more. Desktop and mobile are unchanged.
+- A live web `find` (without `--snapshot`) saves the snapshot it queried and returns its path in `snapshot`.
+- Web snapshots are kept per session: the newest 20 pairs (`--keep` changes it); older pairs of that session are deleted on save.
+- The web templates describe the new output and state that the main agent never reads snapshot files.
+- JSON replies of web `snapshot` and `find` write quotes as `\"` (not `\u0022`) and leave apostrophes and angle brackets unescaped, which saves tokens; non-ASCII characters stay `\uXXXX` escapes.
 
 ## [3.2.0] - 2026-11-25
 

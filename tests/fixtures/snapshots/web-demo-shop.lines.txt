@@ -1,0 +1,139 @@
+n1 body class="home archive post-type-archive"
+n2 div id=page class="hfeed site"
+n3 header id=masthead role=banner class=site-header
+n4 div class=col-full
+n5 a href=#site-navigation class="skip-link screen-reader-text" {Skip to navigation}
+n6 a href=#content class="skip-link screen-reader-text" {Skip to content}
+n7 div class=site-branding
+n8 a href=https://demos.bellatrix.solutions/ class=custom-logo-link
+n9 img class=custom-logo
+n10 div class=site-search
+n11 div class="widget woocommerce widget_product_search"
+n12 form role=search class=woocommerce-product-search
+n13 label for=woocommerce-product-search-field-0 class=screen-reader-text {Search for:}
+n14 input id=woocommerce-product-search-field-0 name=s placeholder="Search products…" type=search class=search-field
+n15 button type=submit {Search}
+n16 div class=storefront-primary-navigation
+n17 div class=col-full
+n18 nav id=site-navigation aria-label="Primary Navigation" role=navigation class=main-navigation
+n19 div class=menu
+n20 ul class=nav-menu
+n21 li class=current_page_item
+n22 a href=https://demos.bellatrix.solutions/ {Home}
+n23 li class="page_item page-item-17"
+n24 a href=https://demos.bellatrix.solutions/blog/ {Blog}
+n25 li class="page_item page-item-6"
+n26 a href=https://demos.bellatrix.solutions/cart/ {Cart}
+n27 li class="page_item page-item-7"
+n28 a href=https://demos.bellatrix.solutions/checkout/ {Checkout}
+n29 li class=page_item
+n30 a href=https://demos.bellatrix.solutions/contact-form/ {Contact Form}
+n31 li class="page_item page-item-8"
+n32 a href=https://demos.bellatrix.solutions/my-account/ {My account}
+n33 li class="page_item page-item-16"
+n34 a href=https://demos.bellatrix.solutions/welcome/ {Promotions}
+n35 li class=current_page_item
+n36 a href=https://demos.bellatrix.solutions/ {Home}
+n37 li class="page_item page-item-17"
+n38 a href=https://demos.bellatrix.solutions/blog/ {Blog}
+n39 li class="page_item page-item-6"
+n40 a href=https://demos.bellatrix.solutions/cart/ {Cart}
+n41 li class="page_item page-item-7"
+n42 a href=https://demos.bellatrix.solutions/checkout/ {Checkout}
+n43 li class=page_item
+n44 a href=https://demos.bellatrix.solutions/contact-form/ {Contact Form}
+n45 li class="page_item page-item-8"
+n46 a href=https://demos.bellatrix.solutions/my-account/ {My account}
+n47 li class="page_item page-item-16"
+n48 a href=https://demos.bellatrix.solutions/welcome/ {Promotions}
+n49 ul id=site-header-cart class="site-header-cart menu"
+n50 a href=https://demos.bellatrix.solutions/cart/ class=cart-contents {0.00€ 0 items}
+n51 span class="woocommerce-Price-amount amount" {0.00}
+n52 span class=woocommerce-Price-currencySymbol {€}
+n53 span class=count {0 items}
+n54 div class="widget woocommerce widget_shopping_cart"
+n55 div class=widget_shopping_cart_content
+n56 p class=woocommerce-mini-cart__empty-message {No products in the cart.}
+n57 div id=content class=site-content
+n58 div class=col-full
+n59 div id=primary class=content-area
+n60 main id=main role=main class=site-main
+n61 header class=woocommerce-products-header
+n62 h1 class="woocommerce-products-header__title page-title" {Shop}
+n63 div class=storefront-sorting
+n64 form class=woocommerce-ordering
+n65 select aria-label="Shop order" name=orderby class=orderby
+n66 option {Default sorting}
+n67 option {Sort by popularity}
+n68 option {Sort by average rating}
+n69 option {Sort by latest}
+n70 option {Sort by price: low to high}
+n71 option {Sort by price: high to low}
+n72 p class=woocommerce-result-count {Showing all 5 results}
+n73 ul class="products columns-4"
+n74 li class="product type-product post-28"
+n75 a href=https://demos.bellatrix.solutions/product/falcon-9/ class="woocommerce-LoopProduct-link woocommerce-loop-product__link" {Falcon 9 Sale! 600.00€ 50.00€}
+n76 img class="attachment-woocommerce_thumbnail size-woocommerce_thumbnail"
+n77 h2 class=woocommerce-loop-product__title {Falcon 9}
+n78 span class=onsale {Sale!}
+n79 span class=price
+n80 span class="woocommerce-Price-amount amount"
+n81 span class=woocommerce-Price-currencySymbol {€}
+n82 span class="woocommerce-Price-amount amount"
+n83 span class=woocommerce-Price-currencySymbol {€}
+n84 a aria-label="Add “Falcon 9” to your cart" href=?add-to-cart=28 class="button product_type_simple add_to_cart_button" {Add to cart}
+n85 li class="product type-product post-12"
+n86 a href=https://demos.bellatrix.solutions/product/proton-rocket/ class="woocommerce-LoopProduct-link woocommerce-loop-product__link" {Proton Rocket Sale! 6,500,000.00€ 4,500,000.00€}
+n87 img class="attachment-woocommerce_thumbnail size-woocommerce_thumbnail"
+n88 h2 class=woocommerce-loop-product__title {Proton Rocket}
+n89 span class=onsale {Sale!}
+n90 span class=price
+n91 span class="woocommerce-Price-amount amount"
+n92 span class=woocommerce-Price-currencySymbol {€}
+n93 span class="woocommerce-Price-amount amount"
+n94 span class=woocommerce-Price-currencySymbol {€}
+n95 a aria-label="Add “Proton Rocket” to your cart" href=?add-to-cart=12 class="button product_type_simple add_to_cart_button" {Add to cart}
+n96 li class="product type-product post-14"
+n97 a href=https://demos.bellatrix.solutions/product/proton-m/ class="woocommerce-LoopProduct-link woocommerce-loop-product__link" {Proton-M 15.00€}
+n98 img class="attachment-woocommerce_thumbnail size-woocommerce_thumbnail"
+n99 h2 class=woocommerce-loop-product__title {Proton-M}
+n100 span class=price
+n101 span class="woocommerce-Price-amount amount"
+n102 span class=woocommerce-Price-currencySymbol {€}
+n103 a aria-label="Read more about “Proton-M”" href=https://demos.bellatrix.solutions/product/proton-m/ class="button product_type_simple" {Read more}
+n104 li class="product type-product post-26"
+n105 a href=https://demos.bellatrix.solutions/product/saturn-v/ class="woocommerce-LoopProduct-link woocommerce-loop-product__link" {Saturn V Sale! 143.00€ 120.00€}
+n106 img class="attachment-woocommerce_thumbnail size-woocommerce_thumbnail"
+n107 h2 class=woocommerce-loop-product__title {Saturn V}
+n108 span class=onsale {Sale!}
+n109 span class=price
+n110 span class="woocommerce-Price-amount amount"
+n111 span class=woocommerce-Price-currencySymbol {€}
+n112 span class="woocommerce-Price-amount amount"
+n113 span class=woocommerce-Price-currencySymbol {€}
+n114 a aria-label="Add “Saturn V” to your cart" href=?add-to-cart=26 class="button product_type_simple add_to_cart_button" {Add to cart}
+n115 li class="product type-product post-31"
+n116 a href=https://demos.bellatrix.solutions/product/falcon-heavy/ class="woocommerce-LoopProduct-link woocommerce-loop-product__link" {Falcon Heavy Sale! 1,500.00€ 1,200.00€}
+n117 img class="attachment-woocommerce_thumbnail size-woocommerce_thumbnail"
+n118 h2 class=woocommerce-loop-product__title {Falcon Heavy}
+n119 span class=onsale {Sale!}
+n120 span class=price
+n121 span class="woocommerce-Price-amount amount"
+n122 span class=woocommerce-Price-currencySymbol {€}
+n123 span class="woocommerce-Price-amount amount"
+n124 span class=woocommerce-Price-currencySymbol {€}
+n125 a aria-label="Add “Falcon Heavy” to your cart" href=?add-to-cart=31 class="button product_type_simple add_to_cart_button" {Add to cart}
+n126 div class=storefront-sorting
+n127 form class=woocommerce-ordering
+n128 select aria-label="Shop order" name=orderby class=orderby
+n129 option {Default sorting}
+n130 option {Sort by popularity}
+n131 option {Sort by average rating}
+n132 option {Sort by latest}
+n133 option {Sort by price: low to high}
+n134 option {Sort by price: high to low}
+n135 p class=woocommerce-result-count {Showing all 5 results}
+n136 footer id=colophon role=contentinfo class=site-footer
+n137 div class=col-full
+n138 div class=site-info {© Bellatrix Demos 2026 .}
+n139 a href=https://woocommerce.com {Built with Storefront & WooCommerce}

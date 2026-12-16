@@ -111,7 +111,7 @@ Work through this list in order; the release is published by the tag push, so ev
       bellatrix web start-session --browser chrome --session w1 --json
       bellatrix web navigate --session w1 --url https://demos.bellatrix.solutions/ --json
       bellatrix web snapshot --session w1 --json
-      bellatrix web find --session w1 --snapshot <path> --text "Falcon 9" --json
+      bellatrix web find --session w1 --snapshot <path> --text "Falcon 9" --json   # lines[], count, total, truncated
       bellatrix web click --session w1 --locator "[data-product_id*='28']" --json
       bellatrix web close-session --session w1 --json
       ```

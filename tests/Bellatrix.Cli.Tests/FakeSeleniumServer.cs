@@ -36,6 +36,9 @@ public sealed class FakeSeleniumServer : IDisposable
 
     public int NewSessionRequestCount;
 
+    /// <summary>When set, <c>/execute/sync</c> returns this string as the script result (the snapshot collector's JSON); else "complete".</summary>
+    public volatile string? ExecuteResult;
+
     public FakeSeleniumServer()
     {
         var probe = new TcpListener(IPAddress.Loopback, 0);
@@ -128,7 +131,7 @@ public sealed class FakeSeleniumServer : IDisposable
         }
         else if (path.EndsWith("/execute/sync", StringComparison.Ordinal))
         {
-            json = "{\"value\":\"complete\"}";
+            json = "{\"value\":" + System.Text.Json.JsonSerializer.Serialize(ExecuteResult ?? "complete") + "}";
         }
         else
         {

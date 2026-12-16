@@ -124,8 +124,10 @@ test. After every command, record the JSON. **Pass** means each command exits 0 
 ### B.2 Web — Chrome, **no Selenium server** (new in 2.3.0: detached local driver)
 - [ ] `bellatrix web start-session --browser chrome --session w1 --json`. Expect `"driverServer":"local"` and a `serverUrl` like `http://localhost:<port>/`. Task Manager shows a `chromedriver.exe`
 - [ ] `bellatrix web navigate --session w1 --url https://demos.bellatrix.solutions/ --json` (separate process). The same browser window navigates
-- [ ] `bellatrix web snapshot --session w1 --json` → `{path, elementCount, summary}`
-- [ ] `bellatrix web find --session w1 --snapshot <path> --text "Falcon 9" --json`
+- [ ] `bellatrix web snapshot --session w1 --json` → `{path, lineCount, totalLines, approxTokens, truncated, summary}`; `<path>` is a `.lines.txt` with a `.records.json` next to it
+- [ ] `bellatrix web find --session w1 --snapshot <path> --text "Falcon 9" --json` → `{lines, count, total, truncated, query, snapshot}`, at most 10 lines
+- [ ] `bellatrix web find --session w1 --interactive-only --max 3 --json` (live, no `--snapshot`) → 3 lines, `truncated: true`, and `snapshot` names a newly saved pair
+- [ ] `bellatrix web snapshot --session w1 --keep 2 --json` three times → only 2 pairs of `w1` remain in `.bellatrix/snapshots/`
 - [ ] `bellatrix web click --session w1 --locator "[data-product_id*='28']" --json` (CSS auto)
 - [ ] `bellatrix web get-text --session w1 --locator "//h2[contains(.,'Falcon 9')]" --json` (XPath auto-detected, no `--strategy`)
 - [ ] `bellatrix web close-session --session w1 --json` → `"driverStopped":true`. Both the browser window and `chromedriver.exe` are gone

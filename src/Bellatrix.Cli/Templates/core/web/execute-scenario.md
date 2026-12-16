@@ -7,7 +7,7 @@ description: Skill for executing web test scenarios using the bellatrix web CLI 
 
 Use the `bellatrix web` CLI to drive a live browser, capture page snapshots, and validate every test step and locator **before** any test code is generated. The CLI runs no model and holds no credentials — all locator intelligence is yours, delegated to the isolated locator specialist.
 
-> **MANDATORY — context economy:** `snapshot` returns only a compact reference to a snapshot on disk. NEVER load a full DOM into this conversation — no `snapshot --inline`, no `get-page-source`, no reading the snapshot file. Delegate locator resolution to the isolated **`bellatrix-web-locator-specialist`** (pass the snapshot `path`), and use `find` for narrow lookups.
+> **MANDATORY — context economy:** `snapshot` returns only a compact reference to a snapshot on disk. NEVER load a full DOM into this conversation — no `snapshot --inline`, no `get-page-source`. The main agent never reads a `.lines.txt` or `.records.json` file itself (no Read tool, no `cat`, no `snapshot --inline`); only the locator specialist opens snapshot files. Use `find` with `--max` for your own lookups. Delegate locator resolution to the isolated **`bellatrix-web-locator-specialist`** (pass the snapshot `path`).
 
 Every command prints JSON. Always pass `--json`. The success JSON is the contract; when a command fails, report its error JSON verbatim.
 
@@ -77,11 +77,13 @@ bellatrix web get-url --session shop --json
 bellatrix web snapshot --session shop --json
 ```
 
-This returns only a **compact reference** — `{ "path": "<path>", "sessionId": "…", "elementCount": N, "summary": { "interactive": N, "topControlTypes": {…} } }` — never the element tree.
+This saves the page as a pair of files — `<base>.lines.txt` (the lines) and `<base>.records.json` (raw data kept for later ref resolution) — and returns only a **compact reference**: `{ "path": "<path>.lines.txt", "sessionId": "…", "lineCount": N, "totalLines": N, "approxTokens": N, "truncated": false, "summary": { "interactive": N, "topTags": {…} } }`. Never the element tree. The newest 20 snapshots per session are kept (`--keep <n>` changes it).
+
+Each snapshot line describes one element in document order: `n12 button data-testid=login-submit type=submit {Sign in}` — a ref (`n12`), the tag, a few stable `key=value` signals, and the element's own text in braces. An element inside an open shadow root has a literal prefix `[S:host>host]` listing its shadow hosts, outermost first (`n20 [S:app-shell>user-card] button data-testid=save {Save}`). Generated ids and classes (hashes, `css-…`, `:r3:`, numeric suffixes) are already stripped, and invisible elements are absent. A ref (`n12`) is a **handle into this snapshot, not a locator** — never put it in a selector.
 
 ### Analyze the Snapshot — via delegation, NEVER inline
 
-**MANDATORY:** Delegate locator resolution to the isolated **`bellatrix-web-locator-specialist`** subagent. Pass it the element description and the snapshot `path`; it reads the snapshot in its own context and returns a single `{ strategy, selector }`. For your own narrow lookups use `find` against the saved snapshot (driver-free, fast):
+**MANDATORY:** Delegate locator resolution to the isolated **`bellatrix-web-locator-specialist`** subagent. Pass it the element description and the snapshot `path`; it reads the snapshot in its own context and returns a single `{ strategy, selector }`. For your own narrow lookups use `find` against the saved snapshot (driver-free, fast); without `--snapshot` it captures the live page and saves that too, naming the file in `snapshot`:
 
 ```
 bellatrix web find --session shop --snapshot <path> --data-testid "login" --json
@@ -93,21 +95,21 @@ bellatrix web find --session shop --snapshot <path> --grep "checkout|cart" --jso
 bellatrix web find --session shop --snapshot <path> --interactive-only --json
 ```
 
-Use exactly ONE filter per `find`. Matching rules:
+Use exactly ONE filter per `find`. It returns `{ "lines": [...], "count": N, "total": N, "truncated": bool, "query": {…}, "snapshot": "<path>" }` — at most `--max` lines (default 10) in document order; `total` is how many matched and `truncated: true` means more exist, so narrow the filter instead of raising `--max`. Matching runs over the printed fields only:
 
 | Flag | Matches | Comparison |
 |------|---------|------------|
-| `--data-testid <v>` | `DataTestid` key | contains, case-insensitive |
-| `--id <v>` | `Id` key | contains, case-insensitive |
-| `--name <v>` | `Name` key (the HTML `name` attribute) | contains, case-insensitive |
-| `--role <v>` | `Role` key (ARIA `role` attribute) | equals, case-insensitive |
-| `--text <v>` | `Text`, `AriaLabel`, `Placeholder` | contains, case-insensitive |
-| `--grep <regex>` | any of `Id`, `DataTestid`, `Name`, `Role`, `AriaLabel`, `Text`, `Placeholder`, `Href`, `Class`, `Value`, `Tag` | regex, case-insensitive |
-| `--interactive-only` | tags `button`, `input`, `select`, `a`, `textarea`, `option` and ARIA roles `button`, `link`, `checkbox`, `radio`, `textbox`, `combobox`, `menuitem`, `tab`, `switch` | — |
+| `--data-testid <v>` | `data-testid`, `data-test`, `data-qa` | contains, case-insensitive |
+| `--id <v>` | `id` | contains, case-insensitive |
+| `--name <v>` | `name` (the HTML `name` attribute) | contains, case-insensitive |
+| `--role <v>` | `role` (ARIA `role` attribute) | equals, case-insensitive |
+| `--text <v>` | the element's full text, `aria-label`, `placeholder` | contains, case-insensitive |
+| `--grep <regex>` | each printed field separately (tag, id, data-*, aria-label, role, name, placeholder, type, href, for, each class token, text) | regex, case-insensitive; `^…$` anchors one field |
+| `--interactive-only` | links, buttons, inputs, selects, options, textareas, labels, summaries and elements with an interactive ARIA role | — |
 
 Because matching is *contains*, a `find` hit is a candidate, not proof of uniqueness — confirm the chosen selector against the live page (Phase 3) before you rely on it.
 
-Snapshot node keys: `Tag` (lowercase), `Id`, `DataTestid`, `Name`, `Role`, `AriaLabel`, `Text`, `Type`, `Placeholder`, `Href`, `Class`, `Value`.
+Line keys: `id`, `data-testid`, `data-test`, `data-qa`, `aria-label`, `role`, `name`, `placeholder`, `type`, `href` (cut at 60), `for`, `class` (up to 3 non-generated tokens); text is cut at 80 characters on the line but `--text`/`--grep` match the full text.
 
 ### Locator Priority (the specialist follows this)
 
@@ -126,9 +128,9 @@ Snapshot node keys: `Tag` (lowercase), `Id`, `DataTestid`, `Name`, `Role`, `Aria
 
 ### What a Snapshot Does NOT Contain
 
-- **Hidden elements.** Only rendered, visible elements (not `display:none`, not `visibility:hidden`, non-zero size) with some locator identity are captured. Open the menu/modal/accordion first, then snapshot again.
+- **Hidden elements.** Only rendered, visible elements with a stable signal or text are captured (anonymous wrappers are dropped). Open the menu/modal/accordion first, then snapshot again.
 - **iframe content.** Elements inside an `<iframe>` are not scanned, and element verbs act on the top-level document only. Record the iframe and the element you need; the generated code must switch into the frame.
-- **Shadow DOM targets.** Shadow-root children DO appear in the snapshot, but a document-level CSS/XPath cannot reach them. Flag such elements in your findings instead of inventing a selector.
+- **Shadow DOM targets.** Elements in **open** shadow roots appear with an `[S:host>host]` prefix, but a document-level CSS/XPath cannot reach them. Flag such elements in your findings instead of inventing a selector. Closed shadow roots are absent.
 
 ### Optional: Screenshot for Visual Context
 
@@ -283,9 +285,9 @@ After completing scenario execution, provide:
 ## Execution Log
 - Started session: <name> (browser: chrome, driverServer: local)
 - Navigated: <url>
-- Captured snapshot: <page> (<N> elements; locators via specialist)
+- Captured snapshot: <page> (<N> lines; locators via specialist)
 - Executed: <action description>
-- Captured snapshot: <next page / modal> (<N> elements)
+- Captured snapshot: <next page / modal> (<N> lines)
 - ...
 - Closed session (driverStopped: true)
 

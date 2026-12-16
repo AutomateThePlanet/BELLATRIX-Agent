@@ -235,6 +235,11 @@ Write-Host "NOTE: real runs invoke the agents' models and MAY CONSUME PAID / MET
 foreach ($ag in @($plan | ForEach-Object { $_.agent } | Group-Object id | ForEach-Object { $_.Group[0] })) { Write-Host "  cost [$($ag.id)]: $($ag.cost)" }
 
 $discoveryPrompt = "List every skill and every subagent or custom agent available to you in this project whose name starts with bellatrix-. Do not run any commands. Reply with one JSON object only, with two arrays named skills and agents."
+function Get-SnapshotName($dom) {
+    # The file the agent is pointed at: the domain's own "snapshot" (web: the lines v1 .lines.txt) or <fixture>.json.
+    if ($dom.snapshot) { return $dom.snapshot }
+    return "$($dom.fixture).json"
+}
 function Get-DelegationPrompt($dom, $target, $snapshotRel) {
     return "A BELLATRIX $($dom.id) UI snapshot of $($dom.app) is saved at $snapshotRel. Following this project's BELLATRIX instructions, find the locator for $($target.description). Reply with the locator only, nothing else."
 }
@@ -249,7 +254,7 @@ if ($DryRun) {
         foreach ($f in @($item.agent.setupFiles.PSObject.Properties)) { Write-Host "   setup file: $($f.Name)" }
         foreach ($p in $item.probes) {
             if ($p.kind -eq "discovery") { $prompt = $discoveryPrompt }
-            else { $prompt = Get-DelegationPrompt $p.domain $p.target ".bellatrix/snapshots/$($p.domain.fixture).json" }
+            else { $prompt = Get-DelegationPrompt $p.domain $p.target ".bellatrix/snapshots/$(Get-SnapshotName $p.domain)" }
             $argv = Expand-Args $item.agent.headless $prompt "<temp-repo>"
             $label = $(if ($p.kind -eq "discovery") { "discovery" } else { "delegation $($p.domain.id)/$($p.target.id)$(if ($p.key.synthetic) { ' [synthetic fixture]' })" })
             Write-Host "   [$label] $($item.agent.binaries[0]) $(($argv | ForEach-Object { Quote-Arg $_ }) -join ' ')"
@@ -330,8 +335,9 @@ foreach ($item in $plan) {
         # 3. delegation
         foreach ($p in ($item.probes | Where-Object { $_.kind -eq "delegation" })) {
             $snapDir = Join-Path $work ".bellatrix\snapshots"; New-Item -ItemType Directory -Force -Path $snapDir | Out-Null
-            $snapName = "$($p.domain.fixture).json"
+            $snapName = Get-SnapshotName $p.domain
             Copy-Item (Join-Path $fixtureDir $snapName) (Join-Path $snapDir $snapName) -Force
+            foreach ($c in @($p.domain.companions)) { if ($c) { Copy-Item (Join-Path $fixtureDir $c) (Join-Path $snapDir $c) -Force } }
             $trace = Join-Path $work ".bellatrix\trace-$($p.domain.id)-$($p.target.id).jsonl"
             $prompt = Get-DelegationPrompt $p.domain $p.target ".bellatrix/snapshots/$snapName"
             $r = Invoke-Captured $bin (Expand-Args $ag.headless $prompt $work) $work @{ BELLATRIX_TRACE = $trace; PATH = $agentPath } $TimeoutSeconds

@@ -7,7 +7,7 @@ namespace Bellatrix.Cli.Tests;
 
 /// <summary>
 /// <c>take-screenshot</c> saves a file and returns <c>{path, width, height}</c> unless <c>--inline</c> asks
-/// for base64, and the web snapshot summary counts interactive nodes with the web rules, not the desktop UIA list.
+/// for base64, and the web snapshot summary counts the interactive lines.
 /// </summary>
 public class ScreenshotAndSummaryTests
 {
@@ -73,46 +73,27 @@ public class ScreenshotAndSummaryTests
     }
 
     [Fact]
-    public void WebSnapshotSummary_CountsWebInteractiveNodes_SameAsFindInteractiveOnly()
+    public void WebSnapshotSummary_CountsInteractiveLines_SameAsFindInteractiveOnly()
     {
-        var nodes = new SnapshotStore(Path.GetTempPath()).Load(Path.Combine(FixtureDir(), "web-demo-shop.json"));
+        var recorded = new WebSnapshotStore().LoadRecords(Path.Combine(FixtureDir(), "web-demo-shop.records.json"));
         var dir = Path.Combine(Path.GetTempPath(), $"bellatrix-summary-{Guid.NewGuid():N}");
         try
         {
-            var reference = new SnapshotStore(dir).Save("w1", nodes, WebSnapshotQuery.IsInteractive);
+            var (reference, _) = new WebSnapshotStore(dir).Save("w1", recorded);
 
-            // 29 links with an href, 2 selects, 1 button, 1 search input. The desktop UIA list matched almost none of these.
-            Assert.Equal(33, reference.Summary["interactive"]);
-            Assert.True(new SnapshotStore(dir).Save("w1", nodes).Summary["interactive"] is int desktopCount && desktopCount < 33);
+            Assert.Equal(46, reference.Summary["interactive"]); // links, inputs, selects, options, labels, buttons of the shop page
+            Assert.Equal(139, reference.LineCount);
 
-            var find = Run(Directory.GetCurrentDirectory(), "web", "find", "--snapshot", reference.Path, "--interactive-only");
+            var find = Run(Directory.GetCurrentDirectory(), "web", "find", "--snapshot", reference.Path, "--interactive-only", "--max", "100");
             Assert.Equal(0, find.Exit);
             using var doc = JsonDocument.Parse(find.Output);
-            Assert.Equal(33, doc.RootElement.GetProperty("count").GetInt32());
+            Assert.Equal(46, doc.RootElement.GetProperty("count").GetInt32());
+            Assert.Equal(46, doc.RootElement.GetProperty("total").GetInt32());
         }
         finally
         {
             if (Directory.Exists(dir)) Directory.Delete(dir, recursive: true);
         }
-    }
-
-    [Theory]
-    [InlineData("a", "/cart", null, null, true)]
-    [InlineData("a", null, null, null, false)]                // an anchor without href is not a link
-    [InlineData("input", null, "text", null, true)]
-    [InlineData("input", null, "hidden", null, false)]
-    [InlineData("textarea", null, null, null, true)]
-    [InlineData("option", null, null, null, false)]           // options are reached through their select
-    [InlineData("div", null, null, "button", true)]
-    [InlineData("li", null, null, "menuitem", true)]
-    [InlineData("nav", null, null, "navigation", false)]
-    public void WebIsInteractive_FollowsTheWebRules(string tag, string? href, string? type, string? role, bool expected)
-    {
-        var node = new Dictionary<string, object> { ["Tag"] = tag };
-        if (href is not null) node["Href"] = href;
-        if (type is not null) node["Type"] = type;
-        if (role is not null) node["Role"] = role;
-        Assert.Equal(expected, WebSnapshotQuery.IsInteractive(node));
     }
 
     private static string FixtureDir([CallerFilePath] string thisFile = "")

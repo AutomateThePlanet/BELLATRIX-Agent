@@ -93,6 +93,35 @@ internal static class Flags
     public static FlagSpec SnapshotFile(string domain) => Value("snapshot", "<path>",
         $"Query a saved snapshot file instead of the live session (no driver needed). From `bellatrix {domain} snapshot`.");
 
+    // ----- web: "lines v1" (docs/snapshot-lines-v1.md); desktop and mobile keep the flags above -----
+
+    public const string WebSnapshotOutput =
+        "{path, sessionId, lineCount, totalLines, approxTokens, truncated, summary{interactive, topTags}} (.lines.txt + .records.json saved) "
+        + "| --inline: {path, lines[], lineCount, totalLines, approxTokens, truncated} "
+        + "| --grep/--interactive-only: the reference plus matches{lines[], count, total, truncated, query}";
+
+    public const string WebFindOutput = "{lines[], count, total, truncated, query{mode, value}, snapshot (the saved .lines.txt; a live find saves one)}";
+
+    public static readonly FlagSpec WebMax = Value("max", "<n>", "Most lines to return.", @default: "10");
+    public static readonly FlagSpec WebKeep = Value("keep", "<n>", "Snapshots kept per session; older .lines.txt/.records.json pairs are deleted on save.", @default: "20");
+
+    public static readonly IReadOnlyList<FlagSpec> WebSnapshotCapture = new[]
+    {
+        Switch("inline", "Return the lines in the reply as well (context-heavy; avoid in agents). The pair is saved too, so every printed ref stays resolvable."),
+        Value("grep", "<regex>", "Reply with only the lines whose printed fields match the regex (the full pair is still saved)."),
+        Switch("interactive-only", "Reply with only the interactive lines (the full pair is still saved)."),
+        WebMax,
+        Value("max-lines", "<n>", "Cap the saved .lines.txt (and --inline) at n lines and set truncated; queries still see the whole page. Default: no cap."),
+        WebKeep,
+    };
+
+    public static readonly FlagSpec WebSnapshotFile = Value("snapshot", "<path>",
+        "Query a saved snapshot (its .lines.txt or .records.json) instead of the live page (no driver needed). From `bellatrix web snapshot`.");
+
+    public static readonly FlagSpec WebFindGrep = Value("grep", "<regex>", "Lines whose printed fields (tag, id, data-*, aria-label, role, name, placeholder, type, href, for, class tokens, text) match the regex.");
+    public static readonly FlagSpec WebFindInteractive = Switch("interactive-only", "Only interactive lines.");
+    public static readonly FlagSpec WebFindText = Value("text", "<text>", "Lines whose text, aria-label or placeholder contains the value.");
+
     public static readonly FlagSpec FindGrep = Value("grep", "<regex>", "Nodes whose attributes match the regex.");
     public static readonly FlagSpec FindInteractive = Switch("interactive-only", "Only interactive nodes.");
     public static readonly FlagSpec FindText = Value("text", "<text>", "Nodes whose text contains the value.");

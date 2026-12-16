@@ -1,6 +1,7 @@
 using Bellatrix.Cli.Output;
 using Bellatrix.Execution.SessionMounting;
 using Bellatrix.Execution.Snapshots;
+using Bellatrix.Execution.Snapshots.Lines;
 using Bellatrix.Execution.Web;
 using OpenQA.Selenium.Remote;
 
@@ -47,15 +48,15 @@ internal static class WebCommands
             Verb("get-title", "Get the page title.", GetTitle, "{title}", session),
             Verb("get-url", "Get the current URL.", GetUrl, "{url}", session),
             Verb("get-page-source", "Return the raw HTML (context-heavy; prefer snapshot + find).", GetPageSource, "{pageSource}", session),
-            Verb("snapshot", "Capture the page's element tree to a file and return only a compact reference.", Snapshot, Flags.SnapshotOutput,
-                session, Flags.SnapshotCapture) with { Aliases = new[] { "get-view-snapshot" } },
-            Verb("find", "Query a saved snapshot (--snapshot) or the live page for a handful of matching nodes.", Find, Flags.FindOutput,
-                session, Flags.SnapshotFile("web"),
-                Flags.Value("data-testid", "<value>", "Nodes whose data-testid matches."),
-                Flags.Value("id", "<id>", "Nodes whose id matches."),
-                Flags.Value("role", "<role>", "Nodes whose ARIA role matches."),
-                Flags.Value("name", "<name>", "Nodes whose accessible name / name attribute matches."),
-                Flags.FindText, Flags.FindGrep, Flags.FindInteractive) with { Aliases = new[] { "query-snapshot" } },
+            Verb("snapshot", "Capture the page as lines (one per element) to a file pair and return only a compact reference.", Snapshot, Flags.WebSnapshotOutput,
+                session, Flags.WebSnapshotCapture) with { Aliases = new[] { "get-view-snapshot" } },
+            Verb("find", "Query a saved snapshot (--snapshot) or the live page (which is saved too) for a handful of matching lines.", Find, Flags.WebFindOutput,
+                session, Flags.WebSnapshotFile,
+                Flags.Value("data-testid", "<value>", "Lines whose data-testid, data-test or data-qa contains the value."),
+                Flags.Value("id", "<id>", "Lines whose (non-generated) id contains the value."),
+                Flags.Value("role", "<role>", "Lines whose ARIA role equals the value."),
+                Flags.Value("name", "<name>", "Lines whose name attribute contains the value."),
+                Flags.WebFindText, Flags.WebFindGrep, Flags.WebFindInteractive, Flags.WebMax, Flags.WebKeep) with { Aliases = new[] { "query-snapshot" } },
             Verb("click", "Click an element.", Click, "{success}", session, locator),
             Verb("type-text", "Type text into an element.", TypeText, "{success}", session, locator,
                 Flags.Value("text", "<text>", "Text to type.", required: true)),
@@ -217,73 +218,131 @@ internal static class WebCommands
     }
 
     /// <summary>
-    /// `bellatrix web snapshot` (alias `get-view-snapshot`). Default: capture + save, returning the
-    /// compact reference; `--inline` returns the node array; `--grep`/`--interactive-only` filter in-process.
+    /// `bellatrix web snapshot` (alias `get-view-snapshot`). Captures the page as "lines v1", saves the
+    /// `.lines.txt` + `.records.json` pair (always the whole page) and returns the compact reference.
+    /// `--inline` adds the lines to the reply; `--grep`/`--interactive-only` add the matching lines (`--max`).
     /// </summary>
     public static async Task<int> Snapshot(WebCommandContext ctx)
     {
+        var max = PositiveInt("max", ctx.Opt("max"), 10);
+        var keep = PositiveInt("keep", ctx.Opt("keep"), WebSnapshotStore.DefaultKeep);
+        int? maxLines = ctx.Opt("max-lines") is { } cap ? PositiveInt("max-lines", cap, 0) : null;
+        var inline = ctx.Options.ContainsKey("inline");
+        var grep = ctx.Opt("grep");
+        var interactiveOnly = ctx.Options.ContainsKey("interactive-only");
+
         var (manager, service) = ctx.BuildEngine();
         var realId = ctx.MountSession(manager);
-        var nodes = await service.GetPageSnapshotAsync(realId);
+        var records = await service.CaptureSnapshotRecordsAsync(realId);
+        var (reference, result) = new WebSnapshotStore().Save(realId, records, maxLines, keep);
 
-        if (ctx.Options.ContainsKey("inline"))
+        if (inline)
         {
-            return JsonOutput.Success(nodes);
+            return JsonOutput.SuccessReadable(new
+            {
+                path = reference.Path,
+                lines = result.Lines,
+                lineCount = reference.LineCount,
+                totalLines = reference.TotalLines,
+                approxTokens = reference.ApproxTokens,
+                truncated = reference.Truncated,
+            });
         }
 
-        if (ctx.Opt("grep") is { } pattern)
+        if (grep is null && !interactiveOnly)
         {
-            var matches = WebSnapshotQuery.Run(nodes, WebSnapshotQueryMode.Grep, pattern);
-            return JsonOutput.Success(new { nodes = matches, count = matches.Count, query = new { mode = "grep", value = pattern } });
+            return JsonOutput.SuccessReadable(reference);
         }
 
-        if (ctx.Options.ContainsKey("interactive-only"))
+        var mode = grep is not null ? SnapshotLinesQueryMode.Grep : SnapshotLinesQueryMode.Interactive;
+        var matches = SnapshotLinesQuery.Run(result.Entries, mode, grep, max);
+        return JsonOutput.SuccessReadable(new
         {
-            var matches = WebSnapshotQuery.Run(nodes, WebSnapshotQueryMode.Interactive, null);
-            return JsonOutput.Success(new { nodes = matches, count = matches.Count, query = new { mode = "interactive-only", value = (string?)null } });
-        }
-
-        var reference = new SnapshotStore().Save(realId, nodes, WebSnapshotQuery.IsInteractive);
-        return JsonOutput.Success(reference);
+            path = reference.Path,
+            sessionId = reference.SessionId,
+            lineCount = reference.LineCount,
+            totalLines = reference.TotalLines,
+            approxTokens = reference.ApproxTokens,
+            truncated = reference.Truncated,
+            summary = reference.Summary,
+            matches = new
+            {
+                lines = matches.Lines,
+                count = matches.Count,
+                total = matches.Total,
+                truncated = matches.Truncated,
+                query = new { mode = mode == SnapshotLinesQueryMode.Grep ? "grep" : "interactive-only", value = grep },
+            },
+        });
     }
 
     /// <summary>
     /// `bellatrix web find` (alias `query-snapshot`). Filters by `--data-testid`/`--id`/`--role`/`--name`/
-    /// `--text` (also `--grep`/`--interactive-only`). Queries a persisted artifact when `--snapshot &lt;path&gt;`
-    /// is given (driver-free); otherwise captures the live view first.
+    /// `--text` (also `--grep`/`--interactive-only`) and returns matching lines, at most `--max`. Queries a saved
+    /// snapshot when `--snapshot <path>` is given (driver-free); otherwise captures the live page and SAVES it like
+    /// `snapshot` does, so every ref the reply prints can be resolved later; the reply names the saved file.
     /// </summary>
     public static async Task<int> Find(WebCommandContext ctx)
     {
-        List<Dictionary<string, object>> nodes;
-        if (ctx.Opt("snapshot") is { } path)
-        {
-            nodes = new SnapshotStore().Load(path);
-        }
-        else
-        {
-            var (manager, service) = ctx.BuildEngine();
-            var realId = ctx.MountSession(manager);
-            nodes = await service.GetPageSnapshotAsync(realId);
-        }
+        var max = PositiveInt("max", ctx.Opt("max"), 10);
+        var keep = PositiveInt("keep", ctx.Opt("keep"), WebSnapshotStore.DefaultKeep);
 
-        WebSnapshotQueryMode mode;
+        SnapshotLinesQueryMode mode;
         string? value = null;
-        if (ctx.Options.ContainsKey("interactive-only")) { mode = WebSnapshotQueryMode.Interactive; }
-        else if (ctx.Opt("grep") is { } g) { mode = WebSnapshotQueryMode.Grep; value = g; }
-        else if (ctx.Opt("text") is { } t) { mode = WebSnapshotQueryMode.Text; value = t; }
-        else if (ctx.Opt("data-testid") is { } d) { mode = WebSnapshotQueryMode.DataTestid; value = d; }
-        else if (ctx.Opt("id") is { } i) { mode = WebSnapshotQueryMode.Id; value = i; }
-        else if (ctx.Opt("role") is { } r) { mode = WebSnapshotQueryMode.Role; value = r; }
-        else if (ctx.Opt("name") is { } n) { mode = WebSnapshotQueryMode.Name; value = n; }
+        if (ctx.Options.ContainsKey("interactive-only")) { mode = SnapshotLinesQueryMode.Interactive; }
+        else if (ctx.Opt("grep") is { } g) { mode = SnapshotLinesQueryMode.Grep; value = g; }
+        else if (ctx.Opt("text") is { } t) { mode = SnapshotLinesQueryMode.Text; value = t; }
+        else if (ctx.Opt("data-testid") is { } d) { mode = SnapshotLinesQueryMode.DataTestid; value = d; }
+        else if (ctx.Opt("id") is { } i) { mode = SnapshotLinesQueryMode.Id; value = i; }
+        else if (ctx.Opt("role") is { } r) { mode = SnapshotLinesQueryMode.Role; value = r; }
+        else if (ctx.Opt("name") is { } n) { mode = SnapshotLinesQueryMode.Name; value = n; }
         else
         {
             throw new CliException("usage",
                 "Provide one of --data-testid, --id, --role, --name, --text, --grep, or --interactive-only.");
         }
 
-        var results = WebSnapshotQuery.Run(nodes, mode, value);
-        return JsonOutput.Success(new { nodes = results, count = results.Count, query = new { mode = mode.ToString(), value } });
+        IReadOnlyList<SnapshotLinesEntry> entries;
+        string snapshotPath;
+        if (ctx.Opt("snapshot") is { } path)
+        {
+            var store = new WebSnapshotStore();
+            if (!File.Exists(WebSnapshotStore.RecordsPathOf(path)))
+            {
+                throw new CliException("snapshot_not_found", $"No web snapshot at '{path}'. Take one with: bellatrix web snapshot --session <name>");
+            }
+
+            entries = WebSnapshotStore.Format(store.LoadRecords(path)).Entries;
+            snapshotPath = WebSnapshotStore.LinesPathOf(path);
+        }
+        else
+        {
+            var (manager, service) = ctx.BuildEngine();
+            var realId = ctx.MountSession(manager);
+            var records = await service.CaptureSnapshotRecordsAsync(realId);
+            var (reference, result) = new WebSnapshotStore().Save(realId, records, keep: keep);
+            entries = result.Entries;
+            snapshotPath = reference.Path;
+        }
+
+        var matches = SnapshotLinesQuery.Run(entries, mode, value, max);
+        return JsonOutput.SuccessReadable(new
+        {
+            lines = matches.Lines,
+            count = matches.Count,
+            total = matches.Total,
+            truncated = matches.Truncated,
+            query = new { mode = mode.ToString(), value },
+            snapshot = snapshotPath,
+        });
     }
+
+    private static int PositiveInt(string flag, string? raw, int @default)
+        => raw is null
+            ? @default
+            : int.TryParse(raw, out var n) && n > 0
+                ? n
+                : throw new CliException("usage", $"--{flag} must be a positive whole number, got '{raw}'.");
 
     // ===== Element interaction & inspection =====
 
