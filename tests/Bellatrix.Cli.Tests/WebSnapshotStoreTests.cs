@@ -93,10 +93,55 @@ public class WebSnapshotStoreTests : IDisposable
             Assert.Equal(original[i].TextContent, loaded[i].TextContent);
             Assert.Equal(original[i].Visible, loaded[i].Visible);
             Assert.Equal(original[i].HostChain, loaded[i].HostChain);
+            Assert.Equal(original[i].HostIds, loaded[i].HostIds);
         }
 
         Assert.Contains(loaded, r => r.HostChain.SequenceEqual(new[] { "app-shell", "user-card" }));
         Assert.Equal(result.Text, WebSnapshotStore.Format(loaded).Text); // formatting the saved records reproduces the lines
+    }
+
+    [Fact]
+    public void Save_StoresTheUrlAndTheBrittleOption_AndLoadSnapshotReturnsThem()
+    {
+        var store = new WebSnapshotStore(_dir);
+        var records = LocatorTargets();
+
+        var plain = store.Save("s", records, url: "https://example.test/page?x=1#top").Reference.Path;
+        var brittle = store.Save("s", records, url: "https://example.test/b", includeBrittle: true);
+
+        var a = store.LoadSnapshot(plain);
+        Assert.Equal("https://example.test/page?x=1#top", a.Url);
+        Assert.False(a.IncludeBrittle);
+        var b = store.LoadSnapshot(WebSnapshotStore.RecordsPathOf(brittle.Reference.Path));
+        Assert.Equal("https://example.test/b", b.Url);
+        Assert.True(b.IncludeBrittle);
+        Assert.Contains(brittle.Result.Lines, l => l.Contains("~class=css-7lk2dd"));
+        Assert.DoesNotContain(WebSnapshotStore.Format(a.Records).Lines, l => l.Contains("~class="));
+        Assert.Equal(brittle.Result.Text, WebSnapshotStore.Format(b.Records, includeBrittle: b.IncludeBrittle).Text); // refs are rebuilt identically
+    }
+
+    [Fact]
+    public void LoadSnapshot_OfAPairSavedWithoutAUrl_HasNone()
+    {
+        var store = new WebSnapshotStore(_dir);
+        var path = store.Save("s", Records("deep-wrappers")).Reference.Path;
+
+        Assert.Null(store.LoadSnapshot(path).Url);
+    }
+
+    [Fact]
+    public void Newest_ReturnsTheLatestPairOfTheSession_OrNull()
+    {
+        var store = new WebSnapshotStore(_dir);
+        Assert.Null(store.Newest("s")); // no directory yet
+
+        store.Save("s", Records("deep-wrappers"));
+        store.Save("other", Records("deep-wrappers"));
+        var newest = store.Save("s", Records("deep-wrappers")).Reference.Path;
+
+        Assert.Equal(newest, store.Newest("s"));
+        Assert.NotNull(store.Newest("other"));
+        Assert.Null(store.Newest("missing"));
     }
 
     [Fact]
@@ -155,6 +200,8 @@ public class WebSnapshotStoreTests : IDisposable
         Assert.Equal(0, reference.LineCount);
         Assert.Equal(string.Empty, File.ReadAllText(reference.Path));
     }
+
+    private static List<RawElementRecord> LocatorTargets() => Records("locator-targets");
 
     internal static List<RawElementRecord> Records(string fixture)
         => RawElementRecord.ParseArray(File.ReadAllText(Path.Combine(Dir(), fixture + ".records.json"))).ToList();

@@ -215,6 +215,23 @@ public class SnapshotLinesFormatterTests
     }
 
     [Fact]
+    public void ShadowHosts_ArePrintedAsTagHashId_WhenTheIdIsStable_ElseAsTag()
+    {
+        var record = Rec("button", own: "Go", host: new[] { "div", "gen-host", "user-card", "x-card", "plain-host" });
+        record.HostIds = new List<string> { "basicShadowHost", "host-3f9a8c7d1e", "", "has space", "" };
+
+        var line = Format(record);
+
+        Assert.Equal("n1 [S:div#basicShadowHost>gen-host>user-card>x-card>plain-host] button {Go}", line);
+        Assert.Equal(new[] { "div#basicShadowHost", "gen-host", "user-card", "x-card", "plain-host" },
+            SnapshotLinesFormatter.Format(new[] { record }).Entries[0].HostChain);
+    }
+
+    [Fact]
+    public void ShadowHosts_WithoutIds_PrintAsBefore()
+        => Assert.Equal("n1 [S:app-shell>user-card] button {Save}", Format(Rec("button", own: "Save", host: new[] { "app-shell", "user-card" })));
+
+    [Fact]
     public void Entries_DescribeEveryPrintedLine_AndAreNotCappedByMaxLines()
     {
         var records = new[]

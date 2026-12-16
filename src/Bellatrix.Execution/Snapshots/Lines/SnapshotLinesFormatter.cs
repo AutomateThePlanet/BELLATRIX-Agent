@@ -53,7 +53,7 @@ public sealed class SnapshotLinesEntry
     /// <summary>Tag name.</summary>
     public string Tag { get; init; } = string.Empty;
 
-    /// <summary>Enclosing shadow hosts, outermost first.</summary>
+    /// <summary>Enclosing shadow hosts as printed in <c>[S:...]</c>, outermost first: <c>tag#id</c> for a host with a non-generated id, else <c>tag</c>.</summary>
     public IReadOnlyList<string> HostChain { get; init; } = Array.Empty<string>();
 
     /// <summary>The printed keys in order (unquoted values); <c>class</c> holds only the printed (non-generated) tokens.</summary>
@@ -139,7 +139,7 @@ public static class SnapshotLinesFormatter
                 RecordIndex = i,
                 Line = line,
                 Tag = record.Tag,
-                HostChain = record.HostChain.ToArray(),
+                HostChain = PrintedHostChain(record),
                 Keys = keys.Select(k => new KeyValuePair<string, string>(k.Key, k.Value)).ToArray(),
                 Text = fullText,
                 IsInteractive = record.IsInteractive,
@@ -242,6 +242,25 @@ public static class SnapshotLinesFormatter
         return false;
     }
 
+    /// <summary>
+    /// A host is printed as <c>tag#id</c> when its id is stable (not generated, and free of characters that would make
+    /// the chain ambiguous), else as <c>tag</c>.
+    /// </summary>
+    public static string[] PrintedHostChain(RawElementRecord record)
+    {
+        var printed = new string[record.HostChain.Count];
+        for (var i = 0; i < printed.Length; i++)
+        {
+            var id = record.HostId(i);
+            printed[i] = id is not null && IsPrintableHostId(id) ? record.HostChain[i] + "#" + id : record.HostChain[i];
+        }
+
+        return printed;
+    }
+
+    private static bool IsPrintableHostId(string id)
+        => !VolatilityRules.IsGeneratedId(id) && id.IndexOfAny(new[] { ' ', '\t', '\r', '\n', '>', '#', ']', '[' }) < 0;
+
     private static string? FirstGeneratedClass(RawElementRecord record)
         => ClassTokens(record).FirstOrDefault(VolatilityRules.IsGeneratedClass);
 
@@ -254,7 +273,7 @@ public static class SnapshotLinesFormatter
         line.Append('n').Append(ordinal);
         if (record.HostChain.Count > 0)
         {
-            line.Append(" [S:").Append(string.Join('>', record.HostChain)).Append(']');
+            line.Append(" [S:").Append(string.Join('>', PrintedHostChain(record))).Append(']');
         }
 
         line.Append(' ').Append(record.Tag);

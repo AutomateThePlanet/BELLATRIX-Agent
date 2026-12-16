@@ -56,7 +56,7 @@ internal static class WebCommands
                 Flags.Value("id", "<id>", "Lines whose (non-generated) id contains the value."),
                 Flags.Value("role", "<role>", "Lines whose ARIA role equals the value."),
                 Flags.Value("name", "<name>", "Lines whose name attribute contains the value."),
-                Flags.WebFindText, Flags.WebFindGrep, Flags.WebFindInteractive, Flags.WebMax, Flags.WebKeep) with { Aliases = new[] { "query-snapshot" } },
+                Flags.WebFindText, Flags.WebFindGrep, Flags.WebFindInteractive, Flags.WebMax, Flags.WebKeep, Flags.WebIncludeBrittle) with { Aliases = new[] { "query-snapshot" } },
             Verb("click", "Click an element.", Click, "{success}", session, locator),
             Verb("type-text", "Type text into an element.", TypeText, "{success}", session, locator,
                 Flags.Value("text", "<text>", "Text to type.", required: true)),
@@ -234,7 +234,8 @@ internal static class WebCommands
         var (manager, service) = ctx.BuildEngine();
         var realId = ctx.MountSession(manager);
         var records = await service.CaptureSnapshotRecordsAsync(realId);
-        var (reference, result) = new WebSnapshotStore().Save(realId, records, maxLines, keep);
+        var (reference, result) = new WebSnapshotStore().Save(
+            realId, records, maxLines, keep, await service.GetUrlAsync(realId), ctx.Options.ContainsKey("include-brittle"));
 
         if (inline)
         {
@@ -312,7 +313,8 @@ internal static class WebCommands
                 throw new CliException("snapshot_not_found", $"No web snapshot at '{path}'. Take one with: bellatrix web snapshot --session <name>");
             }
 
-            entries = WebSnapshotStore.Format(store.LoadRecords(path)).Entries;
+            var saved = store.LoadSnapshot(path); // refs depend on the option the pair was formatted with
+            entries = WebSnapshotStore.Format(saved.Records, includeBrittle: saved.IncludeBrittle).Entries;
             snapshotPath = WebSnapshotStore.LinesPathOf(path);
         }
         else
@@ -320,7 +322,8 @@ internal static class WebCommands
             var (manager, service) = ctx.BuildEngine();
             var realId = ctx.MountSession(manager);
             var records = await service.CaptureSnapshotRecordsAsync(realId);
-            var (reference, result) = new WebSnapshotStore().Save(realId, records, keep: keep);
+            var (reference, result) = new WebSnapshotStore().Save(
+                realId, records, keep: keep, url: await service.GetUrlAsync(realId), includeBrittle: ctx.Options.ContainsKey("include-brittle"));
             entries = result.Entries;
             snapshotPath = reference.Path;
         }

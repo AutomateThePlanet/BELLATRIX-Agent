@@ -34,6 +34,9 @@ public sealed class WebSnapshotReference
     [JsonPropertyName("summary")] public Dictionary<string, object> Summary { get; set; } = new();
 }
 
+/// <summary>A loaded snapshot: its records, the page URL it was captured at (null when unknown) and the formatter option it used.</summary>
+public sealed record WebSnapshot(IReadOnlyList<RawElementRecord> Records, string? Url, bool IncludeBrittle);
+
 /// <summary>
 /// Persists a web snapshot as a pair of files with one base name under <c>.bellatrix/snapshots/</c>:
 /// <c>&lt;base&gt;.lines.txt</c> (the "lines v1" text agents read) and <c>&lt;base&gt;.records.json</c> (every raw
@@ -55,8 +58,8 @@ public sealed class WebSnapshotStore
     public WebSnapshotStore(string? dir = null) => _dir = dir ?? SnapshotStore.DefaultDir;
 
     /// <summary>Formats records with the default options (what a snapshot prints). The only way lines are produced, so refs agree everywhere.</summary>
-    public static SnapshotLinesResult Format(IReadOnlyList<RawElementRecord> records, int? maxLines = null)
-        => SnapshotLinesFormatter.Format(records, new SnapshotLinesOptions { MaxLines = maxLines });
+    public static SnapshotLinesResult Format(IReadOnlyList<RawElementRecord> records, int? maxLines = null, bool includeBrittle = false)
+        => SnapshotLinesFormatter.Format(records, new SnapshotLinesOptions { MaxLines = maxLines, IncludeBrittle = includeBrittle });
 
     /// <summary>The reference for an already formatted snapshot (used when nothing is saved too).</summary>
     public static Dictionary<string, object> BuildSummary(SnapshotLinesResult result)
@@ -76,14 +79,15 @@ public sealed class WebSnapshotStore
     /// <paramref name="maxLines"/> caps the lines file only; the records file and queries always cover the whole page.
     /// </summary>
     public (WebSnapshotReference Reference, SnapshotLinesResult Result) Save(
-        string sessionId, IReadOnlyList<RawElementRecord> records, int? maxLines = null, int keep = DefaultKeep)
+        string sessionId, IReadOnlyList<RawElementRecord> records, int? maxLines = null, int keep = DefaultKeep,
+        string? url = null, bool includeBrittle = false)
     {
         if (keep < 1)
         {
             throw new ArgumentOutOfRangeException(nameof(keep), "keep must be at least 1.");
         }
 
-        var result = Format(records, maxLines);
+        var result = Format(records, maxLines, includeBrittle);
         foreach (var record in records)
         {
             record.Ref = null;
@@ -104,7 +108,7 @@ public sealed class WebSnapshotStore
 
         var basePath = System.IO.Path.Combine(_dir, $"{prefix}-{ticks}");
         var text = result.Text.Length > 0 ? result.Text + "\n" : string.Empty;
-        File.WriteAllText(basePath + RecordsExtension, SerializeRecords(records), new UTF8Encoding(false));
+        File.WriteAllText(basePath + RecordsExtension, SerializeRecords(records, url, includeBrittle), new UTF8Encoding(false));
         File.WriteAllText(basePath + LinesExtension, text, new UTF8Encoding(false));
 
         DeleteOlder(prefix, keep);
@@ -123,7 +127,13 @@ public sealed class WebSnapshotStore
     }
 
     /// <summary>Loads the records of a saved snapshot from either file of the pair.</summary>
-    public IReadOnlyList<RawElementRecord> LoadRecords(string path)
+    public IReadOnlyList<RawElementRecord> LoadRecords(string path) => LoadSnapshot(path).Records;
+
+    /// <summary>
+    /// Loads a saved snapshot from either file of the pair: the records, the page URL it was taken at (null for a pair
+    /// saved without one) and whether it was formatted with the brittle option (which decides which lines have refs).
+    /// </summary>
+    public WebSnapshot LoadSnapshot(string path)
     {
         var recordsPath = RecordsPathOf(path);
         using var doc = JsonDocument.Parse(File.ReadAllText(recordsPath));
@@ -132,7 +142,26 @@ public sealed class WebSnapshotStore
             throw new InvalidDataException($"'{recordsPath}' is not a web snapshot records file.");
         }
 
-        return RawElementRecord.ParseArray(records.GetRawText());
+        var url = doc.RootElement.TryGetProperty("url", out var u) && u.ValueKind == JsonValueKind.String ? u.GetString() : null;
+        var brittle = doc.RootElement.TryGetProperty("includeBrittle", out var b) && b.ValueKind == JsonValueKind.True;
+        return new WebSnapshot(RawElementRecord.ParseArray(records.GetRawText()), url, brittle);
+    }
+
+    /// <summary>The <c>.lines.txt</c> path of the newest pair saved for a session, or null when it has none.</summary>
+    public string? Newest(string sessionId)
+    {
+        if (!Directory.Exists(_dir))
+        {
+            return null;
+        }
+
+        var pattern = new Regex("^" + Regex.Escape(Sanitize(sessionId)) + @"-(?<ticks>\d+)\.lines\.txt$", RegexOptions.CultureInvariant);
+        return Directory.EnumerateFiles(_dir)
+            .Select(f => (File: f, Match: pattern.Match(System.IO.Path.GetFileName(f))))
+            .Where(x => x.Match.Success && File.Exists(RecordsPathOf(x.File)))
+            .OrderByDescending(x => long.Parse(x.Match.Groups["ticks"].Value))
+            .Select(x => x.File)
+            .FirstOrDefault();
     }
 
     /// <summary>The <c>.lines.txt</c> path for a path to either file of a pair.</summary>
@@ -190,12 +219,23 @@ public sealed class WebSnapshotStore
     }
 
     // One record per line, empty parts left out, so the file stays small and diffable.
-    private static string SerializeRecords(IReadOnlyList<RawElementRecord> records)
+    private static string SerializeRecords(IReadOnlyList<RawElementRecord> records, string? url, bool includeBrittle)
     {
         var json = new JsonSerializerOptions { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
         var sb = new StringBuilder();
         sb.Append("{\"version\":").Append(FormatVersion)
-          .Append(",\"capturedAtUtc\":\"").Append(DateTime.UtcNow.ToString("O")).Append("\",\"records\":[");
+          .Append(",\"capturedAtUtc\":\"").Append(DateTime.UtcNow.ToString("O")).Append('"');
+        if (url is not null)
+        {
+            sb.Append(",\"url\":").Append(JsonSerializer.Serialize(url, json));
+        }
+
+        if (includeBrittle)
+        {
+            sb.Append(",\"includeBrittle\":true");
+        }
+
+        sb.Append(",\"records\":[");
         for (var i = 0; i < records.Count; i++)
         {
             var r = records[i];
@@ -206,6 +246,7 @@ public sealed class WebSnapshotStore
             if (r.TextContent is not null) node["textContent"] = r.TextContent;
             node["visible"] = r.Visible;
             if (r.HostChain.Count > 0) node["hostChain"] = r.HostChain;
+            if (r.HostIds.Count > 0) node["hostIds"] = r.HostIds;
             sb.Append(i == 0 ? "\n  " : ",\n  ").Append(JsonSerializer.Serialize(node, json));
         }
 

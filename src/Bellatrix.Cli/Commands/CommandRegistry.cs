@@ -103,6 +103,9 @@ internal static class Flags
     public const string WebFindOutput = "{lines[], count, total, truncated, query{mode, value}, snapshot (the saved .lines.txt; a live find saves one)}";
 
     public static readonly FlagSpec WebMax = Value("max", "<n>", "Most lines to return.", @default: "10");
+    public static readonly FlagSpec WebIncludeBrittle = Switch("include-brittle",
+        "Also print interactive elements whose only handle is a generated class, as ~class=<token> lines with refs (for `locator --allow-brittle`). Default: off.");
+
     public static readonly FlagSpec WebKeep = Value("keep", "<n>", "Snapshots kept per session; older .lines.txt/.records.json pairs are deleted on save.", @default: "20");
 
     public static readonly IReadOnlyList<FlagSpec> WebSnapshotCapture = new[]
@@ -113,6 +116,7 @@ internal static class Flags
         WebMax,
         Value("max-lines", "<n>", "Cap the saved .lines.txt (and --inline) at n lines and set truncated; queries still see the whole page. Default: no cap."),
         WebKeep,
+        WebIncludeBrittle,
     };
 
     public static readonly FlagSpec WebSnapshotFile = Value("snapshot", "<path>",

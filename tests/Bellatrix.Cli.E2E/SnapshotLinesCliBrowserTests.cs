@@ -12,7 +12,7 @@ namespace Bellatrix.Cli.E2E;
 public class SnapshotLinesCliBrowserTests
 {
     private static readonly string[] Fixtures =
-        { "react-hashed", "angular-vue", "shadow-dom", "deep-wrappers", "no-stable-signal" };
+        { "react-hashed", "angular-vue", "shadow-dom", "deep-wrappers", "no-stable-signal", "locator-targets" };
 
     [E2EFact(Gates = "WEB")]
     public void Snapshot_SavesExactlyTheGoldenLines_ForEveryFixturePage()
