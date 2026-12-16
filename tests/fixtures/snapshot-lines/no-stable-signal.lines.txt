@@ -1,0 +1,3 @@
+n1 option {Small}
+n2 option {Large}
+n3 button {Save}

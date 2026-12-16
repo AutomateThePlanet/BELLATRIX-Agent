@@ -1,0 +1,15 @@
+[
+  {"tag":"body","parent":-1,"visible":true},
+  {"tag":"div","parent":0,"attrs":{"class":"Card_body__a1B2c"},"visible":true},
+  {"tag":"div","parent":1,"attrs":{"class":"css-1m3qz4e"},"visible":true},
+  {"tag":"button","parent":2,"attrs":{"class":"css-7lk2dd"},"textContent":"","visible":true},
+  {"tag":"svg","parent":3,"visible":true},
+  {"tag":"circle","parent":4,"visible":true},
+  {"tag":"select","parent":2,"attrs":{"class":"sc-bdVaJa"},"textContent":"SmallLarge","visible":true},
+  {"tag":"option","parent":6,"ownText":"Small","textContent":"Small","visible":true},
+  {"tag":"option","parent":6,"ownText":"Large","textContent":"Large","visible":true},
+  {"tag":"button","parent":2,"attrs":{"class":"css-4tt9xw"},"ownText":"Save","textContent":"Save","visible":true},
+  {"tag":"div","parent":2,"attrs":{"class":"css-0 sc-1a2b3c"},"visible":true},
+  {"tag":"svg","parent":10,"visible":true},
+  {"tag":"rect","parent":11,"visible":true}
+]

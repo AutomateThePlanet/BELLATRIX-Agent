@@ -12,6 +12,11 @@ installs with `--add-source` ([docs/INSTALL-PREVIEW.md](docs/INSTALL-PREVIEW.md)
 
 ## [Unreleased]
 
+### Added
+- The "lines v1" snapshot format as a standalone component: [docs/snapshot-lines-v1.md](docs/snapshot-lines-v1.md), an
+  in-page collector, a plain-C# formatter and the generated-token rules (`VolatilityRules`), with fixture pages and
+  golden files. No command uses it yet; `snapshot` and `find` are unchanged.
+
 ## [3.2.0] - 2026-11-25
 
 ### Added
