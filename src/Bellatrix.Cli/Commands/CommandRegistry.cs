@@ -103,6 +103,9 @@ internal static class Flags
     public const string WebFindOutput = "{lines[], count, total, truncated, query{mode, value}, snapshot (the saved .lines.txt; a live find saves one)}";
 
     public static readonly FlagSpec WebMax = Value("max", "<n>", "Most lines to return.", @default: "10");
+    public static readonly FlagSpec WebIncludeBrittle = Switch("include-brittle",
+        "Also print interactive elements whose only handle is a generated class, as ~class=<token> lines with refs (for `locator --allow-brittle`). Default: off.");
+
     public static readonly FlagSpec WebKeep = Value("keep", "<n>", "Snapshots kept per session; older .lines.txt/.records.json pairs are deleted on save.", @default: "20");
 
     public static readonly IReadOnlyList<FlagSpec> WebSnapshotCapture = new[]
@@ -113,10 +116,22 @@ internal static class Flags
         WebMax,
         Value("max-lines", "<n>", "Cap the saved .lines.txt (and --inline) at n lines and set truncated; queries still see the whole page. Default: no cap."),
         WebKeep,
+        WebIncludeBrittle,
     };
 
     public static readonly FlagSpec WebSnapshotFile = Value("snapshot", "<path>",
         "Query a saved snapshot (its .lines.txt or .records.json) instead of the live page (no driver needed). From `bellatrix web snapshot`.");
+
+    public const string WebLocatorOutput =
+        "{ref, domain, candidates[{kind: css|xpath, value, shadowPath[], stability: stable|brittle, signal, checks{unique, matches, onTarget, nonVolatile, nonPositional, noState}}] (at most 3, best first), lacked, rejected, note}";
+
+    public static readonly FlagSpec WebLocatorRef = Value("ref", "<nK>", "The ref (n17) of a line printed by `snapshot` or `find`.", required: true);
+
+    public static readonly FlagSpec WebLocatorSnapshot = Value("snapshot", "<path>",
+        "The saved snapshot the ref belongs to (its .lines.txt or .records.json). Default: the newest snapshot of the session.");
+
+    public static readonly FlagSpec WebAllowBrittle = Switch("allow-brittle",
+        "Also offer a locator built on a generated id or class (marked stability \"brittle\") when no stable one passes.");
 
     public static readonly FlagSpec WebFindGrep = Value("grep", "<regex>", "Lines whose printed fields (tag, id, data-*, aria-label, role, name, placeholder, type, href, for, class tokens, text) match the regex.");
     public static readonly FlagSpec WebFindInteractive = Switch("interactive-only", "Only interactive lines.");
@@ -143,7 +158,10 @@ internal static class Flags
         Value("strategy", "xpath", "Accepted for uniformity; only xpath is valid on desktop.", allowed: new[] { "xpath" }),
     };
 
-    public static readonly IReadOnlyList<FlagSpec> WebLocator = new[] { WebLocatorFlag, AliasOf(WebLocatorFlag, "selector"), WebStrategyFlag };
+    private static readonly FlagSpec WebShadowPathFlag = Value("shadow-path", "<json>",
+        "Reach an element inside open shadow DOM: a JSON array of host CSS selectors, outermost first, e.g. '[\"#host\",\"inner-card\"]'. The locator is then CSS relative to the innermost shadow root (take it from `web locator`).");
+
+    public static readonly IReadOnlyList<FlagSpec> WebLocator = new[] { WebLocatorFlag, AliasOf(WebLocatorFlag, "selector"), WebStrategyFlag, WebShadowPathFlag };
 
     public static readonly IReadOnlyList<FlagSpec> MobileLocator = new[]
     {

@@ -39,6 +39,15 @@ public sealed class FakeSeleniumServer : IDisposable
     /// <summary>When set, <c>/execute/sync</c> returns this string as the script result (the snapshot collector's JSON); else "complete".</summary>
     public volatile string? ExecuteResult;
 
+    /// <summary>When set, a script run WITH an element argument (the collector's single-element mode) returns this string.</summary>
+    public volatile string? ElementExecuteResult;
+
+    /// <summary>The page URL the server reports.</summary>
+    public volatile string Url = "https://example.test/";
+
+    /// <summary>How many elements <c>/elements</c> reports for any selector.</summary>
+    public volatile int ElementCount = 1;
+
     public FakeSeleniumServer()
     {
         var probe = new TcpListener(IPAddress.Loopback, 0);
@@ -103,7 +112,7 @@ public sealed class FakeSeleniumServer : IDisposable
         }
         else if (method == "GET" && path.EndsWith("/url", StringComparison.Ordinal))
         {
-            json = "{\"value\":\"https://example.test/\"}";
+            json = "{\"value\":" + System.Text.Json.JsonSerializer.Serialize(Url) + "}";
         }
         else if (method == "POST" && path.EndsWith("/element", StringComparison.Ordinal))
         {
@@ -111,7 +120,7 @@ public sealed class FakeSeleniumServer : IDisposable
         }
         else if (method == "POST" && path.EndsWith("/elements", StringComparison.Ordinal))
         {
-            json = "{\"value\":[{\"element-6066-11e4-a52e-4f735466cecf\":\"el-1\"}]}";
+            json = "{\"value\":[" + string.Join(",", Enumerable.Range(1, ElementCount).Select(i => "{\"element-6066-11e4-a52e-4f735466cecf\":\"el-" + i + "\"}")) + "]}";
         }
         else if (path.EndsWith("/displayed", StringComparison.Ordinal) || path.EndsWith("/enabled", StringComparison.Ordinal))
         {
@@ -131,7 +140,8 @@ public sealed class FakeSeleniumServer : IDisposable
         }
         else if (path.EndsWith("/execute/sync", StringComparison.Ordinal))
         {
-            json = "{\"value\":" + System.Text.Json.JsonSerializer.Serialize(ExecuteResult ?? "complete") + "}";
+            var withElement = ElementExecuteResult is not null && body.Contains("\"args\":[{", StringComparison.Ordinal);
+            json = "{\"value\":" + System.Text.Json.JsonSerializer.Serialize(withElement ? ElementExecuteResult : ExecuteResult ?? "complete") + "}";
         }
         else
         {

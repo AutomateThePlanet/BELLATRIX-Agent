@@ -52,6 +52,12 @@ public sealed class RawElementRecord
     /// <summary>Tag names of the enclosing shadow hosts, outermost first; empty outside shadow DOM.</summary>
     [JsonPropertyName("hostChain")] public List<string> HostChain { get; set; } = new();
 
+    /// <summary>The raw id of each host in <see cref="HostChain"/> ("" when it has none), parallel to it; empty when no host has an id.</summary>
+    [JsonPropertyName("hostIds")] public List<string> HostIds { get; set; } = new();
+
+    /// <summary>The id of host <paramref name="index"/> of <see cref="HostChain"/>, or null.</summary>
+    public string? HostId(int index) => index < HostIds.Count && HostIds[index].Length > 0 ? HostIds[index] : null;
+
     /// <summary>
     /// True for button, a, input, select, textarea, label, option, summary, or an element whose role is button, link,
     /// tab, menuitem, checkbox, radio, option or switch. Mirrors the collector's own list.
@@ -67,6 +73,10 @@ public sealed class RawElementRecord
     public static IReadOnlyList<RawElementRecord> ParseArray(string json)
         => JsonSerializer.Deserialize<List<RawElementRecord>>(string.IsNullOrWhiteSpace(json) ? "[]" : json, Json)
            ?? new List<RawElementRecord>();
+
+    /// <summary>Parses the JSON object the collector returns in single-element mode.</summary>
+    public static RawElementRecord ParseOne(string json)
+        => JsonSerializer.Deserialize<RawElementRecord>(json, Json) ?? throw new InvalidDataException("The collector returned no record.");
 
     private string FirstRole()
     {

@@ -12,7 +12,7 @@ namespace Bellatrix.Cli.Tests;
 /// </summary>
 public class SnapshotLinesFixtureTests
 {
-    public static readonly string[] Fixtures = { "react-hashed", "angular-vue", "shadow-dom", "deep-wrappers", "no-stable-signal" };
+    public static readonly string[] Fixtures = { "react-hashed", "angular-vue", "shadow-dom", "deep-wrappers", "no-stable-signal", "locator-targets" };
 
     public static TheoryData<string> FixtureNames()
     {
@@ -34,6 +34,7 @@ public class SnapshotLinesFixtureTests
         }
 
         data.Add("no-stable-signal", "no-stable-signal.brittle.lines.txt", true);
+        data.Add("locator-targets", "locator-targets.brittle.lines.txt", true);
         return data;
     }
 

@@ -20,7 +20,7 @@ namespace Bellatrix.Cli.E2E;
 public class SnapshotLinesBrowserTests
 {
     private static readonly string[] Fixtures =
-        { "react-hashed", "angular-vue", "shadow-dom", "deep-wrappers", "no-stable-signal" };
+        { "react-hashed", "angular-vue", "shadow-dom", "deep-wrappers", "no-stable-signal", "locator-targets" };
 
     [E2EFact(Gates = "WEB")]
     public void Collector_ThenFormatter_ReproducesTheGoldenLines_ForEveryFixturePage()
@@ -44,7 +44,7 @@ public class SnapshotLinesBrowserTests
             }
 
             var variants = new List<(string Golden, SnapshotLinesOptions Options)> { (fixture + ".lines.txt", new()) };
-            if (fixture == "no-stable-signal")
+            if (fixture is "no-stable-signal" or "locator-targets")
             {
                 variants.Add((fixture + ".brittle.lines.txt", new SnapshotLinesOptions { IncludeBrittle = true }));
             }

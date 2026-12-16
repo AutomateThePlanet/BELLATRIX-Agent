@@ -42,6 +42,51 @@ internal sealed class WebCommandContext
         => Opt("locator") ?? Opt("selector")
            ?? throw new CliException("usage", "Missing required option --locator <selector> (or --selector).");
 
+    /// <summary>
+    /// <c>--shadow-path</c>: a JSON array of host CSS selectors, outermost first (null when absent). Lookups inside a
+    /// shadow root are CSS only, so it cannot be combined with another strategy.
+    /// </summary>
+    public IReadOnlyList<string>? ShadowPath
+    {
+        get
+        {
+            var raw = Opt("shadow-path");
+            if (raw is null)
+            {
+                return null;
+            }
+
+            var path = ParseShadowPath(raw);
+            if (!string.Equals(Strategy, "css", StringComparison.OrdinalIgnoreCase))
+            {
+                throw new CliException("usage", "--shadow-path needs a CSS locator (lookups inside a shadow root are CSS only).");
+            }
+
+            return path;
+        }
+    }
+
+    internal static IReadOnlyList<string> ParseShadowPath(string raw)
+    {
+        const string Usage = "--shadow-path must be a JSON array of 1 to {0} host CSS selectors, e.g. '[\"#host\",\"inner-card\"]'.";
+        string[]? path;
+        try
+        {
+            path = System.Text.Json.JsonSerializer.Deserialize<string[]>(raw);
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            path = null;
+        }
+
+        if (path is null || path.Length == 0 || path.Length > ElementResolver.MaxShadowHops || path.Any(string.IsNullOrWhiteSpace))
+        {
+            throw new CliException("usage", string.Format(Usage, ElementResolver.MaxShadowHops));
+        }
+
+        return path;
+    }
+
     internal static bool LooksLikeXPath(string? locator)
         => locator is not null && (locator.StartsWith('/') || locator.StartsWith("(/", StringComparison.Ordinal));
 

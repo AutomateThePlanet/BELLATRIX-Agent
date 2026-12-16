@@ -1,0 +1,13 @@
+n1 h1 {Locator targets}
+n2 button aria-label="Close dialog"
+n3 label {Email address}
+n4 input type=email
+n5 label {Subscribe to news}
+n6 input type=checkbox
+n7 button {Sign in}
+n8 button ~class=css-7lk2dd
+n9 button type=button {Save}
+n10 button type=button {Save}
+n11 div id=basicShadowHost
+n12 [S:div#basicShadowHost] button aria-label="Shadow action" {Go}
+n13 [S:gen-host] button data-testid=gen-host-button {Deep}

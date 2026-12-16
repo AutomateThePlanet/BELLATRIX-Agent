@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Locator targets</title></head>
+<body>
+<h1>Locator targets</h1>
+
+<!-- Only the aria-label identifies this icon button. -->
+<div><button aria-label="Close dialog"><svg width="16" height="16" viewBox="0 0 16 16"><path d="M2 2l12 12M14 2L2 14"/></svg></button></div>
+
+<!-- A control whose id is generated; its label is the stable handle (label for=id). -->
+<div>
+  <label for="input-48213">Email address</label>
+  <input id="input-48213" type="email">
+</div>
+
+<!-- A control wrapped by its label (no for). -->
+<div><label>Subscribe to news <input type="checkbox"></label></div>
+
+<!-- Visible text is upper-cased by CSS; the DOM text stays "Sign in". -->
+<div><button style="text-transform: uppercase"><span>Sign</span> <span>in</span></button></div>
+
+<!-- Interactive, but the only handle is a generated class: printed only with the brittle option. -->
+<div class="css-1m3qz4e"><button class="css-7lk2dd"><svg width="16" height="16" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6"/></svg></button></div>
+
+<!-- Two identical controls; only generated classes tell them apart. -->
+<form>
+  <button class="css-a1b2c3" type="button">Save</button>
+  <button class="css-d4e5f6" type="button">Save</button>
+</form>
+
+<!-- A shadow host with a stable id, and one whose id is generated (declarative shadow roots, no script). -->
+<div id="basicShadowHost">
+  <template shadowrootmode="open">
+    <button aria-label="Shadow action">Go</button>
+  </template>
+</div>
+<gen-host id="host-3f9a8c7d1e">
+  <template shadowrootmode="open">
+    <button data-testid="gen-host-button">Deep</button>
+  </template>
+</gen-host>
+</body>
+</html>

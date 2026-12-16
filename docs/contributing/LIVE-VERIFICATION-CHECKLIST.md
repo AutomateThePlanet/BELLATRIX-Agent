@@ -127,6 +127,7 @@ test. After every command, record the JSON. **Pass** means each command exits 0 
 - [ ] `bellatrix web snapshot --session w1 --json` → `{path, lineCount, totalLines, approxTokens, truncated, summary}`; `<path>` is a `.lines.txt` with a `.records.json` next to it
 - [ ] `bellatrix web find --session w1 --snapshot <path> --text "Falcon 9" --json` → `{lines, count, total, truncated, query, snapshot}`, at most 10 lines
 - [ ] `bellatrix web find --session w1 --interactive-only --max 3 --json` (live, no `--snapshot`) → 3 lines, `truncated: true`, and `snapshot` names a newly saved pair
+- [ ] `bellatrix web locator --session w1 --ref <n of a line from the snapshot above> --snapshot <path> --json` → `candidates` (at most 3, each with `checks` all true), `lacked: false`; after navigating elsewhere the same call → error `snapshot_stale`
 - [ ] `bellatrix web snapshot --session w1 --keep 2 --json` three times → only 2 pairs of `w1` remain in `.bellatrix/snapshots/`
 - [ ] `bellatrix web click --session w1 --locator "[data-product_id*='28']" --json` (CSS auto)
 - [ ] `bellatrix web get-text --session w1 --locator "//h2[contains(.,'Falcon 9')]" --json` (XPath auto-detected, no `--strategy`)

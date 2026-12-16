@@ -1,4 +1,4 @@
-12e56604f58355ad  .bellatrix/bellatrix.instructions.md
+0ef6d13ebb2871ec  .bellatrix/bellatrix.instructions.md
 7c13ffcef0fcd209  .claude/agents/bellatrix-desktop-locator-specialist.md
 19cfbe600898005b  .claude/agents/bellatrix-desktop-system-tests-generator.md
 f823c3281267930f  .claude/agents/bellatrix-mobile-locator-specialist.md

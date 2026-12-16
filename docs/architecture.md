@@ -36,7 +36,7 @@ An AI agent's context is its scarcest resource; a full UI tree can be hundreds o
    `{ path, elementCount, summary }` (the summary counts interactive elements per the domain's rules). **Web** writes the
    "lines v1" pair instead (`<session>-<ticks>.lines.txt` + `.records.json`, [snapshot-lines-v1.md](snapshot-lines-v1.md)),
    returns `{ path, lineCount, totalLines, approxTokens, truncated, summary }` and keeps the newest 20 per session
-   (`--keep`). The records file is what a later ref-to-element step resolves against; the main agent never reads either file.
+   (`--keep`). The records file is what `bellatrix web locator --ref <nK>` resolves against (candidates verified live, shadow DOM via `shadowPath` and the element verbs' `--shadow-path`); the main agent never reads either file.
 2. The agent hands `path` plus a description to the locator specialist subagent, which returns a single locator.
 3. Where an agent has no subagents, it uses `bellatrix <domain> find --snapshot <path> --name|--text|--grep …`,
    which returns only the matching nodes (web: at most `--max` lines, default 10, with `total`/`truncated`; a live web

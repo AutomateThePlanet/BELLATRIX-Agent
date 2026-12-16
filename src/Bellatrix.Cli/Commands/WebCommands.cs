@@ -2,6 +2,7 @@ using Bellatrix.Cli.Output;
 using Bellatrix.Execution.SessionMounting;
 using Bellatrix.Execution.Snapshots;
 using Bellatrix.Execution.Snapshots.Lines;
+using Bellatrix.Execution.Snapshots.Locators;
 using Bellatrix.Execution.Web;
 using OpenQA.Selenium.Remote;
 
@@ -56,7 +57,9 @@ internal static class WebCommands
                 Flags.Value("id", "<id>", "Lines whose (non-generated) id contains the value."),
                 Flags.Value("role", "<role>", "Lines whose ARIA role equals the value."),
                 Flags.Value("name", "<name>", "Lines whose name attribute contains the value."),
-                Flags.WebFindText, Flags.WebFindGrep, Flags.WebFindInteractive, Flags.WebMax, Flags.WebKeep) with { Aliases = new[] { "query-snapshot" } },
+                Flags.WebFindText, Flags.WebFindGrep, Flags.WebFindInteractive, Flags.WebMax, Flags.WebKeep, Flags.WebIncludeBrittle) with { Aliases = new[] { "query-snapshot" } },
+            Verb("locator", "Build up to 3 ranked locator candidates for one snapshot ref and validate each live in the browser.", Locator, Flags.WebLocatorOutput,
+                session, Flags.WebLocatorRef, Flags.WebLocatorSnapshot, Flags.WebAllowBrittle),
             Verb("click", "Click an element.", Click, "{success}", session, locator),
             Verb("type-text", "Type text into an element.", TypeText, "{success}", session, locator,
                 Flags.Value("text", "<text>", "Text to type.", required: true)),
@@ -234,7 +237,8 @@ internal static class WebCommands
         var (manager, service) = ctx.BuildEngine();
         var realId = ctx.MountSession(manager);
         var records = await service.CaptureSnapshotRecordsAsync(realId);
-        var (reference, result) = new WebSnapshotStore().Save(realId, records, maxLines, keep);
+        var (reference, result) = new WebSnapshotStore().Save(
+            realId, records, maxLines, keep, await service.GetUrlAsync(realId), ctx.Options.ContainsKey("include-brittle"));
 
         if (inline)
         {
@@ -312,7 +316,8 @@ internal static class WebCommands
                 throw new CliException("snapshot_not_found", $"No web snapshot at '{path}'. Take one with: bellatrix web snapshot --session <name>");
             }
 
-            entries = WebSnapshotStore.Format(store.LoadRecords(path)).Entries;
+            var saved = store.LoadSnapshot(path); // refs depend on the option the pair was formatted with
+            entries = WebSnapshotStore.Format(saved.Records, includeBrittle: saved.IncludeBrittle).Entries;
             snapshotPath = WebSnapshotStore.LinesPathOf(path);
         }
         else
@@ -320,7 +325,8 @@ internal static class WebCommands
             var (manager, service) = ctx.BuildEngine();
             var realId = ctx.MountSession(manager);
             var records = await service.CaptureSnapshotRecordsAsync(realId);
-            var (reference, result) = new WebSnapshotStore().Save(realId, records, keep: keep);
+            var (reference, result) = new WebSnapshotStore().Save(
+                realId, records, keep: keep, url: await service.GetUrlAsync(realId), includeBrittle: ctx.Options.ContainsKey("include-brittle"));
             entries = result.Entries;
             snapshotPath = reference.Path;
         }
@@ -337,6 +343,81 @@ internal static class WebCommands
         });
     }
 
+    /// <summary>
+    /// <c>bellatrix web locator --ref nK</c>: builds up to three locator candidates for one line of a saved snapshot and
+    /// keeps those that pass every check on the live page (unique, on target, non-volatile, non-positional, no state).
+    /// Needs the session's browser; a page that moved on since the snapshot is <c>snapshot_stale</c>.
+    /// </summary>
+    public static async Task<int> Locator(WebCommandContext ctx)
+    {
+        var refText = ctx.RequireOpt("ref");
+        var match = System.Text.RegularExpressions.Regex.Match(refText, @"^[nN](\d+)$");
+        if (!match.Success)
+        {
+            throw new CliException("usage", $"--ref must be a ref printed by snapshot or find, like n17 (got '{refText}').");
+        }
+
+        var number = int.Parse(match.Groups[1].Value);
+        var allowBrittle = ctx.Options.ContainsKey("allow-brittle");
+
+        var (manager, service) = ctx.BuildEngine();
+        var realId = ctx.MountSession(manager);
+        var store = new WebSnapshotStore();
+        var path = ctx.Opt("snapshot") ?? store.Newest(realId)
+            ?? throw new CliException("snapshot_not_found", $"No snapshot of session '{ctx.SessionName}' yet. Take one with: bellatrix web snapshot --session {ctx.SessionName}");
+        if (!File.Exists(WebSnapshotStore.RecordsPathOf(path)))
+        {
+            throw new CliException("snapshot_not_found", $"No web snapshot at '{path}'. Take one with: bellatrix web snapshot --session {ctx.SessionName}");
+        }
+
+        var snapshot = store.LoadSnapshot(path);
+        var target = snapshot.Records.FirstOrDefault(r => r.Ref == number)
+            ?? throw new CliException("ref_not_found", $"The snapshot has no line n{number}. Refs belong to one snapshot; list lines with: bellatrix web find --snapshot <path> ...");
+
+        var currentUrl = await service.GetUrlAsync(realId);
+        if (snapshot.Url is not null && !SameUrl(snapshot.Url, currentUrl))
+        {
+            throw new CliException("snapshot_stale", $"The page is now {currentUrl} but the snapshot was taken at {snapshot.Url}. Take a new snapshot and use its refs.");
+        }
+
+        var result = LocatorResolver.Resolve(target, snapshot.Records, allowBrittle, service.CreateLocatorProbe(realId));
+        return JsonOutput.SuccessReadable(new
+        {
+            @ref = "n" + number,
+            domain = "web",
+            candidates = result.Candidates.Select(c =>
+            {
+                var item = new Dictionary<string, object> { ["kind"] = c.Candidate.Kind, ["value"] = c.Candidate.Value };
+                if (c.ShadowPath.Count > 0)
+                {
+                    item["shadowPath"] = c.ShadowPath;
+                }
+
+                item["stability"] = c.Candidate.Stability;
+                item["signal"] = c.Candidate.Signal;
+                item["checks"] = new
+                {
+                    unique = true,
+                    matches = c.Matches,
+                    onTarget = true,
+                    nonVolatile = c.Static.NonVolatile,
+                    nonPositional = c.Static.NonPositional,
+                    noState = c.Static.NoState,
+                };
+                return item;
+            }).ToArray(),
+            lacked = result.Lacked,
+            rejected = result.Rejected,
+            note = result.Note,
+        });
+    }
+
+    // The page URL without its fragment (a #anchor does not make a snapshot stale).
+    private static bool SameUrl(string a, string b)
+        => Uri.TryCreate(a, UriKind.Absolute, out var ua) && Uri.TryCreate(b, UriKind.Absolute, out var ub)
+            ? ua.GetLeftPart(UriPartial.Query) == ub.GetLeftPart(UriPartial.Query)
+            : a.Split('#')[0] == b.Split('#')[0];
+
     private static int PositiveInt(string flag, string? raw, int @default)
         => raw is null
             ? @default
@@ -350,7 +431,7 @@ internal static class WebCommands
     {
         var (manager, service) = ctx.BuildEngine();
         var realId = ctx.MountSession(manager);
-        await service.ClickElementAsync(realId, ctx.Locator(), ctx.Strategy);
+        await service.ClickElementAsync(realId, ctx.Locator(), ctx.Strategy, ctx.ShadowPath);
         return JsonOutput.Success(new { success = true });
     }
 
@@ -358,7 +439,7 @@ internal static class WebCommands
     {
         var (manager, service) = ctx.BuildEngine();
         var realId = ctx.MountSession(manager);
-        await service.TypeTextAsync(realId, ctx.Locator(), ctx.RequireOpt("text"), ctx.Strategy);
+        await service.TypeTextAsync(realId, ctx.Locator(), ctx.RequireOpt("text"), ctx.Strategy, ctx.ShadowPath);
         return JsonOutput.Success(new { success = true });
     }
 
@@ -366,7 +447,7 @@ internal static class WebCommands
     {
         var (manager, service) = ctx.BuildEngine();
         var realId = ctx.MountSession(manager);
-        await service.ClearElementAsync(realId, ctx.Locator(), ctx.Strategy);
+        await service.ClearElementAsync(realId, ctx.Locator(), ctx.Strategy, ctx.ShadowPath);
         return JsonOutput.Success(new { success = true });
     }
 
@@ -374,7 +455,7 @@ internal static class WebCommands
     {
         var (manager, service) = ctx.BuildEngine();
         var realId = ctx.MountSession(manager);
-        await service.SelectOptionAsync(realId, ctx.Locator(), ctx.RequireOpt("value"), ctx.Strategy);
+        await service.SelectOptionAsync(realId, ctx.Locator(), ctx.RequireOpt("value"), ctx.Strategy, ctx.ShadowPath);
         return JsonOutput.Success(new { success = true });
     }
 
@@ -382,7 +463,7 @@ internal static class WebCommands
     {
         var (manager, service) = ctx.BuildEngine();
         var realId = ctx.MountSession(manager);
-        var text = await service.GetElementTextAsync(realId, ctx.Locator(), ctx.Strategy);
+        var text = await service.GetElementTextAsync(realId, ctx.Locator(), ctx.Strategy, ctx.ShadowPath);
         return JsonOutput.Success(new { text });
     }
 
@@ -391,7 +472,7 @@ internal static class WebCommands
         var (manager, service) = ctx.BuildEngine();
         var realId = ctx.MountSession(manager);
         var attribute = ctx.RequireOpt("attribute");
-        var value = await service.GetElementAttributeAsync(realId, ctx.Locator(), attribute, ctx.Strategy);
+        var value = await service.GetElementAttributeAsync(realId, ctx.Locator(), attribute, ctx.Strategy, ctx.ShadowPath);
         return JsonOutput.Success(new { attribute, value });
     }
 
@@ -399,7 +480,7 @@ internal static class WebCommands
     {
         var (manager, service) = ctx.BuildEngine();
         var realId = ctx.MountSession(manager);
-        var visible = await service.IsElementVisibleAsync(realId, ctx.Locator(), ctx.Strategy);
+        var visible = await service.IsElementVisibleAsync(realId, ctx.Locator(), ctx.Strategy, ctx.ShadowPath);
         return JsonOutput.Success(new { visible });
     }
 
@@ -407,7 +488,7 @@ internal static class WebCommands
     {
         var (manager, service) = ctx.BuildEngine();
         var realId = ctx.MountSession(manager);
-        var enabled = await service.IsElementEnabledAsync(realId, ctx.Locator(), ctx.Strategy);
+        var enabled = await service.IsElementEnabledAsync(realId, ctx.Locator(), ctx.Strategy, ctx.ShadowPath);
         return JsonOutput.Success(new { enabled });
     }
 
@@ -418,7 +499,7 @@ internal static class WebCommands
         var (manager, service) = ctx.BuildEngine();
         var realId = ctx.MountSession(manager);
         var timeoutMs = ctx.Opt("timeout-ms") is { } t ? int.Parse(t) : 30000;
-        var result = await service.WaitForElementAsync(realId, ctx.Locator(), timeoutMs, ctx.Strategy);
+        var result = await service.WaitForElementAsync(realId, ctx.Locator(), timeoutMs, ctx.Strategy, ctx.ShadowPath);
         return JsonOutput.Success(result);
     }
 
