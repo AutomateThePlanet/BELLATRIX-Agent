@@ -68,10 +68,16 @@ public class ConformanceConfigTests
         {
             var fixture = domain.GetProperty("fixture").GetString()!;
             var dir = Path.Combine(RepoRoot(), "tests", "fixtures", "snapshots");
-            Assert.True(File.Exists(Path.Combine(dir, fixture + ".json")), fixture + ".json");
+            var snapshot = domain.TryGetProperty("snapshot", out var s) ? s.GetString()! : fixture + ".json";
+            Assert.True(File.Exists(Path.Combine(dir, snapshot)), snapshot);
+            if (domain.TryGetProperty("companions", out var companions))
+            {
+                Assert.All(companions.EnumerateArray().Select(c => c.GetString()!), c => Assert.True(File.Exists(Path.Combine(dir, c)), c));
+            }
+
             var key = Load("tests", "fixtures", "snapshots", fixture + ".answers.json");
             Assert.Equal(domain.GetProperty("id").GetString(), key.GetProperty("domain").GetString());
-            Assert.Equal(fixture + ".json", key.GetProperty("fixture").GetString());
+            Assert.Equal(snapshot, key.GetProperty("fixture").GetString());
             Assert.Contains(key.GetProperty("synthetic").ValueKind, new[] { JsonValueKind.True, JsonValueKind.False });
         }
     }

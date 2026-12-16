@@ -8,7 +8,7 @@
 
     desktop  `bellatrix desktop start-session --app calculator` -> `get-page-source` -> desktop-calculator.page-source.xml
     mobile   `bellatrix mobile start-session --platform android --app <apk>` -> `get-page-source` -> android-apidemos.page-source.xml
-    web      `bellatrix web start-session --headless` -> navigate the demo shop -> `snapshot` -> web-demo-shop.json
+    web      `bellatrix web start-session --headless` -> navigate the demo shop -> `snapshot` -> web-demo-shop.lines.txt + web-demo-shop.records.json
 
   Then, for desktop/mobile, the fixture JSON is regenerated from the new XML by the production parser
   (`BELLATRIX_UPDATE_FIXTURES=1 dotnet test --filter FixtureTests`), the answer key is marked "synthetic": false with
@@ -108,7 +108,10 @@ try {
                 $snap = Invoke-Cli @("web", "snapshot", "--session", "rec", "--json")
                 if ($snap.exitCode -ne 0 -or -not $snap.json.path) { throw "web snapshot failed: $($snap.text)" }
                 $src = $snap.json.path; if (-not [IO.Path]::IsPathRooted($src)) { $src = Join-Path $work $src }
-                Copy-Item $src (Join-Path $fixtureDir "web-demo-shop.json") -Force
+                # The pair: lines (what an agent sees) + records (the raw data refs resolve against), same base name.
+                $base = $src -replace '\.lines\.txt$', ''
+                Copy-Item "$base.lines.txt" (Join-Path $fixtureDir "web-demo-shop.lines.txt") -Force
+                Copy-Item "$base.records.json" (Join-Path $fixtureDir "web-demo-shop.records.json") -Force
                 Set-Recorded "web-demo-shop" "bellatrix web snapshot ($version), $today"; $recorded += "web"
             } finally {
                 $null = Invoke-Cli @("web", "close-session", "--session", "rec", "--json")

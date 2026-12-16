@@ -1,14 +1,13 @@
 using Bellatrix.Cli;
 using Bellatrix.Cli.Commands;
-using Bellatrix.Execution.Snapshots;
 using Bellatrix.Execution.Web;
 using Xunit;
 
 namespace Bellatrix.Cli.Tests;
 
 /// <summary>
-/// Web domain tests: dispatcher grammar (W2), the pure DOM-snapshot parser (W1), and the web narrow
-/// query with its own data-testid → id → role → text ladder (W4). No live browser/Selenium server.
+/// Web domain tests: dispatcher grammar (W2) and the session caps. The snapshot format has its own tests
+/// (SnapshotLines*, WebSnapshot*). No live browser/Selenium server.
 /// </summary>
 public class WebTests
 {
@@ -47,61 +46,6 @@ public class WebTests
     [Fact]
     public void Web_HasNo_XpathGeneratePrompt_Verb()
         => Assert.DoesNotContain("xpath-generate-prompt", WebCommands.KnownVerbs);
-
-    // ===== W1: DOM snapshot parse =====
-
-    private const string SampleJson = """
-    [
-      {"tag":"button","id":"loginBtn","text":"Log in","role":null,"ariaLabel":null,"dataTestid":"login","name":null,"class":"btn primary"},
-      {"tag":"input","id":"","text":"","type":"text","name":"username","ariaLabel":"Username","dataTestid":null,"role":"textbox"},
-      {"tag":"div","id":"","text":"","name":null,"role":null,"ariaLabel":null,"dataTestid":null,"class":"layout-row"}
-    ]
-    """;
-
-    [Fact]
-    public void ParseSnapshotJson_KeepsIdentityNodes_DropsAnonymousLayout()
-    {
-        var nodes = WebDriverService.ParseSnapshotJson(SampleJson);
-
-        Assert.Equal(2, nodes.Count); // button + input kept; anonymous div dropped
-        Assert.Equal("login", nodes[0]["DataTestid"].ToString());
-        Assert.Equal("Username", nodes[1]["AriaLabel"].ToString());
-        Assert.False(nodes[1].ContainsKey("Id")); // empty id not added
-    }
-
-    [Fact]
-    public void ParseSnapshotJson_EmptyOrInvalid_ReturnsEmpty()
-    {
-        Assert.Empty(WebDriverService.ParseSnapshotJson("[]"));
-        Assert.Empty(WebDriverService.ParseSnapshotJson(""));
-    }
-
-    // ===== W4: web narrow query (own ladder) =====
-
-    private static List<Dictionary<string, object>> Nodes() => WebDriverService.ParseSnapshotJson(SampleJson);
-
-    [Fact]
-    public void Query_ByDataTestid_Matches()
-    {
-        var results = WebSnapshotQuery.Run(Nodes(), WebSnapshotQueryMode.DataTestid, "login");
-        Assert.Single(results);
-        Assert.Equal("loginBtn", results[0]["Id"].ToString());
-    }
-
-    [Fact]
-    public void Query_ByRole_MatchesExact()
-    {
-        var results = WebSnapshotQuery.Run(Nodes(), WebSnapshotQueryMode.Role, "textbox");
-        Assert.Single(results);
-        Assert.Equal("username", results[0]["Name"].ToString());
-    }
-
-    [Fact]
-    public void Query_InteractiveOnly_KeepsButtonAndInput()
-    {
-        var results = WebSnapshotQuery.Run(Nodes(), WebSnapshotQueryMode.Interactive, null);
-        Assert.Equal(2, results.Count); // button + input (the div was already dropped at parse)
-    }
 
     [Fact]
     public void BuildCapsJson_CarriesBrowserName()

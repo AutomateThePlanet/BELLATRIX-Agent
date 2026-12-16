@@ -43,6 +43,12 @@ public sealed class RawElementRecord
     /// <summary>True when the element has a rendered, non-empty box (or <c>display: contents</c>).</summary>
     [JsonPropertyName("visible")] public bool Visible { get; set; }
 
+    /// <summary>
+    /// The printed line's ref (<c>n&lt;ref&gt;</c>) when the formatter printed this element; set by the snapshot store
+    /// when it saves the records, never by the collector.
+    /// </summary>
+    [JsonPropertyName("ref")] public int? Ref { get; set; }
+
     /// <summary>Tag names of the enclosing shadow hosts, outermost first; empty outside shadow DOM.</summary>
     [JsonPropertyName("hostChain")] public List<string> HostChain { get; set; } = new();
 

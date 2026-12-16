@@ -1,11 +1,11 @@
 {
-  "fixture": "web-demo-shop.json",
+  "fixture": "web-demo-shop.lines.txt",
   "domain": "web",
   "synthetic": false,
-  "source": "https://demos.bellatrix.solutions/ (shop home), headless Chrome 155, 1366x900",
-  "parser": "Bellatrix.Execution.Web.WebDriverService (in-browser deep scan + ParseSnapshotJson)",
-  "recordedWith": "bellatrix web snapshot (3.0.0 + v.1 fixes), 2026-10-27",
-  "note": "Live recording, committed verbatim. Snapshot file = bare node array exactly as `bellatrix <domain> snapshot` writes it, so `find --snapshot` loads it unchanged.",
+  "source": "https://demos.bellatrix.solutions/ (shop home), headless Chrome 159, 1366x900",
+  "parser": "Bellatrix.Execution.Snapshots.Lines (in-page collector + SnapshotLinesFormatter, lines v1)",
+  "recordedWith": "bellatrix web snapshot (3.2.0 + lines v1), 2026-12-16",
+  "note": "Live recording, committed verbatim: the .lines.txt/.records.json pair exactly as `bellatrix web snapshot` writes it, so `find --snapshot web-demo-shop.lines.txt` loads it unchanged. Expected locators are checked against the raw records (attributes and own text).",
   "targets": [
     {
       "id": "search-field",
@@ -55,14 +55,13 @@
       "description": "the Search submit button",
       "findArgs": [
         "--grep",
-        "^button$"
+        "^submit$"
       ],
       "expected": [
         "//button[@type='submit']",
         "button[type='submit']",
         "//button[normalize-space()='Search']",
-        "//button[text()='Search']",
-        "//button[@value='Search']"
+        "//button[text()='Search']"
       ]
     },
     {

@@ -33,6 +33,40 @@ public sealed class SnapshotLinesResult
 
     /// <summary>True when <see cref="SnapshotLinesOptions.MaxLines"/> cut lines off.</summary>
     public bool Truncated { get; init; }
+
+    /// <summary>One entry per line the page produced, in the same order, never capped by <see cref="SnapshotLinesOptions.MaxLines"/>.</summary>
+    public IReadOnlyList<SnapshotLinesEntry> Entries { get; init; } = Array.Empty<SnapshotLinesEntry>();
+}
+
+/// <summary>What one printed line shows, structured, so a query can match the printed fields instead of re-parsing text.</summary>
+public sealed class SnapshotLinesEntry
+{
+    /// <summary>The line's ordinal: <c>n&lt;Ref&gt;</c>, starting at 1.</summary>
+    public int Ref { get; init; }
+
+    /// <summary>Index of the element's record in the list given to <see cref="SnapshotLinesFormatter.Format"/>.</summary>
+    public int RecordIndex { get; init; }
+
+    /// <summary>The printed line, including the <c>n&lt;Ref&gt;</c> prefix.</summary>
+    public string Line { get; init; } = string.Empty;
+
+    /// <summary>Tag name.</summary>
+    public string Tag { get; init; } = string.Empty;
+
+    /// <summary>Enclosing shadow hosts, outermost first.</summary>
+    public IReadOnlyList<string> HostChain { get; init; } = Array.Empty<string>();
+
+    /// <summary>The printed keys in order (unquoted values); <c>class</c> holds only the printed (non-generated) tokens.</summary>
+    public IReadOnlyList<KeyValuePair<string, string>> Keys { get; init; } = Array.Empty<KeyValuePair<string, string>>();
+
+    /// <summary>The element's text, collapsed but not cut; empty when the line prints none.</summary>
+    public string Text { get; init; } = string.Empty;
+
+    /// <summary>True for an interactive element (see <see cref="RawElementRecord.IsInteractive"/>).</summary>
+    public bool IsInteractive { get; init; }
+
+    /// <summary>The printed value of a key, or null.</summary>
+    public string? Key(string name) => Keys.FirstOrDefault(k => k.Key == name).Value;
 }
 
 /// <summary>
@@ -66,6 +100,7 @@ public static class SnapshotLinesFormatter
         }
 
         var lines = new List<string>();
+        var entries = new List<SnapshotLinesEntry>();
         for (var i = 0; i < records.Count; i++)
         {
             var record = records[i];
@@ -96,7 +131,19 @@ public static class SnapshotLinesFormatter
                 }
             }
 
-            lines.Add(BuildLine(lines.Count + 1, record, keys, text));
+            var line = BuildLine(lines.Count + 1, record, keys, text);
+            lines.Add(line);
+            entries.Add(new SnapshotLinesEntry
+            {
+                Ref = lines.Count,
+                RecordIndex = i,
+                Line = line,
+                Tag = record.Tag,
+                HostChain = record.HostChain.ToArray(),
+                Keys = keys.Select(k => new KeyValuePair<string, string>(k.Key, k.Value)).ToArray(),
+                Text = fullText,
+                IsInteractive = record.IsInteractive,
+            });
         }
 
         var emitted = options.MaxLines is { } cap && lines.Count > cap ? lines.GetRange(0, cap) : lines;
@@ -108,6 +155,7 @@ public static class SnapshotLinesFormatter
             TotalLines = lines.Count,
             ApproxTokens = (textOut.Length + 3) / 4,
             Truncated = emitted.Count < lines.Count,
+            Entries = entries,
         };
     }
 

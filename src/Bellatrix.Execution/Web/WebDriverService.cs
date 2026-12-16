@@ -1,4 +1,4 @@
-using System.Text.Json;
+using Bellatrix.Execution.Snapshots.Lines;
 using Microsoft.Extensions.Logging;
 using OpenQA.Selenium;
 using OpenQA.Selenium.Support.UI;
@@ -77,118 +77,25 @@ public class WebDriverService
         return _sessionManager.GetDriver(sessionId).PageSource;
     }
 
-    private const string SnapshotScript = @"
-    return JSON.stringify((function deepScan(root) {
-        const result = [];
-        const stack = [{ node: root, depth: 0 }];
-        while (stack.length) {
-            const { node, depth } = stack.pop();
-            if (!(node instanceof Element)) continue;
-            const style = window.getComputedStyle(node);
-            const rect = node.getBoundingClientRect();
-            if (style.display !== 'none' && style.visibility !== 'hidden' && rect.width > 0 && rect.height > 0) {
-                result.push({
-                    tag: node.tagName.toLowerCase(),
-                    id: node.id,
-                    class: node.className.toString().trim(),
-                    text: node.innerText ? node.innerText.trim() : '',
-                    type: node.getAttribute('type'),
-                    name: node.getAttribute('name'),
-                    placeholder: node.getAttribute('placeholder'),
-                    ariaLabel: node.getAttribute('aria-label'),
-                    role: node.getAttribute('role'),
-                    href: node.getAttribute('href'),
-                    value: node.getAttribute('value'),
-                    dataTestid: node.getAttribute('data-testid')
-                });
-            }
-            for (const child of node.children) stack.push({ node: child, depth });
-            if (node.shadowRoot) for (const sc of node.shadowRoot.children) stack.push({ node: sc, depth: depth + 1 });
-        }
-        return result;
-    })(document.body));
-    ";
-
     /// <summary>
-    /// Captures the current DOM/accessibility tree as a compact list of element dictionaries. Deep-scans
-    /// visible elements (incl. Shadow DOM) in the browser, then parses the result into dictionaries keyed
-    /// for the web locator ladder (data-testid → id → aria-label → role+text → css).
+    /// Captures the page as raw "lines v1" records (document order, open shadow roots entered) with the in-page
+    /// collector. The single capture point of the web snapshot: formatting and saving happen elsewhere
+    /// (<see cref="Snapshots.Lines.SnapshotLinesFormatter"/>, <see cref="Snapshots.WebSnapshotStore"/>).
     /// </summary>
-    public async Task<List<Dictionary<string, object>>> GetPageSnapshotAsync(string sessionId)
+    public async Task<IReadOnlyList<RawElementRecord>> CaptureSnapshotRecordsAsync(string sessionId)
     {
         await Task.CompletedTask;
         try
         {
             var driver = _sessionManager.GetDriver(sessionId);
-            var json = ((IJavaScriptExecutor)driver).ExecuteScript(SnapshotScript)?.ToString() ?? "[]";
-            return ParseSnapshotJson(json);
+            var json = ((IJavaScriptExecutor)driver).ExecuteScript(SnapshotLinesCollector.Script)?.ToString() ?? "[]";
+            return RawElementRecord.ParseArray(json);
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Failed to get page snapshot for session {SessionId}", sessionId);
             throw new InvalidOperationException($"Failed to get page snapshot: {ex.Message}", ex);
         }
-    }
-
-    /// <summary>
-    /// Parses the browser snapshot JSON (array of element objects) into PascalCase-keyed dictionaries,
-    /// dropping nodes with no locator identity (no id/text/name/role/aria-label/data-testid/href). Pure
-    /// and unit-testable without a live browser.
-    /// </summary>
-    internal static List<Dictionary<string, object>> ParseSnapshotJson(string json)
-    {
-        var elements = new List<Dictionary<string, object>>();
-        using var doc = JsonDocument.Parse(string.IsNullOrWhiteSpace(json) ? "[]" : json);
-        if (doc.RootElement.ValueKind != JsonValueKind.Array)
-        {
-            return elements;
-        }
-
-        foreach (var node in doc.RootElement.EnumerateArray())
-        {
-            var tag = Str(node, "tag");
-            var id = Str(node, "id");
-            var text = Str(node, "text");
-            var name = Str(node, "name");
-            var role = Str(node, "role");
-            var ariaLabel = Str(node, "ariaLabel");
-            var dataTestid = Str(node, "dataTestid");
-            var href = Str(node, "href");
-
-            // Retain only nodes with some locator identity (context economy).
-            if (string.IsNullOrWhiteSpace(id) && string.IsNullOrWhiteSpace(text) && string.IsNullOrWhiteSpace(name)
-                && string.IsNullOrWhiteSpace(role) && string.IsNullOrWhiteSpace(ariaLabel)
-                && string.IsNullOrWhiteSpace(dataTestid) && string.IsNullOrWhiteSpace(href))
-            {
-                continue;
-            }
-
-            var dict = new Dictionary<string, object>();
-            if (!string.IsNullOrWhiteSpace(tag)) dict["Tag"] = tag;
-            AddIfNotEmpty(dict, "Id", id);
-            AddIfNotEmpty(dict, "DataTestid", dataTestid);
-            AddIfNotEmpty(dict, "Name", name);
-            AddIfNotEmpty(dict, "Role", role);
-            AddIfNotEmpty(dict, "AriaLabel", ariaLabel);
-            AddIfNotEmpty(dict, "Text", text);
-            AddIfNotEmpty(dict, "Type", Str(node, "type"));
-            AddIfNotEmpty(dict, "Placeholder", Str(node, "placeholder"));
-            AddIfNotEmpty(dict, "Href", href);
-            AddIfNotEmpty(dict, "Class", Str(node, "class"));
-            AddIfNotEmpty(dict, "Value", Str(node, "value"));
-            elements.Add(dict);
-        }
-
-        return elements;
-    }
-
-    private static string? Str(JsonElement node, string key)
-        => node.TryGetProperty(key, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
-
-    private static void AddIfNotEmpty(Dictionary<string, object> dict, string key, string? value)
-    {
-        if (!string.IsNullOrWhiteSpace(value))
-            dict[key] = value!;
     }
 
     #endregion
