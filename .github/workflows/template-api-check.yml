@@ -1,0 +1,55 @@
+name: Template API check
+
+# AGENTS.md rule 6: every BELLATRIX API a template mentions must exist in the framework version that language targets.
+# scripts/template-api-check.ps1 shallow-clones the three public framework repositories at the refs pinned in
+# framework-pins.json and checks the language templates against them (read only). It runs when a template, the pins or
+# the checker change, and by hand (workflow_dispatch) before a release; see docs/contributing/RELEASE-CHECKLIST.md.
+# It is a separate workflow with path filters, so it does not run on unrelated pull requests: do not make it a
+# required check.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'src/Bellatrix.Cli/Templates/**'
+      - 'framework-pins.json'
+      - 'framework-api-exceptions.json'
+      - 'tools/Bellatrix.TemplateApiCheck/**'
+      - 'scripts/template-api-check.ps1'
+      - '.github/workflows/template-api-check.yml'
+  pull_request:
+    paths:
+      - 'src/Bellatrix.Cli/Templates/**'
+      - 'framework-pins.json'
+      - 'framework-api-exceptions.json'
+      - 'tools/Bellatrix.TemplateApiCheck/**'
+      - 'scripts/template-api-check.ps1'
+      - '.github/workflows/template-api-check.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  template-api-check:
+    runs-on: ubuntu-latest
+    env:
+      DOTNET_NOLOGO: true
+      DOTNET_CLI_TELEMETRY_OPTOUT: true
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      # Clones the pinned refs into the runner's temp folder, writes the report to the step summary.
+      - name: Check the templates against the pinned frameworks
+        shell: pwsh
+        run: ./scripts/template-api-check.ps1
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: template-api-check-report
+          path: artifacts/template-api-check/report.*

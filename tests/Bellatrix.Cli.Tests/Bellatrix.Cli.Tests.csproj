@@ -17,5 +17,6 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\Bellatrix.Execution\Bellatrix.Execution.csproj" />
     <ProjectReference Include="..\..\src\Bellatrix.Cli\Bellatrix.Cli.csproj" />
+    <ProjectReference Include="..\..\tools\Bellatrix.TemplateApiCheck\Bellatrix.TemplateApiCheck.csproj" />
   </ItemGroup>
 </Project>

@@ -77,6 +77,12 @@ jobs:
         shell: pwsh
         run: ./scripts/gen-readme-matrix.ps1 -Check
 
+      # RELEASE-CHECKLIST.md: the templates are checked against the framework release tags (-RequireTags fails on a
+      # branch or commit pin), read only, before anything is packed or published.
+      - name: Template API check (framework release tags)
+        shell: pwsh
+        run: ./scripts/template-api-check.ps1 -RequireTags
+
       - name: Pack
         shell: pwsh
         run: dotnet pack src/Bellatrix.Cli/Bellatrix.Cli.csproj --configuration Release --no-build --output artifacts/nuget "-p:Version=$env:VERSION" "-p:PackageVersion=$env:VERSION"

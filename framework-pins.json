@@ -1,0 +1,20 @@
+{
+  "$comment": "Framework versions the language templates are checked against (AGENTS.md rule 6, scripts/template-api-check.ps1). Update this file at release time to the framework release tags, then run the template-api-check workflow.",
+  "frameworks": {
+    "csharp": {
+      "repo": "https://github.com/AutomateThePlanet/BELLATRIX",
+      "ref": "c29bdd943b46f4a245ff1eed39e5d5502d356512",
+      "label": "BELLATRIX master after PR #71 (ShadowRoot rebuild); becomes tag 5.0.0.0"
+    },
+    "java": {
+      "repo": "https://github.com/AutomateThePlanet/BELLATRIX-Java",
+      "ref": "4.7.1.0",
+      "label": "BELLATRIX-Java 4.7.1.0; becomes tag 4.8.0.0"
+    },
+    "typescript": {
+      "repo": "https://github.com/AutomateThePlanet/BELLATRIX-JavaScript",
+      "ref": "f1ed4c263358cb605f625f376ba4a0eb0c4e6b5a",
+      "label": "BELLATRIX-JavaScript main; becomes tag v0.1.0"
+    }
+  }
+}

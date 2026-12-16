@@ -117,6 +117,8 @@ The agent list is data-driven: never hard-code a list of agents elsewhere.
 3. Every framework API a template mentions must exist in that framework's current source. Generate a sample project
    from the templates and make sure it **compiles**; see
    [docs/contributing/LANGUAGE-VERIFICATION-CHECKLIST.md](docs/contributing/LANGUAGE-VERIFICATION-CHECKLIST.md).
+   `scripts/template-api-check.ps1` checks the API names automatically against the refs pinned in
+   `framework-pins.json` (add the language to `tools/Bellatrix.TemplateApiCheck/rules.json` and to the pin file).
 
 ## Pull requests
 

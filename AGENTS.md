@@ -34,7 +34,9 @@ Read [docs/architecture.md](docs/architecture.md) before changing scaffolding or
 5. **Verify provider formats from official documentation** before changing an emitter, and cite the URLs.
 6. **Templates must match the framework.** Every BELLATRIX API a skill mentions must exist in the current source of
    that language's framework (BELLATRIX, BELLATRIX-Java, BELLATRIX-JavaScript). Do not edit those framework repos from
-   here.
+   here. `scripts/template-api-check.ps1` checks the names against the refs in `framework-pins.json` (CI: the
+   `template-api-check` workflow); fix a reported name in the template, or add a reasoned entry to
+   `framework-api-exceptions.json`.
 7. **Public-safety.** This repository is public. No local machine paths, credentials, private names or private URLs;
    use public samples (Windows Calculator, Notepad, https://demos.bellatrix.solutions/, ApiDemos) and placeholders.
    `PublicSafetyGuardTests` enforces it.
@@ -54,5 +56,6 @@ Read [docs/architecture.md](docs/architecture.md) before changing scaffolding or
 dotnet run --project src/Bellatrix.Cli -- help --json
 dotnet run --project src/Bellatrix.Cli -- init --agent claude,cursor --domains web --dry-run --json --out <scratch-dir>
 powershell -File scripts/gen-readme-matrix.ps1 -Check
+powershell -File scripts/template-api-check.ps1 -CSharpRepo <clone> -JavaRepo <clone> -TypeScriptRepo <clone>   # rule 6
 powershell -File scripts/agent-conformance.ps1 -Agent all -Language all -DryRun
 ```

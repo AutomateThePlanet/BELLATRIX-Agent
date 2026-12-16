@@ -1,0 +1,4 @@
+{
+  "$comment": "Deliberate exceptions to the template API check. Each entry: { \"language\", \"file\" (path under src/Bellatrix.Cli/Templates, or \"*\"), \"name\", \"reason\" }. Empty by default; an entry that matches nothing fails the check.",
+  "exceptions": []
+}
