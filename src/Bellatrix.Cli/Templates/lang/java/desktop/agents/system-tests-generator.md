@@ -116,9 +116,8 @@ Use the **Execute Desktop Test Scenario** skill (`bellatrix-desktop-execute-scen
 **Output:** A list of validated locators, window transitions, and test data.
 
 **Locator resolution (Context Economy — mandatory):** `snapshot` returns only `{ path, elementCount, summary }`.
-Never read the snapshot file or `get-page-source` output into your own context. Delegate each locator to the
-`bellatrix-desktop-locator-specialist` subagent (pass the description + snapshot `path`; only the XPath comes
-back). If your agent cannot delegate, query narrowly instead:
+Never read the snapshot file or `get-page-source` output into your own context (the CLI blocks `get-page-source` and `snapshot --inline` with `context_guard`). Resolve every locator with the **`bellatrix-desktop-locator-specialist`** subagent (send `{ "description", "snapshotPath", "session", "domain": "desktop" }`; it returns up to 3 XPath candidates `{ kind, value, stability, signal }`, built from the snapshot and not checked on the live window). Use `candidates[0].value` as `--locator`. After a live miss, delegate again with `"rejected": ["<the value that failed>"]`; on `"lacked": true` ask the user for a hint (window, region, visible neighbour). Never invent an XPath and never pass `--allow-large`.
+If your agent cannot delegate, query narrowly instead and apply the same rules:
 `bellatrix desktop find --session <s> --snapshot <path> --name "…" --json`.
 
 ### Phase 2: Generate or Edit Code

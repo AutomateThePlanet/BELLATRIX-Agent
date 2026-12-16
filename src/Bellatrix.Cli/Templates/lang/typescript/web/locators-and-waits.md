@@ -37,7 +37,7 @@ Collections: every strategy has an `allBy…` twin returning `ComponentsList<T>`
 
 ### Mapping a Validated CLI Locator to a Factory
 
-| Validated `{ strategy, selector }` | Factory |
+| Validated locator (`kind` + `value` of the specialist's `candidates[0]`) | Factory |
 |------------------------------------|---------|
 | `css` `[data-testid='login']` | `byCss("[data-testid='login']")` |
 | `css` `#email` | `byId('email')` |
@@ -53,6 +53,19 @@ Collections: every strategy has an `allBy…` twin returning `ComponentsList<T>`
 What the factories generate (so you can predict matches): `byId('x')` → CSS `#x` (an id containing `.`, `:` or starting with a digit needs `byCss("[id='x']")`); `byClass('a')` → `.a` (ONE class — never pass `'a b'`; use `byClassContaining('a b')` for a multi-class attribute fragment); `byName` → `[name='x']`; `byLinkText` → `//a[normalize-space()='x']` (visible link text, not the `href`); `byAttributeContaining` → `[attr*='v']`.
 
 Quote style: wrap selectors that contain single quotes in double quotes (`"[data-testid='login']"`) and use template literals only for interpolated values (`` `//tr[td[normalize-space()='${name}']]` ``).
+
+### Candidates with a `shadowPath` (open shadow DOM)
+
+A candidate with `shadowPath` is always CSS: never generate XPath inside a shadow root. Each `shadowPath` entry is one shadow host, outermost first. Create the first host with `this.create(Div).byCss(host)`, `await` its `getShadowRoot()`, create every further host from that root with `root.create(Div).byCss(host)` and `await` its `getShadowRoot()` again, and create the element from the last root with the candidate's `value`. `getShadowRoot()` is async, so the page member is an `async` method, not a getter.
+
+```ts
+// shadowPath ["app-shell","[data-testid='card-1']"], value "input[aria-label='Search users']"
+async searchUsers() {
+    const appShell = await this.create(Div).byCss('app-shell').getShadowRoot();
+    const card = await appShell.create(Div).byCss("[data-testid='card-1']").getShadowRoot();
+    return card.create(TextField).byCss("input[aria-label='Search users']");
+}
+```
 
 ---
 

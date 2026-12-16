@@ -49,16 +49,18 @@ real device.
 `bellatrix mobile snapshot --session <s> --json` returns only `{ path, elementCount, summary }`.
 
 - **NEVER** read the snapshot file, `snapshot --inline` output, or `get-page-source` output into your own
-  context.
-- **Delegate each locator** to the **`bellatrix-mobile-locator-specialist`** subagent: pass the element
-  description, the snapshot `path`, and the platform. It returns ONE locator
-  `{ "locatorType": "…", "locatorValue": "…" }` — use it as `--strategy <locatorType> --locator <locatorValue>`.
-- If you cannot delegate, query narrowly instead:
+  context. The CLI blocks the last two with `context_guard`; you never pass `--allow-large`.
+- **Delegate each locator** to the **`bellatrix-mobile-locator-specialist`** subagent: send `{ "description", "snapshotPath", "session", "domain": "mobile", "platform" }`. It returns
+  `{ "domain", "candidates": [{ "kind", "value", "stability", "signal" }], "lacked", "note"? }` with at most 3 candidates.
+  Use `candidates[0]` as `--strategy <kind> --locator <value>` and write it into the page object; do not keep the others.
+- After a live miss, delegate again with `"rejected": ["<the value that failed>"]`. On `"lacked": true`, ask the user
+  for a hint (screen, region, visible neighbour). Never invent a locator.
+- If you cannot delegate, query narrowly instead and apply the same rules:
   `bellatrix mobile find --session <s> --snapshot <path> --resource-id "…" --json`
   (or `--content-desc`, `--class`, `--text`, `--grep <regex>`, `--interactive-only`).
 - Re-`snapshot` after every screen transition and resolve the next locator from the NEW path.
 - Prove each locator live (`is-visible`, `click`, `get-text`) before it goes into code.
-- Screenshots only as files (`take-screenshot`, optionally `--out <file>`) — never `--inline` base64.
+- Screenshots only as files (`take-screenshot`, optionally `--out <file>`) — never `--inline` base64 (blocked by `context_guard`).
 
 ---
 

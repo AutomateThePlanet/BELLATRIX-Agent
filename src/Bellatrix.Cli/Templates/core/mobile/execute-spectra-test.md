@@ -56,9 +56,7 @@ bellatrix mobile snapshot --session run1 --json
 ```
 
 Returns only `{ path, elementCount, summary }`. Never read the snapshot file or `get-page-source` output
-into this context — resolve locators through the **`bellatrix-mobile-locator-specialist`** subagent
-(pass the step description + snapshot `path` + platform) or with a narrow
-`bellatrix mobile find --session run1 --snapshot <path> --resource-id|--content-desc|--text|--class|--grep … --json`.
+into this context. Resolve every locator with the **`bellatrix-mobile-locator-specialist`** subagent (send `{ "description", "snapshotPath", "session", "domain": "mobile", "platform" }`; it returns up to 3 candidates `{ kind, value, stability, signal }`, built from the snapshot and not checked on the live screen). Use `candidates[0]`: `--strategy <kind> --locator <value>`. After a live miss, delegate again with `"rejected": ["<the value that failed>"]`; on `"lacked": true` ask the user for a hint (screen, region, visible neighbour). Never invent a locator and never pass `--allow-large`.
 
 ### Step 4: For Each Test Case
 
@@ -185,7 +183,7 @@ Execution Complete
 | Error | Action |
 |-------|--------|
 | Cannot reach Appium / no device | Stop; ask the user to start Appium and boot the device; retry |
-| Element not found | Snapshot, try an alternative locator from the specialist; still missing → FAIL "Element not found: {strategy} {value}" |
+| Element not found | Snapshot, delegate again with `"rejected": ["<failed value>"]`; `lacked` or a second miss → FAIL "Element not found: {strategy} {value}" |
 | App not responding | Wait 10s, retry once; still unresponsive → BLOCKED |
 | App crashed / closed | BLOCKED for the current test; `launch-app` (or restart the session) for the remaining tests |
 | System dialog (permissions, keyboard, rate-the-app) | Snapshot, dismiss it if a step allows; if blocking → BLOCKED |

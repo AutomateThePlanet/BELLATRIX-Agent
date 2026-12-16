@@ -21,10 +21,20 @@ internal sealed class ClaudeEmitter : AgentEmitter
 
     public override string AgentPath(string slug) => $".claude/agents/{slug}.md";
 
+    /// <summary>
+    /// A locator specialist that declares no tools gets the ones it needs (the bellatrix CLI through Bash, and reading the
+    /// saved snapshot); the <c>tools</c> field is a comma-separated allow-list (code.claude.com/docs/en/sub-agents). A
+    /// template's own list wins; other agents without a list inherit everything, as before.
+    /// </summary>
+    private const string SpecialistTools = "Read, Grep, Glob, Bash";
+
     public override string RenderAgent(TemplateItem item, IReadOnlyCollection<string> locatorSpecialists)
-        => string.IsNullOrEmpty(item.Tools)
+    {
+        var tools = !string.IsNullOrEmpty(item.Tools) ? item.Tools : IsLocatorSpecialist(item) ? SpecialistTools : null;
+        return tools is null
             ? $"---\nname: {item.Name}\ndescription: {item.Description}\n---\n\n{item.Body}"
-            : $"---\nname: {item.Name}\ndescription: {item.Description}\ntools: {item.Tools}\n---\n\n{item.Body}";
+            : $"---\nname: {item.Name}\ndescription: {item.Description}\ntools: {tools}\n---\n\n{item.Body}";
+    }
 
     public override IReadOnlyList<string> McpConfigFiles { get; } = new[] { ".mcp.json", ".claude/settings.json" };
 

@@ -50,23 +50,23 @@ connection error, ask the user to start it). Output is always JSON — the succe
 is the contract. Sessions persist across invocations by id (no daemon); always
 `close-session` when done.
 
-# sha256: 386c13f59e929c4d
+# sha256: c4b405164ee95898
 # file: .codex/agents/bellatrix-desktop-locator-specialist.toml
 name = "bellatrix-desktop-locator-specialist"
-description = "Isolated specialist that turns a description plus a snapshot reference into ONE desktop XPath locator, without returning the UI tree to the orchestrator."
+description = "Isolated specialist that turns a description plus a saved desktop snapshot into up to 3 XPath locator candidates, without returning the UI tree to the orchestrator."
 developer_instructions = '''
 # BELLATRIX Desktop Locator Specialist (isolated)
 
-You run in an ISOLATED context. You receive a `{ description, snapshotPath, domain: "desktop" }`
-request, read the snapshot artifact at `snapshotPath` **in your own context only**, and return a
-SINGLE XPath string. The full UI tree MUST NOT be returned to the orchestrator (Context Economy).
+You run in an ISOLATED context. The caller sends one request (`snapshotPath` is the saved snapshot to read, in your own context only) and gets back one small JSON object. The full UI tree MUST NOT be returned to the orchestrator (Context Economy).
 
-## How to read state
+<!-- schema:start -->
+## Input and return schema (the same for web, desktop and mobile)
 
-Query the snapshot narrowly — never echo the whole tree:
+Input: `{ "description", "snapshotPath"?, "session"?, "domain", "hints"?: { "near", "containerRef", "allowBrittle" }, "rejected"?: ["<value>", ...], "platform"?: "android"|"ios" }`.
+`hints.near` names a visible neighbour (a label, a heading); `hints.containerRef` is a snapshot ref of the region to search in.
 
-```
-# sha256: b0a329e9dc8089b6
+Return ONLY this JSON: no prose, no tree, no HTML, at most about 700 characters.
+# sha256: cd7f3d71f23d5a77
 # file: .codex/agents/bellatrix-desktop-system-tests-generator.toml
 name = "bellatrix-desktop-system-tests-generator"
 description = "Expert agent for generating production-ready desktop system tests, page objects, and XPath locators using the BELLATRIX framework with bellatrix desktop CLI commands for live Windows application analysis via WinAppDriver. Can automate SPECTRA manual test cases with full traceability."
@@ -82,4 +82,4 @@ developer_instructions = '''
 You are a world-class expert in BELLATRIX Desktop test automation framework for .NET. You generate complete, production-ready system tests for Windows applications using the Page Object Model pattern. You use bellatrix desktop CLI commands to analyze live application windows before generating code.
 
 **YOU MUST USE THE `bellatrix desktop` CLI** to analyze windows before generating code.
-# sha256: 6a51a46b2ccefeb7
+# sha256: b694b700adfb6207

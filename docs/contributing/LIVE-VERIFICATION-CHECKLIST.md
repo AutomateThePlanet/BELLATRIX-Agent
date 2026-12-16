@@ -20,8 +20,8 @@ desktop session first (B.1 steps 1–4), or use any snapshot path the agent can 
 > Start a desktop session for Calculator as `s1`, take a snapshot, and find the locator for the **Equals** button.
 > Then close the session.
 
-**Pass:** the agent either (a) hands the snapshot path to `bellatrix-desktop-locator-specialist` and gets back one
-XPath, or (b) runs `bellatrix desktop find --session s1 --snapshot <path> --name "Equals" --json`.
+**Pass:** the agent either (a) hands the snapshot path to `bellatrix-desktop-locator-specialist` and gets back
+`{domain, candidates[…], lacked}` (it uses `candidates[0].value`), or (b) runs `bellatrix desktop find --session s1 --snapshot <path> --name "Equals" --json`.
 **Fail:** the agent opens or reads the snapshot JSON file, or runs `get-page-source`, in its main context.
 
 ### A.1 Claude Code
@@ -128,6 +128,7 @@ test. After every command, record the JSON. **Pass** means each command exits 0 
 - [ ] `bellatrix web find --session w1 --snapshot <path> --text "Falcon 9" --json` → `{lines, count, total, truncated, query, snapshot}`, at most 10 lines
 - [ ] `bellatrix web find --session w1 --interactive-only --max 3 --json` (live, no `--snapshot`) → 3 lines, `truncated: true`, and `snapshot` names a newly saved pair
 - [ ] `bellatrix web locator --session w1 --ref <n of a line from the snapshot above> --snapshot <path> --json` → `candidates` (at most 3, each with `checks` all true), `lacked: false`; after navigating elsewhere the same call → error `snapshot_stale`
+- [ ] `bellatrix web get-page-source --session w1 --json` and `snapshot --inline` → error `context_guard`; the same with `--allow-large` returns the payload. `execute-js --script "return document.documentElement.outerHTML"` → `context_guard` (the script ran), `--script "window.scrollTo(0,0)"` → `{result:null}`
 - [ ] `bellatrix web snapshot --session w1 --keep 2 --json` three times → only 2 pairs of `w1` remain in `.bellatrix/snapshots/`
 - [ ] `bellatrix web click --session w1 --locator "[data-product_id*='28']" --json` (CSS auto)
 - [ ] `bellatrix web get-text --session w1 --locator "//h2[contains(.,'Falcon 9')]" --json` (XPath auto-detected, no `--strategy`)

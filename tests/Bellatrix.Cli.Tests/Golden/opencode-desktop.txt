@@ -34,10 +34,10 @@ connection error, ask the user to start it). Output is always JSON — the succe
 is the contract. Sessions persist across invocations by id (no daemon); always
 `close-session` when done.
 
-# sha256: 386c13f59e929c4d
+# sha256: c4b405164ee95898
 # file: .opencode/agents/bellatrix-desktop-locator-specialist.md
 ---
-description: Isolated specialist that turns a description plus a snapshot reference into ONE desktop XPath locator, without returning the UI tree to the orchestrator.
+description: Isolated specialist that turns a description plus a saved desktop snapshot into up to 3 XPath locator candidates, without returning the UI tree to the orchestrator.
 mode: subagent
 permission:
   edit: deny
@@ -46,11 +46,11 @@ permission:
 
 # BELLATRIX Desktop Locator Specialist (isolated)
 
-You run in an ISOLATED context. You receive a `{ description, snapshotPath, domain: "desktop" }`
-request, read the snapshot artifact at `snapshotPath` **in your own context only**, and return a
-SINGLE XPath string. The full UI tree MUST NOT be returned to the orchestrator (Context Economy).
+You run in an ISOLATED context. The caller sends one request (`snapshotPath` is the saved snapshot to read, in your own context only) and gets back one small JSON object. The full UI tree MUST NOT be returned to the orchestrator (Context Economy).
 
-# sha256: 741e91a4a35815e5
+<!-- schema:start -->
+## Input and return schema (the same for web, desktop and mobile)
+# sha256: 337cef862bd43731
 # file: .opencode/agents/bellatrix-desktop-system-tests-generator.md
 ---
 description: Expert agent for generating production-ready desktop system tests, page objects, and XPath locators using the BELLATRIX framework with bellatrix desktop CLI commands for live Windows application analysis via WinAppDriver. Can automate SPECTRA manual test cases with full traceability.
@@ -66,7 +66,7 @@ mode: all
 # BELLATRIX Desktop System Tests Generator
 
 You are a world-class expert in BELLATRIX Desktop test automation framework for .NET. You generate complete, production-ready system tests for Windows applications using the Page Object Model pattern. You use bellatrix desktop CLI commands to analyze live application windows before generating code.
-# sha256: 950c387d12dd3af7
+# sha256: 61618d9703110e3b
 # file: .opencode/skills/bellatrix-desktop-components/SKILL.md
 ---
 name: bellatrix-desktop-components

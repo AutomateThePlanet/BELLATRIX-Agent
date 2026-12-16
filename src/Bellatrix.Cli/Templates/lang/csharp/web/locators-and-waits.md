@@ -33,7 +33,7 @@ Collections: every strategy has a `CreateAllBy…` twin returning `ComponentsLis
 
 ### Mapping a Validated CLI Locator to a Factory
 
-| Validated `{ strategy, selector }` | Factory |
+| Validated locator (`kind` + `value` of the specialist's `candidates[0]`) | Factory |
 |------------------------------------|---------|
 | `css` `[data-testid='login']` | `CreateByCss<T>("[data-testid='login']")` |
 | `css` `#email` | `CreateById<T>("email")` |
@@ -45,6 +45,20 @@ Collections: every strategy has a `CreateAllBy…` twin returning `ComponentsLis
 | `tag` `h1` | `CreateByTag<T>("h1")` |
 | `linktext` `Sign in` | `CreateByLinkText<T>("Sign in")` |
 | `partiallinktext` `Sign` | `CreateByLinkTextContaining<T>("Sign")` |
+
+### Candidates with a `shadowPath` (open shadow DOM)
+
+A candidate with `shadowPath` is always CSS: never generate XPath inside a shadow root. Each `shadowPath` entry is one shadow host, outermost first. Create the first host as a `ShadowRoot` component, create every further host from the previous root with `CreateByCss<ShadowRoot>(host)`, and create the element from the last root with the candidate's `value`. `ShadowRoot` lives in `Bellatrix.Web.Components`.
+
+```csharp
+using Bellatrix.Web.Components;
+
+// shadowPath ["app-shell","[data-testid='card-1']"], value "input[aria-label='Search users']"
+public TextField SearchUsers =>
+    App.Components.CreateByCss<ShadowRoot>("app-shell")
+        .CreateByCss<ShadowRoot>("[data-testid='card-1']")
+        .CreateByCss<TextField>("input[aria-label='Search users']");
+```
 
 ---
 

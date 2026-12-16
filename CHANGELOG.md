@@ -23,10 +23,23 @@ installs with `--add-source` ([docs/INSTALL-PREVIEW.md](docs/INSTALL-PREVIEW.md)
   `get-attribute`, `is-visible`, `is-enabled`, `wait-for-element`) reaches elements in open shadow roots; `locator` returns the path.
 - `bellatrix web snapshot --include-brittle` and `web find --include-brittle`: brittle-only interactive elements get a `~class=` line and a ref.
 - `.records.json` also stores `url`, `includeBrittle` and `hostIds`.
+- Context guard: `snapshot --inline`, `get-page-source` and `take-screenshot --inline` (web, desktop, mobile) fail with
+  `{"error":{"code":"context_guard",…}}` unless `--allow-large` is passed (humans only; the templates tell the main agent never
+  to pass it). Web `execute-js` always runs, but a result over 1000 characters is withheld the same way.
+- One locator-specialist return schema for web, desktop and mobile: `{ref?, domain, candidates[{kind, value, shadowPath?,
+  stability, signal}], lacked, note?}`, at most 3 candidates. The web specialist builds it from `web locator --ref`.
+- The Claude locator-specialist subagent declares `tools: Read, Grep, Glob, Bash` (the other agents already restricted it).
 - CI job `browser-tests`: headless Chrome runs the lines-format browser tests, including the built `bellatrix` CLI
   (`snapshot` / `find`) against local fixture pages.
 
 ### Changed
+- The locator-specialist subagents return the new schema instead of `{strategy, selector}` (web), a bare XPath (desktop) or
+  `{locatorType, locatorValue}` (mobile). The templates tell the main agent to use `candidates[0]`, to re-delegate with
+  `rejected: [<failed value>]` after a live miss instead of trying "alternative" selectors, to ask for a hint when
+  `lacked: true`, and to pass `--shadow-path` for a candidate with a `shadowPath`. The language templates show the
+  CSS-only shadow-root chain per language.
+- Web `find` names its query mode like the flag (`text`, `data-testid`, `id`, `role`, `name`, `grep`, `interactive-only`)
+  instead of the enum name. `web locator` leaves out an empty `note`.
 - Lines v1: a shadow host with a non-generated id prints as `tag#id` in `[S:...]` (`[S:div#basicShadowHost]`); hosts without one are unchanged.
 
 ### Changed (breaking)

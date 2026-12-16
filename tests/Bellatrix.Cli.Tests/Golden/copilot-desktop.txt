@@ -18,19 +18,19 @@
 # file: .github/agents/bellatrix-desktop-locator-specialist.agent.md
 ---
 name: bellatrix-desktop-locator-specialist
-description: Isolated specialist that turns a description plus a snapshot reference into ONE desktop XPath locator, without returning the UI tree to the orchestrator.
+description: Isolated specialist that turns a description plus a saved desktop snapshot into up to 3 XPath locator candidates, without returning the UI tree to the orchestrator.
 tools: ['read', 'search', 'execute']
 ---
 
 # BELLATRIX Desktop Locator Specialist (isolated)
 
-You run in an ISOLATED context. You receive a `{ description, snapshotPath, domain: "desktop" }`
-request, read the snapshot artifact at `snapshotPath` **in your own context only**, and return a
-SINGLE XPath string. The full UI tree MUST NOT be returned to the orchestrator (Context Economy).
+You run in an ISOLATED context. The caller sends one request (`snapshotPath` is the saved snapshot to read, in your own context only) and gets back one small JSON object. The full UI tree MUST NOT be returned to the orchestrator (Context Economy).
 
-## How to read state
+<!-- schema:start -->
+## Input and return schema (the same for web, desktop and mobile)
 
-# sha256: 645d371c617c4a91
+Input: `{ "description", "snapshotPath"?, "session"?, "domain", "hints"?: { "near", "containerRef", "allowBrittle" }, "rejected"?: ["<value>", ...], "platform"?: "android"|"ios" }`.
+# sha256: f302aa509ec96cfe
 # file: .github/agents/bellatrix-desktop-system-tests-generator.agent.md
 ---
 name: bellatrix-desktop-system-tests-generator
@@ -46,7 +46,7 @@ agents: ['bellatrix-desktop-locator-specialist']
 
 # BELLATRIX Desktop System Tests Generator
 
-# sha256: c6b059e8b49bd9e3
+# sha256: 7a7177eb4f6c93c7
 # file: .github/instructions/bellatrix.instructions.md
 ---
 applyTo: "**"
@@ -62,7 +62,7 @@ applyTo: "**"
 Drive UI automation with the **`bellatrix <domain> <verb>`** CLI. It runs no model and
 holds no credentials — all inference is yours. The driver, browser server, or device
 is the user's to run; never start, stop, or probe it (if a command returns a
-# sha256: d2bcd442b50a138f
+# sha256: a7a98a2c80c6bc8d
 # file: .github/skills/bellatrix-desktop-components/SKILL.md
 ---
 name: bellatrix-desktop-components

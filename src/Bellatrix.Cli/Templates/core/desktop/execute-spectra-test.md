@@ -71,8 +71,7 @@ bellatrix desktop snapshot --session tc --json
 ```
 
 This returns only `{ path, elementCount, summary }`. Never read the snapshot file into your context: resolve each
-locator through the `bellatrix-desktop-locator-specialist` subagent (pass the description + `path`), or query it
-narrowly with `bellatrix desktop find --session tc --snapshot <path> --name "…" --json`.
+locator with the **`bellatrix-desktop-locator-specialist`** subagent (send `{ "description", "snapshotPath", "session", "domain": "desktop" }`; it returns up to 3 XPath candidates `{ kind, value, stability, signal }`, built from the snapshot and not checked on the live window). Use `candidates[0].value` as `--locator`. After a live miss, delegate again with `"rejected": ["<the value that failed>"]`; on `"lacked": true` ask the user for a hint (window, region, visible neighbour). Never invent an XPath and never pass `--allow-large`.
 
 ### Step 4: For Each Test Case
 
@@ -203,7 +202,7 @@ Execution Complete
 
 | Error | Action |
 |-------|--------|
-| Element not found | Capture snapshot, try alternative XPath, if still not found → FAIL with "Element not found: {xpath}" |
+| Element not found | Capture snapshot, delegate again with `"rejected": ["<failed xpath>"]`; `lacked` or a second miss → FAIL with "Element not found: {xpath}" |
 | App not responding | Wait 10s, retry. If still unresponsive → BLOCKED with "App not responding" |
 | App crashed | Log crash, BLOCKED for current test, restart session for remaining tests |
 | Unexpected dialog/popup | Capture snapshot, dismiss if possible, continue. If blocking → BLOCKED |

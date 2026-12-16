@@ -146,6 +146,16 @@ For an element inside an open shadow root, candidates are CSS relative to the in
 `--shadow-path '<json array of host css>'` and resolve `FindElement(host₀) → GetShadowRoot() → FindElement(host₁) … → FindElement(locator)`.
 Only CSS locators work inside a shadow root; closed roots are out of scope.
 
+### The locator specialist
+
+Agents do not call `locator` from the main conversation: the domain's locator-specialist subagent does, and returns the same small
+JSON for web, desktop and mobile: `{ "ref"?, "domain", "candidates": [{ "kind", "value", "shadowPath"?, "stability", "signal" }],
+"lacked", "note"? }` (at most 3 candidates, about 700 characters). Its web flow: `find --max 5` on the saved snapshot, pick one
+ref, `locator --ref`, map the reply (dropping `checks`), drop any value listed in the request's `rejected`. `lacked: true` is
+returned as it is, with one retry using `snapshot --include-brittle` and `locator --allow-brittle` only when the request says brittle
+is acceptable; `snapshot_stale` triggers one fresh snapshot, and the other error codes become `lacked: true` with the code in the note.
+The main agent writes `candidates[0]` into code, re-delegates with `rejected` after a live miss, and asks the user when `lacked`.
+
 ## Intentionally excluded
 
 - `value`, `checked`, `disabled`, `selected`, textarea content: state belongs to assertions, not to locators, and it changes on every interaction.

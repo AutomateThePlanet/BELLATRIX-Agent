@@ -36,16 +36,25 @@ The file is the user's and is committed; change only what the user confirmed.
 
 ## MANDATORY: delegate UI-state reads (Context Economy)
 
-Never read a full UI tree (`snapshot --inline`, `get-page-source`, or a snapshot file)
-into this context. Capture a snapshot — which returns only a compact reference
-(the saved file's `path`, counts and a `summary`) — then resolve each locator in one of two ways:
+Never read a full UI tree into this context: never `snapshot --inline`, never `get-page-source`,
+never an inline screenshot, never a snapshot file. The CLI blocks those calls with `context_guard`;
+the main agent never passes `--allow-large`. Capture a snapshot, which returns only a compact reference
+(the saved file's `path`, counts and a `summary`), then resolve **every** locator through the domain's
+isolated **locator-specialist** subagent (`bellatrix-<domain>-locator-specialist`):
 
-1. **Delegate (preferred, when your agent supports subagents):** hand the description
-   and the snapshot `path` to the domain's isolated **locator-specialist** subagent
-   (`bellatrix-<domain>-locator-specialist`); only the returned locator comes back.
-2. **Otherwise — and whenever delegation is unavailable — query narrowly:**
-   `bellatrix <domain> find --session <s> --snapshot <path> … --json`, which returns a
-   handful of matching nodes. Never open the snapshot file yourself.
+- Send `{ "description", "snapshotPath", "session", "domain" }`; optional `hints` (`near`, `containerRef`,
+  `allowBrittle`) and `rejected` (below). It returns one small JSON object:
+  `{ "ref"?, "domain", "candidates": [{ "kind", "value", "shadowPath"?, "stability", "signal" }], "lacked", "note"? }`,
+  at most 3 candidates, best first.
+- Use `candidates[0]` and write it into the page object. Do not keep the other candidates.
+- After a live miss (element not found, wrong element), delegate again with
+  `"rejected": ["<the value that failed>"]`. Never invent a selector and never re-read the snapshot yourself.
+- `"lacked": true`: ask the user (or the caller) for a hint or a region of the page. Never guess.
+- A candidate with `shadowPath` (web, open shadow DOM): pass it to every element verb as
+  `--shadow-path '<the shadowPath as a JSON array>'`.
+- If your agent has no subagents (whenever delegation is unavailable), run the specialist's steps yourself and apply the same rules to the result:
+  web: `bellatrix web find … --max 5 --json`, pick one ref, then `bellatrix web locator --session <s> --ref <nK> --json`;
+  desktop and mobile: `bellatrix <domain> find --session <s> --snapshot <path> … --json`. Never open the snapshot file yourself.
 
 <!-- bellatrix:domain=desktop -->
 ## Desktop domain (`bellatrix desktop <verb>`)
@@ -61,7 +70,7 @@ Narrow query: `bellatrix desktop find --session <s> --snapshot <path> --name "Lo
 2. `bellatrix desktop start-session --app <name> --session <s> --json` → real sessionId
 3. (splash?) `bellatrix desktop reattach-session --session <s> --window-title "<main>" --json`
 4. `bellatrix desktop snapshot --session <s> --json` → `{ path, elementCount, summary }`
-5. resolve ONE XPath via the locator specialist (or `find` above)
+5. resolve the XPath via the locator specialist and use `candidates[0]`
 6. interact: `click` / `type-text` / `clear` / `get-text` / `get-attribute` / `is-visible` / `is-enabled`
    (all take `--session <s> --locator "<xpath>"`, legacy `--xpath` also works; `type-text` also `--text "…"`;
    `get-attribute` also `--attribute <name>`)
@@ -70,7 +79,7 @@ Narrow query: `bellatrix desktop find --session <s> --snapshot <path> --name "Lo
 ### Verbs
 
 `start-session`, `list-apps`, `attach-window`, `reattach-session`, `close-session`,
-`list-sessions`, `get-title`, `maximize`, `get-page-source`, `snapshot`, `find`,
+`list-sessions`, `get-title`, `maximize`, `get-page-source` (guarded, never for the main agent), `snapshot`, `find`,
 `take-screenshot`, `click`, `type-text`, `clear`, `get-text`, `get-attribute`,
 `is-visible`, `is-enabled`.
 (`get-view-snapshot`→`snapshot` and `query-snapshot`→`find` remain as aliases.)
@@ -94,7 +103,7 @@ Never use dynamic AutomationIds or generated ClassNames.
   bridges (automate-spectra-test, execute-spectra-test).
 - Agent `bellatrix-desktop-system-tests-generator` — end-to-end desktop test
   generation with SPECTRA TC-ID traceability.
-- Subagent `bellatrix-desktop-locator-specialist` — isolated single-XPath resolver.
+- Subagent `bellatrix-desktop-locator-specialist` — isolated resolver; returns up to 3 XPath candidates.
 <!-- /bellatrix:domain -->
 
 <!-- bellatrix:domain=web -->
@@ -105,20 +114,21 @@ Narrow query: `bellatrix web find --session <s> --snapshot <path> --data-testid 
 (also `--id`, `--role`, `--name`, `--text`, `--grep`, `--interactive-only`; at most `--max` lines, default 10).
 `snapshot` saves a `.lines.txt` + `.records.json` pair and returns `{ path, lineCount, totalLines, approxTokens, truncated, summary }`;
 a line reads `n12 button data-testid=login-submit type=submit {Sign in}` (`[S:host>host]` marks open shadow DOM; a ref is a
-handle, not a locator). The main agent never reads those files (no Read, no `cat`, no `--inline`); only the locator specialist does.
+handle, not a locator). The main agent never reads those files (no Read, no `cat`, never `snapshot --inline`); only the locator specialist does.
 
 Flow: `start-session --browser <chrome|firefox|edge>` → `navigate --url` →
-`snapshot` → resolve a selector → interact with `click`/`type-text`/`clear`/`select`/
+`snapshot` → resolve a locator via the specialist (`candidates[0]`; it comes from `locator --ref` and is verified on the live page) → interact with `click`/`type-text`/`clear`/`select`/
 `get-text`/`get-attribute`/`is-visible`/`is-enabled` (`--locator <s> [--strategy css|xpath|id|…]`;
-XPath is auto-detected when it starts with `/`; legacy `--selector` also works)
+XPath is auto-detected when it starts with `/`; legacy `--selector` also works; an element in open shadow DOM also needs `--shadow-path '<json array of host css>'`, with a CSS locator)
 → `close-session`. Locator ladder: `data-testid` → `#id` → `aria-label` → role+text
 (xpath) → css → positional xpath. Web-only verbs: `navigate`/`back`/`forward`/`refresh`,
 `select`, `wait-for-element`/`wait-for-page-ready`, `execute-js`. Every session re-attaches
 across invocations: without `--remote-url` the CLI starts a detached local browser driver and
 `close-session` stops it; with `--remote-url` the Selenium server is yours to run.
-Also: `list-sessions`, `get-title`, `get-url`, `get-page-source` (context-heavy; prefer `snapshot`), `take-screenshot`
+Also: `list-sessions`, `get-title`, `get-url`, `get-page-source` (guarded, never for the main agent), `take-screenshot`
 (saves a PNG under `.bellatrix/screenshots/` → `{ path, width, height }`; `--out <file>` picks the file),
-`locator --ref <nK>` (up to 3 locator candidates for a snapshot ref, each verified on the live page).
+`locator --ref <nK>` (up to 3 locator candidates for a snapshot ref, each verified on the live page; the specialist runs it).
+`execute-js` withholds a result over 1000 characters (`context_guard`); keep scripts to actions and short reads.
 Every verb's flags and output: `bellatrix web help --json`.
 
 ### Skills & agents
@@ -129,7 +139,7 @@ Every verb's flags and output: `bellatrix web help --json`.
   (automate-spectra-test, execute-spectra-test).
 - Agent `bellatrix-web-system-tests-generator` — end-to-end web test generation with
   SPECTRA TC-ID traceability.
-- Subagent `bellatrix-web-locator-specialist` — isolated single-selector resolver.
+- Subagent `bellatrix-web-locator-specialist` — isolated resolver; returns up to 3 verified selectors (`locator --ref`).
 <!-- /bellatrix:domain -->
 
 <!-- bellatrix:domain=mobile -->
@@ -140,14 +150,14 @@ Narrow query: `bellatrix mobile find --session <s> --snapshot <path> --resource-
 (also `--content-desc`, `--class`, `--text`, `--grep`, `--interactive-only`).
 
 Flow: `start-session --platform <android|ios> --app <path>` → `snapshot` → resolve a
-locator → interact with `click`/`type-text`/`clear`/`get-text`/`get-attribute`/
+locator via the specialist (`candidates[0]`; its `kind` is the `--strategy`) → interact with `click`/`type-text`/`clear`/`get-text`/`get-attribute`/
 `is-visible`/`is-enabled` (`--locator <v> [--strategy <t>]`; default `accessibilityid`, or `xpath`
 when the value starts with `/`; legacy `--locator-type`/`--locator-value` also work) → `close-session`.
 Locator strategies: `accessibilityid` (most stable) → `id` → `androiduiautomator` /
 `iospredicate` / `iosclasschain` → `classname`. Mobile-only verbs: `swipe`,
 `scroll-to-element`, `background-app`, `launch-app`/`close-app`/`install-app`/
 `remove-app`/`is-app-installed`, `get-context`/`set-context`/`get-contexts`, `get-orientation`/`set-orientation`.
-Also: `list-sessions`, `get-page-source` (context-heavy; prefer `snapshot`), `take-screenshot` (saves a PNG under
+Also: `list-sessions`, `get-page-source` (guarded, never for the main agent), `take-screenshot` (saves a PNG under
 `.bellatrix/screenshots/` → `{ path, width, height }`; `--out <file>` picks the file); `tap` = `click`.
 Every verb's flags and output: `bellatrix mobile help --json`.
 
@@ -159,5 +169,5 @@ Every verb's flags and output: `bellatrix mobile help --json`.
   bridges (automate-spectra-test, execute-spectra-test).
 - Agent `bellatrix-mobile-system-tests-generator` — end-to-end Android/iOS test generation
   with SPECTRA TC-ID traceability.
-- Subagent `bellatrix-mobile-locator-specialist` — isolated single-locator resolver.
+- Subagent `bellatrix-mobile-locator-specialist` — isolated resolver; returns up to 3 locator candidates.
 <!-- /bellatrix:domain -->

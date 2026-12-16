@@ -96,9 +96,8 @@ Use `bellatrix-desktop-execute-scenario` to execute the test steps from the SPEC
 **CRITICAL:** Always `bellatrix desktop snapshot` before interacting with any new window/dialog. Use the snapshot to find the correct XPath locators — do NOT guess.
 
 **Context Economy (mandatory):** `snapshot` returns only `{ path, elementCount, summary }`. Never read the snapshot
-file or `get-page-source` output into your own context. Delegate each locator to the
-`bellatrix-desktop-locator-specialist` subagent (pass the description + snapshot `path`; only the XPath comes back).
-If your agent cannot delegate, query narrowly instead:
+file or `get-page-source` output into your own context (the CLI blocks `get-page-source` and `snapshot --inline` with `context_guard`). Resolve every locator with the **`bellatrix-desktop-locator-specialist`** subagent (send `{ "description", "snapshotPath", "session", "domain": "desktop" }`; it returns up to 3 XPath candidates `{ kind, value, stability, signal }`, built from the snapshot and not checked on the live window). Use `candidates[0].value` as `--locator`. After a live miss, delegate again with `"rejected": ["<the value that failed>"]`; on `"lacked": true` ask the user for a hint (window, region, visible neighbour). Never invent an XPath and never pass `--allow-large`.
+If your agent cannot delegate, query narrowly instead and apply the same rules:
 `bellatrix desktop find --session <s> --snapshot <path> --name "…" --json`.
 
 **Splash screen handling:** After `bellatrix desktop start-session`, if any tool call returns "UI no longer available" or "the parent window has closed", the app has a splash/loading screen that closed and the main window has appeared. Call `bellatrix desktop reattach-session --session <s> --window-title "<main window title>" --json` to re-attach to the main window, then retry the failed operation. Continue using the same `--session` name.

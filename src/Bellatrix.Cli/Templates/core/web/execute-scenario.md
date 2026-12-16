@@ -7,7 +7,7 @@ description: Skill for executing web test scenarios using the bellatrix web CLI 
 
 Use the `bellatrix web` CLI to drive a live browser, capture page snapshots, and validate every test step and locator **before** any test code is generated. The CLI runs no model and holds no credentials — all locator intelligence is yours, delegated to the isolated locator specialist.
 
-> **MANDATORY — context economy:** `snapshot` returns only a compact reference to a snapshot on disk. NEVER load a full DOM into this conversation — no `snapshot --inline`, no `get-page-source`. The main agent never reads a `.lines.txt` or `.records.json` file itself (no Read tool, no `cat`, no `snapshot --inline`); only the locator specialist opens snapshot files. Use `find` with `--max` for your own lookups. Delegate locator resolution to the isolated **`bellatrix-web-locator-specialist`** (pass the snapshot `path`).
+> **MANDATORY — context economy:** `snapshot` returns only a compact reference to a snapshot on disk. NEVER load a full DOM into this conversation — never `snapshot --inline`, never `get-page-source`; the CLI blocks them (`context_guard`) and the main agent never passes `--allow-large`. The main agent never reads a `.lines.txt` or `.records.json` file itself (no Read tool, no `cat`); only the locator specialist opens snapshot files. Delegate every locator to the isolated **`bellatrix-web-locator-specialist`**.
 
 Every command prints JSON. Always pass `--json`. The success JSON is the contract; when a command fails, report its error JSON verbatim.
 
@@ -83,7 +83,14 @@ Each snapshot line describes one element in document order: `n12 button data-tes
 
 ### Analyze the Snapshot — via delegation, NEVER inline
 
-**MANDATORY:** Delegate locator resolution to the isolated **`bellatrix-web-locator-specialist`** subagent. Pass it the element description and the snapshot `path`; it reads the snapshot in its own context and returns a single `{ strategy, selector }`. For your own narrow lookups use `find` against the saved snapshot (driver-free, fast); without `--snapshot` it captures the live page and saves that too, naming the file in `snapshot`:
+**MANDATORY:** Delegate every locator to the isolated **`bellatrix-web-locator-specialist`** subagent. Send `{ "description", "snapshotPath", "session", "domain": "web" }` (optional `hints`, `rejected`); it reads the snapshot in its own context, runs `bellatrix web locator --ref <nK>` (each candidate is unique on the live page, is that element, and has no generated token, position or state) and returns `{ "ref", "domain", "candidates": [{ "kind", "value", "shadowPath"?, "stability", "signal" }], "lacked", "note"? }` with at most 3 candidates.
+
+- Use `candidates[0]`: `kind` is the `--strategy`, `value` the `--locator`. Do not keep the other candidates.
+- A live miss in Phase 3 (the verb reports the element missing, or the wrong element reacts): delegate again with `"rejected": ["<the value that failed>"]`. Never invent a selector, never re-read the snapshot yourself.
+- `"lacked": true`: ask the user for a hint or a region of the page (the `note` says why). Never guess.
+- `shadowPath` present: add `--shadow-path '<the shadowPath as a JSON array>'` to every element verb that uses this locator. The locator is CSS; XPath does not work inside a shadow root.
+
+For your own narrow lookups use `find` against the saved snapshot (driver-free, fast); without `--snapshot` it captures the live page and saves that too, naming the file in `snapshot`:
 
 ```
 bellatrix web find --session shop --snapshot <path> --data-testid "login" --json
@@ -107,7 +114,7 @@ Use exactly ONE filter per `find`. It returns `{ "lines": [...], "count": N, "to
 | `--grep <regex>` | each printed field separately (tag, id, data-*, aria-label, role, name, placeholder, type, href, for, each class token, text) | regex, case-insensitive; `^…$` anchors one field |
 | `--interactive-only` | links, buttons, inputs, selects, options, textareas, labels, summaries and elements with an interactive ARIA role | — |
 
-Because matching is *contains*, a `find` hit is a candidate, not proof of uniqueness — confirm the chosen selector against the live page (Phase 3) before you rely on it.
+Because matching is *contains*, a `find` hit is a candidate, not proof of uniqueness — the specialist's `locator` call is what verifies a selector; you confirm it again by using it in Phase 3.
 
 Line keys: `id`, `data-testid`, `data-test`, `data-qa`, `aria-label`, `role`, `name`, `placeholder`, `type`, `href` (cut at 60), `for`, `class` (up to 3 non-generated tokens); text is cut at 80 characters on the line but `--text`/`--grep` match the full text.
 
@@ -130,7 +137,7 @@ Line keys: `id`, `data-testid`, `data-test`, `data-qa`, `aria-label`, `role`, `n
 
 - **Hidden elements.** Only rendered, visible elements with a stable signal or text are captured (anonymous wrappers are dropped). Open the menu/modal/accordion first, then snapshot again.
 - **iframe content.** Elements inside an `<iframe>` are not scanned, and element verbs act on the top-level document only. Record the iframe and the element you need; the generated code must switch into the frame.
-- **Shadow DOM targets.** Elements in **open** shadow roots appear with an `[S:host>host]` prefix, but a document-level CSS/XPath cannot reach them. Flag such elements in your findings instead of inventing a selector. Closed shadow roots are absent.
+- **Shadow DOM targets.** Elements in **open** shadow roots appear with an `[S:host>host]` prefix (`tag#id` when a host has a stable id); a document-level CSS/XPath cannot reach them, so the specialist returns a CSS candidate with a `shadowPath` (see the rules above). Closed shadow roots are absent.
 
 ### Optional: Screenshot for Visual Context
 
@@ -138,7 +145,7 @@ Line keys: `id`, `data-testid`, `data-test`, `data-qa`, `aria-label`, `role`, `n
 bellatrix web take-screenshot --session shop --out shot.png --json
 ```
 
-Always pass `--out` — without it the PNG comes back as base64 inside the JSON and floods the context.
+Always pass `--out`. `--inline` (base64 in the JSON) is blocked by the context guard, and the main agent never passes `--allow-large`.
 
 ---
 
@@ -249,7 +256,7 @@ The closed session must no longer appear. If it does, call `close-session` again
 
 After closing the session, compile:
 
-1. **Validated locators** — only `{ strategy, selector }` pairs that actually worked against the live page in Phase 3
+1. **Validated locators** — only the specialist's `candidates[0]` (`kind` + `value`, plus `shadowPath` when present) that actually worked against the live page in Phase 3
 2. **Element-to-component mapping** — which HTML element / `type` / role maps to which BELLATRIX component (table below)
 3. **Page transitions** — which action leads to which URL / page / modal
 4. **Test data used** — input values, expected outputs, the exact texts observed (error messages, toasts, headings)

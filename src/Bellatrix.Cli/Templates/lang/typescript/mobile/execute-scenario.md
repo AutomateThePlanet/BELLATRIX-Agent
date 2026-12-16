@@ -8,7 +8,7 @@ through the CLI, and record for each step:
 
 | Record | From |
 |--------|------|
-| Validated locator + `--strategy` | the locator specialist's answer, confirmed with a successful CLI action |
+| Validated locator + `--strategy` | the locator specialist's `candidates[0]` (`kind` + `value`), confirmed with a successful CLI action |
 | Native class / type | the snapshot node (`android.widget.Button`, `XCUIElementTypeButton`, …) |
 | `content-desc` / `resource-id` / `text` (Android), `name` / `label` (iOS) | the snapshot node, so the locator can be re-derived later |
 | Action + observed result | the CLI JSON response |

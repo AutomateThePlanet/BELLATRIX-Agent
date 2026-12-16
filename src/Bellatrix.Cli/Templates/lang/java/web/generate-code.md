@@ -67,7 +67,7 @@ public class Map extends PageMap {
 }
 ```
 
-**Locator factory rule:** `[data-testid]` / any CSS → `byCss`; static id → `byId`; `name` → `byName`; exact link text → `byLinkText`; text/structural → `byXPath`. Class token first, locator second. See `bellatrix-web-locators-and-waits` for the full mapping from a validated CLI `{ strategy, selector }`.
+**Locator factory rule:** `[data-testid]` / any CSS → `byCss`; static id → `byId`; `name` → `byName`; exact link text → `byLinkText`; text/structural → `byXPath`. Class token first, locator second. See `bellatrix-web-locators-and-waits` for the full mapping from a validated CLI locator (`kind` + `value`) and for locators with a `shadowPath` (CSS only, one shadow root per host).
 
 **Component rule:** pick the class from the element recorded during execution (see the HTML → component table in `bellatrix-web-execute-scenario`). `Div`, `Span`, `Label`, `Heading` have no `click()` — type clickable non-buttons as `Button`.
 
