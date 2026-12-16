@@ -46,7 +46,7 @@ public class WebLocatorCommandTests : IDisposable
 
         var reply = Json(Run("web", "locator", "--session", "w1", "--ref", "n" + n));
 
-        Assert.Equal(new[] { "ref", "domain", "candidates", "lacked", "rejected", "note" }, reply.EnumerateObject().Select(p => p.Name));
+        Assert.Equal(new[] { "ref", "domain", "candidates", "lacked", "rejected" }, reply.EnumerateObject().Select(p => p.Name)); // an empty note is omitted
         Assert.Equal("n" + n, reply.GetProperty("ref").GetString());
         Assert.Equal("web", reply.GetProperty("domain").GetString());
         Assert.False(reply.GetProperty("lacked").GetBoolean());
@@ -61,7 +61,7 @@ public class WebLocatorCommandTests : IDisposable
         var checks = first.GetProperty("checks");
         Assert.Equal(new[] { "unique", "matches", "onTarget", "nonVolatile", "nonPositional", "noState" }, checks.EnumerateObject().Select(p => p.Name));
         Assert.Equal(1, checks.GetProperty("matches").GetInt32());
-        Assert.True(reply.GetProperty("note").GetString()!.Length <= 160);
+        Assert.False(reply.TryGetProperty("note", out _)); // nothing to say: no key
     }
 
     [Fact]
@@ -76,6 +76,8 @@ public class WebLocatorCommandTests : IDisposable
         Assert.True(reply.GetProperty("lacked").GetBoolean());
         Assert.Equal(0, reply.GetProperty("candidates").GetArrayLength());
         Assert.True(reply.GetProperty("rejected").GetInt32() > 0);
+        var note = reply.GetProperty("note").GetString()!;
+        Assert.InRange(note.Length, 1, 160);
     }
 
     [Fact]

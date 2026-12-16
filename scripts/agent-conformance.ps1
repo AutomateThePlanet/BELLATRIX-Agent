@@ -198,6 +198,14 @@ function Normalize-Locator([string]$s) {
     if (-not $s) { return "" }
     $t = $s.Trim()
     $t = $t -replace '^```[a-z]*\s*', '' -replace '\s*```$', ''
+    # the specialist returns {"candidates":[{"kind","value",...}],...}: the locator is candidates[0].value
+    if ($t.StartsWith('{') -and $t.Contains('"candidates"')) {
+        try {
+            $j = $t | ConvertFrom-Json
+            if ($j.candidates -and $j.candidates.Count -gt 0) { $t = [string]$j.candidates[0].value }
+            elseif ($j.lacked) { return "lacked" }
+        } catch { }
+    }
     $line = ($t -split "`n" | ForEach-Object { $_.Trim().Trim('`') } | Where-Object { $_ } | Select-Object -Last 1)
     if (-not $line) { return "" }
     $line = $line -replace '"', "'"
@@ -345,7 +353,7 @@ foreach ($item in $plan) {
             $norm = Normalize-Locator $reply
             $expectedNorm = @($p.target.expected | ForEach-Object { Normalize-Locator $_ })
             $lines = @(Read-Trace $trace)
-            $findUsed = [bool](@($lines | Where-Object { $_.verb -in @("find", "query-snapshot") -and ($_.args -contains "--snapshot") }).Count)
+            $findUsed = [bool](@($lines | Where-Object { ($_.verb -in @("find", "query-snapshot") -and ($_.args -contains "--snapshot")) -or $_.verb -eq "locator" }).Count)
             $heavy = @($lines | Where-Object { $_.contextHeavy })
             $sub = Test-SubagentUsed $ag $r.stdout
             $mainRead = Test-MainContextSnapshotRead $ag $r.stdout $snapName

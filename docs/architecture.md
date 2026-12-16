@@ -37,12 +37,16 @@ An AI agent's context is its scarcest resource; a full UI tree can be hundreds o
    "lines v1" pair instead (`<session>-<ticks>.lines.txt` + `.records.json`, [snapshot-lines-v1.md](snapshot-lines-v1.md)),
    returns `{ path, lineCount, totalLines, approxTokens, truncated, summary }` and keeps the newest 20 per session
    (`--keep`). The records file is what `bellatrix web locator --ref <nK>` resolves against (candidates verified live, shadow DOM via `shadowPath` and the element verbs' `--shadow-path`); the main agent never reads either file.
-2. The agent hands `path` plus a description to the locator specialist subagent, which returns a single locator.
+2. The agent hands a description plus `snapshotPath` to the locator specialist subagent, which returns up to 3 candidates
+   (`{ref?, domain, candidates[{kind, value, shadowPath?, stability, signal}], lacked, note?}`, the same shape for web,
+   desktop and mobile). Web candidates come from `web locator --ref` and are verified on the live page; the main agent
+   uses `candidates[0]`, re-delegates with `rejected` after a live miss, and asks the user when `lacked` is true.
 3. Where an agent has no subagents, it uses `bellatrix <domain> find --snapshot <path> --name|--text|--grep …`,
    which returns only the matching nodes (web: at most `--max` lines, default 10, with `total`/`truncated`; a live web
    `find` saves the snapshot it queried and names it, so printed refs stay resolvable).
-4. `snapshot --inline`, `get-page-source` and `take-screenshot --inline` exist but are "context-heavy";
-   `take-screenshot` saves a PNG and returns `{ path, width, height }` by default.
+4. `snapshot --inline`, `get-page-source` and `take-screenshot --inline` are blocked by the CLI (`context_guard`) unless
+   `--allow-large` is passed, and web `execute-js` withholds a result over 1000 characters the same way; the main
+   agent never passes `--allow-large`. `take-screenshot` saves a PNG and returns `{ path, width, height }` by default.
 5. `BELLATRIX_TRACE=<file>` logs one JSON line per invocation and flags context-heavy calls, so a run can be audited.
 
 Every scaffolded instruction fragment makes this mandatory: delegate, or query narrowly — never read a snapshot or

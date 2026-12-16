@@ -50,7 +50,7 @@ public class ScreenshotAndSummaryTests
 
         Assert.True(File.Exists(target)); // the missing parent folder was created
 
-        var inline = Run(repo.Root, "web", "take-screenshot", "--session", "w1", "--inline");
+        var inline = Run(repo.Root, "web", "take-screenshot", "--session", "w1", "--inline", "--allow-large");
         Assert.Equal(0, inline.Exit);
         using (var doc = JsonDocument.Parse(inline.Output))
         {

@@ -11,7 +11,7 @@ Automatically execute SPECTRA manual test cases by driving a live browser throug
 - `bellatrix web` CLI — browser interaction (navigate, click, type, read, snapshot)
 - `spectra/*` tools — execution state (start run, read test, advance test, finalize)
 
-> **MANDATORY — context economy:** `snapshot` returns only `{ path, lineCount, …, summary }`. The main agent never reads a `.lines.txt` or `.records.json` file itself (no Read, no `cat`), and never runs `snapshot --inline` or `get-page-source`. Resolve each locator with the **`bellatrix-web-locator-specialist`** subagent (description + snapshot `path`) or `bellatrix web find --session <s> --snapshot <path> --data-testid|--id|--role|--name|--text|--grep … --json`.
+> **MANDATORY — context economy:** `snapshot` returns only `{ path, lineCount, …, summary }`. The main agent never reads a `.lines.txt` or `.records.json` file itself (no Read, no `cat`), and never runs `snapshot --inline` or `get-page-source` (the CLI blocks both with `context_guard`). Resolve every locator with the **`bellatrix-web-locator-specialist`** subagent (send `{ "description", "snapshotPath", "session", "domain": "web" }`; it returns up to 3 candidates). Use `candidates[0]`: `kind` is the `--strategy`, `value` the `--locator`, and a `shadowPath` becomes `--shadow-path '<json array>'` on every element verb. After a live miss, delegate again with `"rejected": ["<the value that failed>"]`; on `"lacked": true` ask the user for a hint or a region. Never invent a selector and never pass `--allow-large`.
 
 ---
 
@@ -93,7 +93,7 @@ Interpret each natural-language step and map it to a CLI call. Every element ver
 
 **After each step:** if the page changed (navigation, modal, AJAX re-render) or the next step targets a different area, `wait-for-page-ready` and `snapshot` again — resolve the next locator from the NEW snapshot.
 
-**If a step fails** (element not found, click intercepted, wrong page): take a screenshot (`take-screenshot --session run1 --out <file> --json`), capture a fresh snapshot, log the error, mark the test FAILED with the specific step, and move on to the next test.
+**If a step fails** (element not found, click intercepted, wrong page): take a screenshot (`take-screenshot --session run1 --out <file> --json`), capture a fresh snapshot (for an element miss, re-delegate with `rejected` first), log the error, mark the test FAILED with the specific step, and move on to the next test.
 
 #### 4d. Validate the Expected Result
 
@@ -177,7 +177,7 @@ Execution Complete
 
 | Error | Action |
 |-------|--------|
-| Element not found | `snapshot`, re-resolve via the locator specialist; still missing → FAIL "Element not found: {selector}" |
+| Element not found | `snapshot`, delegate again with `"rejected": ["<failed value>"]`; the specialist returns `lacked` or the retry misses too → FAIL "Element not found: {selector}" |
 | Click intercepted (overlay, sticky header, cookie banner) | `snapshot`, dismiss the overlay or scroll (`execute-js --script "window.scrollBy(0, -200);"`), retry once; else FAIL |
 | Page not responding / slow | `wait-for-page-ready`, retry once; still unresponsive → BLOCKED "Page not responding" |
 | Navigation error / 5xx / DNS | log, BLOCKED for the current test, `navigate` to the start URL for the remaining tests |

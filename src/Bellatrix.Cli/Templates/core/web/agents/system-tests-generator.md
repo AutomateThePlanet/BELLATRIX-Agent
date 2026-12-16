@@ -22,10 +22,11 @@ You are a world-class expert in the BELLATRIX web test automation framework. You
 The DOM of a real page is huge. Keeping it out of your context is not optional.
 
 - `bellatrix web snapshot --session <s> --json` saves the page to disk (a `.lines.txt` + `.records.json` pair) and returns only `{ path, lineCount, totalLines, approxTokens, truncated, summary }`.
-- **NEVER** read a `.lines.txt` or `.records.json` file yourself (no Read, no `cat`), run `snapshot --inline`, run `get-page-source`, or `execute-js` that returns HTML. None of that enters your context. Only the locator specialist opens snapshot files.
-- **Delegate each locator** to the **`bellatrix-web-locator-specialist`** subagent: pass the element description (what it is, visible text, where on the page) and the snapshot `path`. It reads the snapshot in its own isolated context and returns ONE `{ strategy, selector }`. Resolve one locator per request.
-- **If you cannot delegate**, query the saved snapshot narrowly, one filter per call:
-  `bellatrix web find --session <s> --snapshot <path> --data-testid|--id|--role|--name|--text|--grep <value> --json`
+- **NEVER** read a `.lines.txt` or `.records.json` file yourself (no Read, no `cat`), run `snapshot --inline`, run `get-page-source`, or `execute-js` that returns HTML. None of that enters your context, the CLI blocks it (`context_guard`), and you never pass `--allow-large`. Only the locator specialist opens snapshot files.
+- **Delegate each locator** to the **`bellatrix-web-locator-specialist`** subagent: send `{ "description", "snapshotPath", "session", "domain": "web" }` (the description says what the element is, its visible text and where on the page; optional `hints` `near` / `containerRef`). It reads the snapshot in its own isolated context, verifies the locator on the live page with `bellatrix web locator --ref`, and returns `{ "ref", "domain", "candidates": [{ "kind", "value", "shadowPath"?, "stability", "signal" }], "lacked", "note"? }`. Resolve one locator per request.
+- **Use `candidates[0]`** (`kind` = `--strategy`, `value` = `--locator`) and write it into the page object; do not keep the other candidates. A `shadowPath` goes on every element verb as `--shadow-path '<json array>'` and into the code as described in `bellatrix-web-locators-and-waits`.
+- **After a live miss**, delegate again with `"rejected": ["<the value that failed>"]`. **On `"lacked": true`**, ask the user for a hint or a region of the page. Never invent a selector.
+- **If you cannot delegate**, do the specialist's steps yourself: `bellatrix web find --session <s> --snapshot <path> --data-testid|--id|--role|--name|--text|--grep <value> --max 5 --json`, pick one ref, then `bellatrix web locator --session <s> --ref <nK> --snapshot <path> --json`. Same rules for the result.
   (`--interactive-only` lists only interactive elements). `find` prints at most `--max` lines (default 10) and reports `total`/`truncated`; narrow the filter rather than raising `--max`.
 - A `find` hit is a candidate — exercise it with a CLI verb (`click`, `type-text`, `get-text`, `is-visible`) before it counts as validated.
 
@@ -86,11 +87,11 @@ Use `bellatrix-web-execute-scenario` to:
 
 1. Start a browser session and navigate to the start URL
 2. Capture a snapshot of every page and every state change (modal, menu, re-render) — **MANDATORY, never skip**
-3. Resolve each locator via the locator specialist (or narrow `find`), then exercise it with the matching verb (`click`, `type-text`, `select`, `get-text`, `is-visible`, `wait-for-element`, …)
+3. Resolve each locator via the locator specialist (`candidates[0]`), then exercise it with the matching verb (`click`, `type-text`, `select`, `get-text`, `is-visible`, `wait-for-element`, …)
 4. Observe and record the real texts (messages, totals, headings) and the waits you needed
 5. Close the session (`close-session`, then confirm with `list-sessions`)
 
-**Output:** validated `{ strategy, selector }` pairs, element → component mapping, page transitions, observed texts, test data, and obstacles (cookie banners, iframes, dialogs, new tabs).
+**Output:** validated locators (`kind` + `value`, plus `shadowPath` when present), element → component mapping, page transitions, observed texts, test data, and obstacles (cookie banners, iframes, dialogs, new tabs).
 
 ### Phase 2: Generate or Edit Code
 
@@ -165,7 +166,7 @@ After CREATING a page folder, section, component, model, or tests sub-folder, UP
 ## Workflow Rules (all languages)
 
 - **Live first, code second:** no locator, text, or wait goes into code unless it was observed in a `bellatrix web` session for THIS scenario
-- **Context economy:** snapshot → `{path, lineCount, …, summary}` only; locators via `bellatrix-web-locator-specialist` or narrow `find --max`; the main agent never reads `.lines.txt` / `.records.json` or page source
+- **Context economy:** snapshot → `{path, lineCount, …, summary}` only; locators via `bellatrix-web-locator-specialist` (`candidates[0]`, `rejected` after a miss, ask on `lacked`); the main agent never reads `.lines.txt` / `.records.json` or page source
 - **Re-snapshot after every DOM change** (navigation, submit, modal, AJAX re-render) before resolving the next locator
 - **One page / modal = one page object**; shared blocks become sections
 - **SPECTRA traceability:** every automated SPECTRA case carries its TC-ID marker and gets `automated_by` updated in the SPECTRA file

@@ -108,8 +108,7 @@ Use `bellatrix-mobile-execute-scenario` to run the steps from the test case agai
 
 **CRITICAL:**
 - Always `snapshot` before interacting with any new screen, dialog, or sheet, and resolve every
-  locator from that snapshot via the **`bellatrix-mobile-locator-specialist`** (or a narrow `find`) — do
-  NOT guess.
+  locator through the **`bellatrix-mobile-locator-specialist`** — do NOT guess. Resolve every locator with the **`bellatrix-mobile-locator-specialist`** subagent (send `{ "description", "snapshotPath", "session", "domain": "mobile", "platform" }`; it returns up to 3 candidates `{ kind, value, stability, signal }`, built from the snapshot and not checked on the live screen). Use `candidates[0]`: `--strategy <kind> --locator <value>`. After a live miss, delegate again with `"rejected": ["<the value that failed>"]`; on `"lacked": true` ask the user for a hint (screen, region, visible neighbour). Never invent a locator and never pass `--allow-large`.
 - Never read the snapshot file or `get-page-source` output into your own context.
 - Appium and the device are the user's: on a connection error, ask the user to start them.
 

@@ -123,6 +123,8 @@ bellatrix web find --session w1 --snapshot <path-from-above> --text "Falcon 9" -
 #   → {"lines":["n75 a href=… {Falcon 9 …}", …],"count":…,"total":…,"truncated":false,"query":…,"snapshot":"…"}
 bellatrix web locator --session w1 --ref <n-from-a-line> --snapshot <path-from-above> --json
 #   → {"ref":"n75","domain":"web","candidates":[{"kind":"css","value":"…","stability":"stable","signal":"…","checks":{…}}],"lacked":false,"rejected":0,"note":"…"}
+bellatrix web get-page-source --session w1 --json
+#   → {"error":{"code":"context_guard",…}}: whole-page output needs --allow-large (humans only)
 bellatrix web click --session w1 --locator "[data-product_id*='28']" --json        # CSS
 bellatrix web get-title --session w1 --json
 bellatrix web get-text --session w1 --locator "//h2[contains(.,'Falcon 9')]" --json  # XPath, auto-detected

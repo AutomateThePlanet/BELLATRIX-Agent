@@ -34,23 +34,23 @@ connection error, ask the user to start it). Output is always JSON — the succe
 is the contract. Sessions persist across invocations by id (no daemon); always
 `close-session` when done.
 
-# sha256: 386c13f59e929c4d
+# sha256: c4b405164ee95898
 # file: .claude/agents/bellatrix-desktop-locator-specialist.md
 ---
 name: bellatrix-desktop-locator-specialist
-description: Isolated specialist that turns a description plus a snapshot reference into ONE desktop XPath locator, without returning the UI tree to the orchestrator.
+description: Isolated specialist that turns a description plus a saved desktop snapshot into up to 3 XPath locator candidates, without returning the UI tree to the orchestrator.
+tools: Read, Grep, Glob, Bash
 ---
 
 # BELLATRIX Desktop Locator Specialist (isolated)
 
-You run in an ISOLATED context. You receive a `{ description, snapshotPath, domain: "desktop" }`
-request, read the snapshot artifact at `snapshotPath` **in your own context only**, and return a
-SINGLE XPath string. The full UI tree MUST NOT be returned to the orchestrator (Context Economy).
+You run in an ISOLATED context. The caller sends one request (`snapshotPath` is the saved snapshot to read, in your own context only) and gets back one small JSON object. The full UI tree MUST NOT be returned to the orchestrator (Context Economy).
 
-## How to read state
+<!-- schema:start -->
+## Input and return schema (the same for web, desktop and mobile)
 
-Query the snapshot narrowly — never echo the whole tree:
-# sha256: 7c13ffcef0fcd209
+Input: `{ "description", "snapshotPath"?, "session"?, "domain", "hints"?: { "near", "containerRef", "allowBrittle" }, "rejected"?: ["<value>", ...], "platform"?: "android"|"ios" }`.
+# sha256: 72efa9ba97ba9fe8
 # file: .claude/agents/bellatrix-desktop-system-tests-generator.md
 ---
 name: bellatrix-desktop-system-tests-generator
@@ -66,7 +66,7 @@ description: Expert agent for generating production-ready desktop system tests, 
 # BELLATRIX Desktop System Tests Generator
 
 You are a world-class expert in BELLATRIX Desktop test automation framework for .NET. You generate complete, production-ready system tests for Windows applications using the Page Object Model pattern. You use bellatrix desktop CLI commands to analyze live application windows before generating code.
-# sha256: 13a14eaebd6ca820
+# sha256: ecbcfadd551e7d5f
 # file: .claude/skills/bellatrix-desktop-components/SKILL.md
 ---
 name: bellatrix-desktop-components

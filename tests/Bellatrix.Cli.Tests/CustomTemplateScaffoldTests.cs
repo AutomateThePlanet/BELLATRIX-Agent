@@ -252,12 +252,13 @@ public class CustomTemplateScaffoldTests
     }
 
     [Fact]
-    public void BellatrixInit_AgentsStillHaveNoToolsLine()
+    public void BellatrixInit_ClaudeSpecialistsGetTheirToolsLine_GeneratorsStillHaveNone()
     {
         using var repo = new TempRepo();
         ScaffoldCommand.Scaffold(repo.Root, "claude", regenerate: false);
 
-        Assert.DoesNotContain("tools:", repo.Read(".claude/agents/bellatrix-desktop-locator-specialist.md"));
+        // The locator specialist runs the bellatrix CLI (Bash) and reads the saved snapshot; nothing else.
+        Assert.Contains("\ntools: Read, Grep, Glob, Bash\n", repo.Read(".claude/agents/bellatrix-desktop-locator-specialist.md"));
         Assert.DoesNotContain("tools:", repo.Read(".claude/agents/bellatrix-desktop-system-tests-generator.md"));
     }
 

@@ -147,7 +147,7 @@ Element names are the fully-qualified class; attributes are the raw XML names:
 ## Reading UI State (Context Economy — MANDATORY)
 
 Never read a full page source into context. Capture a snapshot (returns `{ path, elementCount, summary }`),
-then either delegate to the **`bellatrix-mobile-locator-specialist`** subagent or query narrowly:
+then delegate to the **`bellatrix-mobile-locator-specialist`** subagent (send `{ description, snapshotPath, session, domain: "mobile", platform }`; use `candidates[0]`, re-delegate with `rejected: [<failed value>]` after a live miss, ask the user on `lacked: true`). Your own lookups are narrow queries:
 
 ```
 bellatrix mobile snapshot --session s --json

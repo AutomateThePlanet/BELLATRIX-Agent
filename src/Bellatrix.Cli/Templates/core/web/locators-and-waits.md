@@ -11,7 +11,7 @@ Locators are validated live with the `bellatrix web` CLI first, then written int
 
 ## Reading UI State (Context Economy — MANDATORY)
 
-Never read the full DOM into context (`snapshot --inline`, `get-page-source`). The main agent never reads a `.lines.txt` or `.records.json` file itself (no Read, no `cat`); only the locator specialist does. Capture a snapshot — it returns only `{ path, lineCount, totalLines, approxTokens, truncated, summary }` — then delegate to the **`bellatrix-web-locator-specialist`** subagent (pass a description + the `path`; it returns one `{ strategy, selector }`) or query narrowly:
+Never read the full DOM into context: never `snapshot --inline`, never `get-page-source` (the CLI blocks both with `context_guard`; the main agent never passes `--allow-large`). The main agent never reads a `.lines.txt` or `.records.json` file itself (no Read, no `cat`); only the locator specialist does. Capture a snapshot — it returns only `{ path, lineCount, totalLines, approxTokens, truncated, summary }` — then delegate to the **`bellatrix-web-locator-specialist`** subagent (send `{ description, snapshotPath, session, domain: "web" }`; it returns up to 3 verified candidates `{ kind, value, shadowPath?, stability, signal }`: use `candidates[0]`, re-delegate with `rejected: [<failed value>]` after a live miss, ask the user on `lacked: true`). Your own lookups are narrow queries:
 
 ```
 bellatrix web snapshot --session s --json

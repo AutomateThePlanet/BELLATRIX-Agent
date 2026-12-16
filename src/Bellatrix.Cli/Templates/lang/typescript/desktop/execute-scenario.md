@@ -8,7 +8,7 @@ CLI, and record for each step:
 
 | Record | From |
 |--------|------|
-| Validated XPath | the locator specialist's answer, confirmed with a successful CLI action |
+| Validated XPath | the locator specialist's `candidates[0].value`, confirmed with a successful CLI action |
 | `ControlType` | the snapshot node (`Button`, `Edit`, `ComboBox`, …) |
 | `Name` / `AutomationId` | the snapshot node, so the locator can be re-derived later |
 | Action + observed result | the CLI JSON response |

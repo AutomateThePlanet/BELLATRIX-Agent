@@ -140,6 +140,8 @@ const shadowRoot = await this.create(Div).byCss('my-widget').getShadowRoot();
 await shadowRoot.create(Button).byCss('button.confirm').click();
 ```
 
+Nested hosts repeat the pair: `await shadowRoot.create(Div).byCss('inner-host').getShadowRoot()`. Only `byCss` locators are generated inside a shadow root (see `bellatrix-web-locators-and-waits`).
+
 ### MANDATORY: Use BELLATRIX Factories — Never Drop to the Raw Driver
 
 Inside page objects, sections, tests, and custom components, ALWAYS locate elements through `create(T).by*` / `allBy*` (map, app, or scoped component). **Never** resolve `BrowserController` to call `findElement(s)`, never import `@playwright/test` or `selenium-webdriver` in test-project code, and never query the DOM with `document.querySelector` inside `script.execute` to perform the test action.

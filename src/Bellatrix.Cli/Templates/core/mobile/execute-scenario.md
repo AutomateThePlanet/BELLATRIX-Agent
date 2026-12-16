@@ -12,9 +12,9 @@ yours, delegated to the isolated locator specialist. Every command prints JSON; 
 the contract. Always pass `--json`.
 
 > **MANDATORY — context economy:** `snapshot` returns only a compact reference to a snapshot on disk.
-> NEVER load a full UI tree into this conversation (`snapshot --inline`, `get-page-source`, or reading
-> the snapshot file). Delegate locator resolution to the isolated **`bellatrix-mobile-locator-specialist`**
-> (pass the `path`), and use `find` for narrow lookups.
+> NEVER load a full UI tree into this conversation (never `snapshot --inline`, never `get-page-source`, never
+> the snapshot file). The CLI blocks the first two with `context_guard`.
+> The main agent never passes `--allow-large`. Delegate every locator to the isolated **`bellatrix-mobile-locator-specialist`**.
 
 ---
 
@@ -93,10 +93,7 @@ The node array is written under `.bellatrix/snapshots/`; it never enters this co
 
 ### Analyze the Snapshot — via delegation, NEVER inline
 
-**MANDATORY:** delegate each locator to the **`bellatrix-mobile-locator-specialist`** subagent, passing
-`{ description, snapshotPath, platform }`. It reads the snapshot in its own context and returns ONE
-locator as `{ "locatorType": "…", "locatorValue": "…" }`, which you pass to the CLI as
-`--strategy <locatorType> --locator <locatorValue>`.
+**MANDATORY:** Resolve every locator with the **`bellatrix-mobile-locator-specialist`** subagent (send `{ "description", "snapshotPath", "session", "domain": "mobile", "platform" }`; it returns up to 3 candidates `{ kind, value, stability, signal }`, built from the snapshot and not checked on the live screen). Use `candidates[0]`: `--strategy <kind> --locator <value>`. After a live miss, delegate again with `"rejected": ["<the value that failed>"]`; on `"lacked": true` ask the user for a hint (screen, region, visible neighbour). Never invent a locator and never pass `--allow-large`. The specialist reads the snapshot in its own context.
 
 For your own narrow lookups use `find` against the saved snapshot (driver-free):
 

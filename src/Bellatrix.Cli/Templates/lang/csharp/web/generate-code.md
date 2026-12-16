@@ -53,7 +53,7 @@ public partial class {PageName}
 }
 ```
 
-**Locator factory rule:** `[data-testid]` / any CSS → `CreateByCss`; static id → `CreateById`; `name` → `CreateByCss("[name='…']")`; exact link text → `CreateByLinkText`; text/structural → `CreateByXpath`. See `bellatrix-web-locators-and-waits` for the full mapping from a validated CLI `{ strategy, selector }`.
+**Locator factory rule:** `[data-testid]` / any CSS → `CreateByCss`; static id → `CreateById`; `name` → `CreateByCss("[name='…']")`; exact link text → `CreateByLinkText`; text/structural → `CreateByXpath`. See `bellatrix-web-locators-and-waits` for the full mapping from a validated CLI locator (`kind` + `value`) and for locators with a `shadowPath` (CSS only, one shadow root per host).
 
 **Component rule:** pick the type from the element recorded during execution (see the HTML → component table in `bellatrix-web-execute-scenario`). Remember `Div`, `Span`, `Label`, `Heading` have no `Click()` — type clickable non-buttons as `Button`.
 

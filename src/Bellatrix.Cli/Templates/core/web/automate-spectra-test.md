@@ -103,7 +103,7 @@ Use `bellatrix-web-execute-scenario` to perform the preconditions and steps agai
 | "Go back" | `back` |
 
 **CRITICAL:**
-- Always `snapshot` before interacting with any new page or state. Resolve every locator through the **`bellatrix-web-locator-specialist`** subagent (pass the description + snapshot `path`) or `find --snapshot <path>` — never guess, and never read the `.lines.txt` / `.records.json` files or `get-page-source` yourself (only the locator specialist opens snapshot files).
+- Always `snapshot` before interacting with any new page or state. Resolve every locator with the **`bellatrix-web-locator-specialist`** subagent (send `{ "description", "snapshotPath", "session", "domain": "web" }`; it returns up to 3 candidates). Use `candidates[0]`: `kind` is the `--strategy`, `value` the `--locator`, and a `shadowPath` becomes `--shadow-path '<json array>'` on every element verb. After a live miss, delegate again with `"rejected": ["<the value that failed>"]`; on `"lacked": true` ask the user for a hint or a region. Never invent a selector and never pass `--allow-large`. Never read the `.lines.txt` / `.records.json` files or run `get-page-source` yourself (only the locator specialist opens snapshot files).
 - Record the ACTUAL texts the site shows (messages, totals, headings) — they become the assertions.
 - Record every wait, cookie banner, modal, iframe, or dialog you had to handle.
 
@@ -192,7 +192,7 @@ After the build succeeds, **STOP**. Do NOT run the generated test(s). The user r
 ### When the user returns with feedback
 
 Fix based on their concrete guidance:
-- **"Locator failed for Y"** → new CLI session, fresh snapshot, re-resolve via the locator specialist, fix the Map file, rebuild, hand back
+- **"Locator failed for Y"** → new CLI session, fresh snapshot, re-delegate to the locator specialist with `"rejected": ["<the failed value>"]`, fix the Map file with its `candidates[0]`, rebuild, hand back
 - **"Assertion expected X got Y"** → fix the assertion (re-observe live if unsure), rebuild, hand back
 - **"Timing issue on Z"** → add the right wait, rebuild, hand back
 

@@ -13,7 +13,7 @@ description: Skill for generating or editing BELLATRIX web test code (page objec
 
 Generate production-ready BELLATRIX web test code using the locators validated during scenario execution (`bellatrix-web-execute-scenario`). This skill handles both **creating new files** and **editing/expanding existing ones**.
 
-**Input:** the execution output — validated `{ strategy, selector }` pairs, element → component mapping, page transitions, observed texts, and the waits/obstacles you hit. **Never invent a locator.** Every locator in a Map file must trace to one that resolved against a live snapshot and was exercised with a `bellatrix web` verb. If a needed locator is missing, run a new CLI session for it — do not guess.
+**Input:** the execution output — validated locators (the specialist's `candidates[0]`: `kind` + `value`, plus `shadowPath` when present), element → component mapping, page transitions, observed texts, and the waits/obstacles you hit. **Never invent a locator.** Every locator in a Map file must trace to one that resolved against a live snapshot and was exercised with a `bellatrix web` verb. If a needed locator is missing, run a new CLI session for it — do not guess.
 
 {{> lang:target}}
 ---
@@ -155,7 +155,7 @@ Post a concise summary that includes:
 - Any assumptions you made (locator choices, lifecycle picked, waits added, custom components or sections added)
 
 Then wait. When the user returns with specific failures, make targeted fixes:
-- **"Locator failed for Y"** → new CLI session, fresh snapshot, re-resolve via the locator specialist, fix the Map file
+- **"Locator failed for Y"** → new CLI session, fresh snapshot, re-delegate to the locator specialist with `"rejected": ["<the failed value>"]`, fix the Map file with its `candidates[0]`
 - **"Assertion expected X got Y"** → re-observe the text live if needed, fix the assertion
 - **"Timing issue on Z"** → add the appropriate wait
 

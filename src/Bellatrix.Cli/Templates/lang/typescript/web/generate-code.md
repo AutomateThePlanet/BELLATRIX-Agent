@@ -63,7 +63,7 @@ export class CheckoutPageMap extends WebPageMap {
 }
 ```
 
-**Locator factory rule:** `[data-testid]` / any CSS → `byCss`; static id → `byId`; `name` → `byName`; exact link text → `byLinkText`; text/structural → `byXpath`. See `bellatrix-web-locators-and-waits` for the full mapping from a validated CLI `{ strategy, selector }`.
+**Locator factory rule:** `[data-testid]` / any CSS → `byCss`; static id → `byId`; `name` → `byName`; exact link text → `byLinkText`; text/structural → `byXpath`. See `bellatrix-web-locators-and-waits` for the full mapping from a validated CLI locator (`kind` + `value`) and for locators with a `shadowPath` (CSS only, one shadow root per host).
 
 **Component rule:** pick the type from the element recorded during execution (see the HTML → component table in `bellatrix-web-execute-scenario`). Only `Button`, `Anchor`, `RadioButton`, `Reset` have `click()` — create clickable non-buttons as `Button`.
 

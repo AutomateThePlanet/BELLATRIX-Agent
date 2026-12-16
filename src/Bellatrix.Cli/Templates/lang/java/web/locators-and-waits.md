@@ -39,7 +39,7 @@ Collections: every strategy has an `allBy…` twin returning `java.util.List<T>`
 
 ### Mapping a Validated CLI Locator to a Factory
 
-| Validated `{ strategy, selector }` | Factory |
+| Validated locator (`kind` + `value` of the specialist's `candidates[0]`) | Factory |
 |------------------------------------|---------|
 | `css` `[data-testid='login']` | `byCss(T.class, "[data-testid='login']")` |
 | `css` `#email` | `byId(T.class, "email")` |
@@ -51,6 +51,21 @@ Collections: every strategy has an `allBy…` twin returning `java.util.List<T>`
 | `tag` `h1` | `byTag(T.class, "h1")` |
 | `linktext` `Sign in` | `byLinkText(T.class, "Sign in")` |
 | `partiallinktext` `Sign` | `byLinkTextContaining(T.class, "Sign")` |
+
+### Candidates with a `shadowPath` (open shadow DOM)
+
+A candidate with `shadowPath` is always CSS: never generate XPath inside a shadow root. Each `shadowPath` entry is one shadow host, outermost first. Create the first host with `create().byCss(Div.class, host)`, call `getShadowRoot()` on it, create every further host from that root with `createByCss(Div.class, host)` followed by `getShadowRoot()`, and create the element from the last root with the candidate's `value`. (`shadowRootCreate*` on `WebComponent` is deprecated in favour of `getShadowRoot()`.)
+
+```java
+// shadowPath ["app-shell","[data-testid='card-1']"], value "input[aria-label='Search users']"
+public TextInput searchUsers() {
+    return create().byCss(Div.class, "app-shell")
+            .getShadowRoot()
+            .createByCss(Div.class, "[data-testid='card-1']")
+            .getShadowRoot()
+            .createByCss(TextInput.class, "input[aria-label='Search users']");
+}
+```
 
 ---
 

@@ -8,7 +8,7 @@ tags: [BELLATRIX, desktop, CLI, scenario-execution, WinAppDriver]
 
 Use the bellatrix desktop CLI (`bellatrix desktop` CLI) to interact with a live Windows application, capture UI snapshots, and validate test steps before generating code. The CLI runs no model and holds no credentials — all locator intelligence is yours, delegated to the isolated locator specialist.
 
-> **MANDATORY — context economy:** `snapshot` returns only a compact reference to a snapshot on disk. NEVER load a full UI tree into this conversation. Delegate locator resolution to the isolated **locator specialist** (pass the `path`), and use `find` for narrow lookups.
+> **MANDATORY — context economy:** `snapshot` returns only a compact reference to a snapshot on disk. NEVER load a full UI tree into this conversation: never `snapshot --inline`, never `get-page-source` (the CLI blocks both with `context_guard`, and the main agent never passes `--allow-large`). Delegate every locator to the isolated **locator specialist**.
 
 ---
 
@@ -95,7 +95,7 @@ This returns only a **compact reference** — `{ "path": "<path>", "elementCount
 
 ### Analyze the Snapshot — via delegation, NEVER inline
 
-**MANDATORY:** Delegate locator resolution to the isolated **`bellatrix-desktop-locator-specialist`** subagent, passing it the snapshot `path` (it reads the tree in its own context and returns a single XPath). For your own narrow lookups instead of a full delegated resolution, use `find` — never dump the whole tree into this conversation:
+**MANDATORY:** Resolve every locator with the **`bellatrix-desktop-locator-specialist`** subagent (send `{ "description", "snapshotPath", "session", "domain": "desktop" }`; it returns up to 3 XPath candidates `{ kind, value, stability, signal }`, built from the snapshot and not checked on the live window). Use `candidates[0].value` as `--locator`. After a live miss, delegate again with `"rejected": ["<the value that failed>"]`; on `"lacked": true` ask the user for a hint (window, region, visible neighbour). Never invent an XPath and never pass `--allow-large`. The specialist reads the tree in its own context. For your own narrow lookups use `find` — never dump the whole tree into this conversation:
 
 ```
 bellatrix desktop find --session calc --snapshot <path> --name "Login" --json
