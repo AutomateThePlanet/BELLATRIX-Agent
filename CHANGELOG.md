@@ -16,8 +16,18 @@ installs with `--add-source` ([docs/INSTALL-PREVIEW.md](docs/INSTALL-PREVIEW.md)
 - The "lines v1" snapshot format: [docs/snapshot-lines-v1.md](docs/snapshot-lines-v1.md), an in-page collector, a
   plain-C# formatter and the generated-token rules (`VolatilityRules`), with fixture pages and golden files.
 - `bellatrix web snapshot --max-lines <n> --keep <n>` and `bellatrix web find --max <n> --keep <n>`.
+- `bellatrix web locator --ref <nK> [--snapshot <path>] [--allow-brittle]`: up to 3 ranked locator candidates for one snapshot line,
+  each checked live (unique, on target, non-volatile, non-positional, no state); `lacked: true` instead of a guess. Error
+  codes `snapshot_stale`, `snapshot_not_found`, `ref_not_found`, `session_not_found`, `usage`.
+- `--shadow-path '<json array of host css>'` on the web element verbs (`click`, `type-text`, `clear`, `select`, `get-text`,
+  `get-attribute`, `is-visible`, `is-enabled`, `wait-for-element`) reaches elements in open shadow roots; `locator` returns the path.
+- `bellatrix web snapshot --include-brittle` and `web find --include-brittle`: brittle-only interactive elements get a `~class=` line and a ref.
+- `.records.json` also stores `url`, `includeBrittle` and `hostIds`.
 - CI job `browser-tests`: headless Chrome runs the lines-format browser tests, including the built `bellatrix` CLI
   (`snapshot` / `find`) against local fixture pages.
+
+### Changed
+- Lines v1: a shadow host with a non-generated id prints as `tag#id` in `[S:...]` (`[S:div#basicShadowHost]`); hosts without one are unchanged.
 
 ### Changed (breaking)
 - Web `snapshot` and `find` use "lines v1" as their only format. `snapshot` saves `<session>-<ticks>.lines.txt` and

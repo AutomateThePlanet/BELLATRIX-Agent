@@ -22,8 +22,9 @@ class string and full `innerText`. This page is the specification; the code is
 
 - **ref**: `n1`..`nN` in document order, counted over the printed lines. It is a handle for talking about a line, never a
   locator: it is only valid for the page state it was taken from.
-- **[S:...]** the enclosing shadow hosts' tag names, outermost first, between **literal square brackets**
-  (`[S:app-shell>user-card]`). Absent outside shadow DOM.
+- **[S:...]** the enclosing shadow hosts, outermost first, between **literal square brackets**
+  (`[S:app-shell>user-card]`). A host is printed as `tag#id` when it has an id that is not generated (and has no space, `>`,
+  `#`, `[` or `]`), else as its tag: `[S:div#basicShadowHost]`, `[S:gen-host]`. Absent outside shadow DOM.
 - **keys**, full names, in this order, each only when present: `id` (not generated), `data-testid`, `data-test`,
   `data-qa`, `aria-label`, `role`, `name`, `placeholder`, `type` (`input` and `button` only), `href` (cut at 60),
   `for` (not generated), `class` (non-generated tokens, at most 3). Values with a space, `"` or `\` are quoted
@@ -87,13 +88,14 @@ and, with `MaxLines`, the first N lines and `Truncated = true`. Callers must sur
 | File | Content |
 |------|---------|
 | `.lines.txt` | the lines above, one per line (what an agent may read, if it is the locator specialist) |
-| `.records.json` | `{ "version": 1, "capturedAtUtc", "records": [...] }`: every raw collector record (also the dropped wrappers, with `parent`), plus `"ref": n` on each printed one. A later step resolves a ref to an element from it. |
+| `.records.json` | `{ "version": 1, "capturedAtUtc", "url", "includeBrittle", "records": [...] }`: every raw collector record (also the dropped wrappers, with `parent`), plus `"ref": n` on each printed one; `hostIds` (the raw id of each shadow host, parallel to `hostChain`, omitted when no host has one). `url` is the page URL at capture, `includeBrittle` the option the lines were printed with. A later step resolves a ref to an element from it (`web locator`). |
 
 The reply is a reference: `{ path, sessionId, lineCount, totalLines, approxTokens, truncated, summary { interactive, topTags } }`.
 
 - `--keep <n>` (default 20): after saving, older pairs of the same session beyond the newest `n` are deleted. Other sessions, desktop/mobile snapshots and any other file are never touched.
 - `--max-lines <n>`: caps `.lines.txt` at `n` lines and sets `truncated: true`; the records file and `find` still cover the whole page.
 - `--inline`: also returns the lines (context-heavy; the pair is saved anyway).
+- `--include-brittle` (also on `find`): print brittle-only interactive elements as `~class=<token>` lines with refs (see Brittle option), so `locator --allow-brittle` can reach them.
 - `--grep <regex>` / `--interactive-only`: the pair is always the full page; the reply adds `matches { lines, count, total, truncated, query }`, at most `--max` lines (default 10).
 
 `bellatrix web find` returns `{ lines, count, total, truncated, query { mode, value }, snapshot }`: matching lines in document
@@ -110,6 +112,39 @@ can be resolved later. Matching is over the printed fields only, never over gene
 | `--role` | `role`: equals |
 | `--grep` | regex, case-insensitive, applied to each printed field separately (tag, each key's value, each printed class token, full text) |
 | `--interactive-only` | the interactive lines: links, buttons, inputs, selects, options, textareas, labels, summaries, interactive ARIA roles |
+
+## Locators
+
+`bellatrix web locator --ref <nK> [--snapshot <path>] [--allow-brittle] [--session <name>]` turns one ref into at most three
+ranked locator candidates and checks each one on the live page. The ref comes from a saved pair (default: the newest pair of the
+session; `--snapshot` accepts either file). The page URL must still be the one the snapshot was taken at (a `#fragment` is
+ignored); otherwise the verb fails with `snapshot_stale`. Other error codes: `snapshot_not_found`, `ref_not_found`,
+`session_not_found`, `usage`.
+
+Ladder, best first (a rung that does not apply is skipped): `data-testid` / `data-test` / `data-qa`; a static `id`;
+`[role='x'][aria-label='y']` (or `tag[aria-label='y']`); `tag[name='x']`; `tag[placeholder='x']`; readable, non-state classes scoped by
+tag; then XPath (document level only, never inside shadow DOM): `//tag[@id=//label[normalize-space()='T']/@for]` (own id generated),
+`//label[normalize-space()='T']//tag` (wrapped by a label, no usable id), `//tag[normalize-space()='text']` (interactive elements, DOM text up to 80
+characters). With `--allow-brittle` a locator built on a generated id or class is appended last, marked `"stability":"brittle"`.
+
+A candidate is returned only when all of these hold on the live page: `unique` (one match in its search context),
+`onTarget` (the match is the element of the snapshot line: the collector run on it in single-element mode gives the same tag,
+attributes, text and shadow hosts), `nonVolatile`, `nonPositional` (no `:nth-child`, `[2]`, `last()`) and `noState` (no
+`value`/`checked`/`disabled`, no `is-*`/`active` classes). Free text (aria-label, placeholder, label, visible text) is checked only against
+generated-hash patterns, so digits in text do not reject a candidate; the `note` then says that the text contains digits and may be dynamic.
+When nothing passes, `"lacked": true` with no candidates: the verb never guesses.
+
+```
+{"ref":"n4","domain":"web","candidates":[{"kind":"css","value":"input[aria-label='Search users']","shadowPath":["app-shell","[data-testid='card-1']"],
+ "stability":"stable","signal":"aria-label","checks":{"unique":true,"matches":1,"onTarget":true,"nonVolatile":true,"nonPositional":true,"noState":true}}],
+ "lacked":false,"rejected":1,"note":"1 other candidate(s) failed a check."}
+```
+
+For an element inside an open shadow root, candidates are CSS relative to the innermost root and `shadowPath` lists the host selectors
+(outermost first, each unique inside its own root, verified live: `#id`, else `[data-testid=…]`, else the tag). The element verbs (`click`,
+`type-text`, `clear`, `select`, `get-text`, `get-attribute`, `is-visible`, `is-enabled`, `wait-for-element`) take
+`--shadow-path '<json array of host css>'` and resolve `FindElement(host₀) → GetShadowRoot() → FindElement(host₁) … → FindElement(locator)`.
+Only CSS locators work inside a shadow root; closed roots are out of scope.
 
 ## Intentionally excluded
 
