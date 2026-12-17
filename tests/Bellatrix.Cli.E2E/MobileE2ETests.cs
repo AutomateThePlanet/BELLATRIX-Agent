@@ -19,7 +19,9 @@ public class MobileE2ETests
         var path = snap.GetProperty("path").GetString()!;
 
         var found = cli.Run("mobile", "find", "--session", "m1", "--snapshot", path, "--text", "Views", "--json").Ok;
-        Assert.True(found.GetProperty("count").GetInt32() >= 1);
+        // On a miss, say what was on screen (the saved snapshot) instead of a bare "Expected: True".
+        Assert.True(found.GetProperty("count").GetInt32() >= 1,
+            $"find --text Views returned {found.GetRawText()}; saved snapshot (first 3000 chars): {Head(File.ReadAllText(path), 3000)}");
 
         _ = cli.Run("mobile", "click", "--session", "m1", "--locator", "Views", "--json").Ok;
 
@@ -29,4 +31,6 @@ public class MobileE2ETests
         _ = cli.Run("mobile", "close-session", "--session", "m1", "--json").Ok;
         Assert.Null(cli.Store("mobile").TryGet("m1"));
     }
+
+    private static string Head(string text, int max) => text.Length <= max ? text : text[..max];
 }

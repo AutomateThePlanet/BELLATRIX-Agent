@@ -31,6 +31,14 @@ if [ "$ready" -ne 1 ]; then
 fi
 cat "$out/appium-status.json"; echo
 
+set +e
 dotnet test tests/Bellatrix.Cli.E2E --configuration Release --no-build \
   --filter "FullyQualifiedName~MobileE2ETests" \
   --logger "trx;LogFileName=android.trx" --results-directory artifacts/test-results
+test_exit=$?
+set -e
+
+# What the device shows after the test (uploaded with the results), whatever the outcome.
+adb exec-out screencap -p > "$out/screen.png" || true
+adb shell dumpsys window 2>/dev/null | grep -E "mCurrentFocus|mFocusedApp" > "$out/focus.txt" || true
+exit "$test_exit"
