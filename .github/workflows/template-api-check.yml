@@ -41,7 +41,7 @@ jobs:
 
       - uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: 8.0.x
+          dotnet-version: 10.0.x
 
       # Clones the pinned refs into the runner's temp folder, writes the report to the step summary.
       - name: Check the templates against the pinned frameworks

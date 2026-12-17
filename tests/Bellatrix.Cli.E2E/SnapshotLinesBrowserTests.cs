@@ -34,7 +34,7 @@ public class SnapshotLinesBrowserTests
             var page = Path.Combine(Dir(), fixture + ".html");
             driver.Navigate().GoToUrl(new Uri(page).AbsoluteUri);
 
-            var json = (string)((IJavaScriptExecutor)driver).ExecuteScript(SnapshotLinesCollector.Script);
+            var json = (string)((IJavaScriptExecutor)driver).ExecuteScript(SnapshotLinesCollector.Script)!;
             var records = RawElementRecord.ParseArray(json);
             Assert.NotEmpty(records);
 

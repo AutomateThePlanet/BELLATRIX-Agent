@@ -10,7 +10,7 @@
       "id": "csharp",
       "name": "C#",
       "domains": ["desktop", "web", "mobile"],
-      "markerFiles": { "Demo.Tests.csproj": "<Project Sdk=\"Microsoft.NET.Sdk\"><PropertyGroup><TargetFramework>net8.0</TargetFramework></PropertyGroup></Project>\n" }
+      "markerFiles": { "Demo.Tests.csproj": "<Project Sdk=\"Microsoft.NET.Sdk\"><PropertyGroup><TargetFramework>net10.0</TargetFramework></PropertyGroup></Project>\n" }
     },
     {
       "id": "java",

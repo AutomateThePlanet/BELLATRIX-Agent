@@ -49,4 +49,4 @@ body:
     id: environment
     attributes:
       label: Environment
-      placeholder: Windows 11, .NET 8.0.x, WinAppDriver 1.2.1 / Appium 2.x / Chrome 1xx
+      placeholder: Windows 11, .NET 10.0.x, WinAppDriver 1.2.1 / Appium 2.x / Chrome 1xx

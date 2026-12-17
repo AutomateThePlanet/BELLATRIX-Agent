@@ -58,7 +58,7 @@ public class SessionMountingTests
         var executor = new AttachExistingSessionExecutor(
             new Uri("http://127.0.0.1:1"), "session-xyz", TimeSpan.FromSeconds(2));
 
-        var response = await executor.ExecuteAsync(new Command(null, DriverCommand.NewSession, new Dictionary<string, object>()));
+        var response = await executor.ExecuteAsync(new Command(null, DriverCommand.NewSession, new Dictionary<string, object?>()));
 
         Assert.Equal("session-xyz", response.SessionId);
     }

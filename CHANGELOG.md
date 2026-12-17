@@ -60,6 +60,10 @@ installs with `--add-source` ([docs/INSTALL-PREVIEW.md](docs/INSTALL-PREVIEW.md)
 - Web snapshots are kept per session: the newest 20 pairs (`--keep` changes it); older pairs of that session are deleted on save.
 - The web templates describe the new output and state that the main agent never reads snapshot files.
 - JSON replies of web `snapshot` and `find` write quotes as `\"` (not `\u0022`) and leave apostrophes and angle brackets unescaped, which saves tokens; non-ASCII characters stay `\uXXXX` escapes.
+- **The tool needs the .NET 10 runtime** (`net10.0`; was .NET 8). `dotnet tool install -g Bellatrix.Cli` needs the .NET 10 SDK; the
+  tool's version is 4.0.0. Platform upgrade: Appium.WebDriver 5.1.0 to 9.1.0, Selenium.WebDriver / Selenium.Support 4.23.0 to
+  4.55.0, Microsoft.Data.Sqlite and Microsoft.Extensions.Logging.Abstractions to 10.0.16. Session attach by id (desktop,
+  mobile and web) and the detached local browser driver were ported to the Selenium 4.55 API with the same behaviour.
 
 ## [3.2.0] - 2026-11-25
 

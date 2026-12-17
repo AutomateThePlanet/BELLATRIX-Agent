@@ -12,7 +12,7 @@
 
 .EXAMPLE
   powershell -File scripts/export-website-data.ps1 -Website <path-to-website-repo>
-  powershell -File scripts/export-website-data.ps1 -Website <path-to-website-repo> -Exe .\src\Bellatrix.Cli\bin\Release\net8.0\bellatrix.exe
+  powershell -File scripts/export-website-data.ps1 -Website <path-to-website-repo> -Exe .\src\Bellatrix.Cli\bin\Release\net10.0\bellatrix.exe
 #>
 param(
     [Parameter(Mandatory = $true)][string]$Website,

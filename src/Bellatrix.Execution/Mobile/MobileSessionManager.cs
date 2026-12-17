@@ -6,7 +6,6 @@ using OpenQA.Selenium.Appium.Android;
 using OpenQA.Selenium.Appium.Enums;
 using OpenQA.Selenium.Appium.iOS;
 using System.Collections.Concurrent;
-using System.Reflection;
 
 namespace Bellatrix.Execution.Mobile;
 
@@ -89,9 +88,9 @@ public class MobileSessionManager : IDisposable
     /// <summary>
     /// Mounts onto an EXISTING Appium session by id (attach-by-id) WITHOUT a NewSession
     /// handshake, via <see cref="AttachExistingSessionExecutor"/>. The platform is read from the
-    /// replayed capabilities (<c>platformName</c>) to select the Android/iOS driver type. Like desktop,
-    /// Appium v5's driver classes expose no public <c>(ICommandExecutor, ICapabilities)</c> constructor,
-    /// so it is invoked via reflection; fail loud if the installed Appium build lacks it.
+    /// replayed capabilities (<c>platformName</c>) to select the Android/iOS driver type. Appium.WebDriver 9's
+    /// <c>AndroidDriver</c> and <c>IOSDriver</c> have a public <c>(ICommandExecutor, DriverOptions)</c> constructor, so
+    /// the driver is bound directly (Appium 5 had no such constructor and the mount used reflection).
     /// </summary>
     public AppiumDriver MountExisting(
         string sessionId, string serverUrl, TimeSpan? commandTimeout = null, string? capsJson = null)
@@ -115,8 +114,7 @@ public class MobileSessionManager : IDisposable
 
         // NewSession is intercepted by the executor, so these capabilities are never transmitted —
         // the driver simply binds to the supplied sessionId.
-        var driverType = isIOS ? typeof(IOSDriver) : typeof(AndroidDriver);
-        var driver = ConstructDriverWithExecutor(driverType, executor, options.ToCapabilities());
+        AppiumDriver driver = isIOS ? new IOSDriver(executor, options) : new AndroidDriver(executor, options);
         TryAddSession(sessionId, driver);
         _logger.LogInformation("Mounted existing mobile session {SessionId} at {ServerUrl} ({Platform})",
             sessionId, serverUrl, isIOS ? "iOS" : "Android");
@@ -153,24 +151,6 @@ public class MobileSessionManager : IDisposable
         {
             return null;
         }
-    }
-
-    private static AppiumDriver ConstructDriverWithExecutor(Type driverType, AttachExistingSessionExecutor executor, ICapabilities capabilities)
-    {
-        var ctor = driverType.GetConstructor(
-            BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic,
-            binder: null,
-            types: new[] { typeof(ICommandExecutor), typeof(ICapabilities) },
-            modifiers: null);
-
-        if (ctor is null)
-        {
-            throw new NotSupportedException(
-                $"The installed Appium.WebDriver does not expose a {driverType.Name}(ICommandExecutor, ICapabilities) constructor required for attach-by-id. " +
-                "Validate the mounting path against the target Appium version.");
-        }
-
-        return (AppiumDriver)ctor.Invoke(new object[] { executor, capabilities });
     }
 
     /// <summary>True when the platform string denotes iOS; defaults to Android otherwise.</summary>

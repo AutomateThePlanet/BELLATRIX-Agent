@@ -14,7 +14,7 @@ The CLI runs no AI model and starts no driver. **You start the driver, browser s
 
 ## 1. Install
 
-You need the .NET 8 SDK. Install the current release from NuGet.org (to install from the GitHub release `.nupkg`
+You need the .NET 10 SDK. Install the current release from NuGet.org (to install from the GitHub release `.nupkg`
 instead, see [INSTALL-PREVIEW.md](INSTALL-PREVIEW.md)):
 
 ```powershell

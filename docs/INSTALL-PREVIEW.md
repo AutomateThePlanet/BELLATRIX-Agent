@@ -13,7 +13,7 @@ first. You download the `.nupkg` into a folder and install the `bellatrix` .NET 
 
 ## Prerequisites
 
-- **.NET SDK 8 or later** (`dotnet --version`), also for Java and TypeScript projects: the CLI is a .NET tool.
+- **.NET SDK 10 or later** (`dotnet --version`), also for Java and TypeScript projects: the CLI is a .NET tool.
 - **GitHub CLI (`gh`)** logged in (`gh auth login`), or a browser to download the package by hand.
 
 ## 1. Download
