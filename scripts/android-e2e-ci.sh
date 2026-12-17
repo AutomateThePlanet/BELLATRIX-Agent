@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+# Runs inside reactivecircus/android-emulator-runner (the emulator is booted): starts Appium on 127.0.0.1:4723, waits for
+# it, then runs only the Android E2E test (MobileE2ETests) of tests/Bellatrix.Cli.E2E against it.
+# Needs in the environment: BELLATRIX_E2E=1, BELLATRIX_E2E_MOBILE=1, BELLATRIX_E2E_EXE (the built bellatrix) and
+# BELLATRIX_E2E_APK (absolute path to ApiDemos-debug.apk). Used by .github/workflows/android-e2e.yml.
+set -euo pipefail
+
+out="artifacts/android-e2e"
+mkdir -p "$out" artifacts/test-results
+
+adb devices
+adb shell getprop ro.build.version.release
+
+appium --address 127.0.0.1 --port 4723 --log-no-colors --log "$out/appium.log" &
+appium_pid=$!
+stop_appium() { kill "$appium_pid" 2>/dev/null || true; }
+trap stop_appium EXIT
+
+ready=0
+for _ in $(seq 1 60); do
+  if curl --silent --fail http://127.0.0.1:4723/status > "$out/appium-status.json"; then
+    ready=1
+    break
+  fi
+  sleep 2
+done
+if [ "$ready" -ne 1 ]; then
+  echo "Appium did not answer /status within 120 s" >&2
+  tail -n 50 "$out/appium.log" >&2 || true
+  exit 1
+fi
+cat "$out/appium-status.json"; echo
+
+dotnet test tests/Bellatrix.Cli.E2E --configuration Release --no-build \
+  --filter "FullyQualifiedName~MobileE2ETests" \
+  --logger "trx;LogFileName=android.trx" --results-directory artifacts/test-results
