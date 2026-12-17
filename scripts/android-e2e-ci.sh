@@ -11,6 +11,29 @@ mkdir -p "$out" artifacts/test-results
 adb devices
 adb shell getprop ro.build.version.release
 
+# A cold-booted emulator can show an "<app> isn't responding" dialog on top of everything. Give the system a moment, then tap
+# "Wait" until no such dialog is left (best effort: it never fails the script). uiautomator dump works here because the
+# uiautomator2 server is not running yet.
+dismiss_anr_dialogs() {
+  local xml bounds x1 y1 x2 y2
+  for _ in 1 2 3 4 5 6; do
+    adb shell uiautomator dump /sdcard/window.xml > /dev/null 2>&1 || return 0
+    xml="$(adb shell cat /sdcard/window.xml 2>/dev/null || true)"
+    bounds="$(printf '%s' "$xml" | grep -o 'resource-id="android:id/aerr_wait"[^>]*bounds="\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]"' | grep -o '\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]' | head -n 1 || true)"
+    [ -z "$bounds" ] && return 0
+    x1="$(echo "$bounds" | sed -E 's/\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]/\1/')"
+    y1="$(echo "$bounds" | sed -E 's/\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]/\2/')"
+    x2="$(echo "$bounds" | sed -E 's/\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]/\3/')"
+    y2="$(echo "$bounds" | sed -E 's/\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]/\4/')"
+    echo "Dismissing an application-not-responding dialog (Wait at $(( (x1 + x2) / 2 )),$(( (y1 + y2) / 2 )))"
+    adb shell input tap "$(( (x1 + x2) / 2 ))" "$(( (y1 + y2) / 2 ))" || true
+    sleep 5
+  done
+  return 0
+}
+sleep 20
+dismiss_anr_dialogs
+
 appium --address 127.0.0.1 --port 4723 --log-no-colors --log "$out/appium.log" &
 appium_pid=$!
 stop_appium() { kill "$appium_pid" 2>/dev/null || true; }
