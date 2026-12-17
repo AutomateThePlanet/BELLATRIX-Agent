@@ -51,17 +51,28 @@ public class MobileSessionManager : IDisposable
 
         try
         {
-            var options = new AppiumOptions();
-            options.AddAdditionalAppiumOption(MobileCapabilityType.PlatformName, isIOS ? "iOS" : "Android");
-            options.AddAdditionalAppiumOption(MobileCapabilityType.DeviceName, deviceName ?? (isIOS ? "iPhone Simulator" : "Android Emulator"));
-            options.AddAdditionalAppiumOption(MobileCapabilityType.App, appPath);
-            options.AddAdditionalAppiumOption(MobileCapabilityType.AutomationName, isIOS ? "XCUITest" : "UiAutomator2");
+            // Appium.WebDriver 9 refuses AddAdditionalAppiumOption for the capabilities that have a property on
+            // AppiumOptions (deviceName, app, automationName, platformVersion): those are set through the properties.
+            var options = new AppiumOptions
+            {
+                PlatformName = isIOS ? "iOS" : "Android",
+                DeviceName = deviceName ?? (isIOS ? "iPhone Simulator" : "Android Emulator"),
+                App = appPath,
+                AutomationName = isIOS ? "XCUITest" : "UiAutomator2",
+            };
 
             if (additionalCapabilities != null)
             {
                 foreach (var cap in additionalCapabilities)
                 {
-                    options.AddAdditionalAppiumOption(cap.Key, cap.Value);
+                    switch (cap.Key.Replace("appium:", string.Empty))
+                    {
+                        case "deviceName": options.DeviceName = cap.Value?.ToString(); break;
+                        case "app": options.App = cap.Value?.ToString(); break;
+                        case "automationName": options.AutomationName = cap.Value?.ToString(); break;
+                        case "platformVersion": options.PlatformVersion = cap.Value?.ToString(); break;
+                        default: options.AddAdditionalAppiumOption(cap.Key, cap.Value); break;
+                    }
                 }
             }
 
