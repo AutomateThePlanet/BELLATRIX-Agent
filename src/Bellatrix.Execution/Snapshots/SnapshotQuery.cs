@@ -25,10 +25,11 @@ public static class SnapshotQuery
 
     /// <summary>True when a node's control type (or tag) is an interactable UIA type.</summary>
     public static bool IsInteractive(IReadOnlyDictionary<string, object> node)
-    {
-        var type = Get(node, "ControlType") ?? Get(node, "Tag");
-        return type is not null && InteractiveTypes.Contains(type) && type != "Text" && type != "Document";
-    }
+        => IsInteractiveType(Get(node, "ControlType") ?? Get(node, "Tag"));
+
+    /// <summary>True when a UIA control type name is an interactable type (Text and Document are not).</summary>
+    public static bool IsInteractiveType(string? type)
+        => type is not null && InteractiveTypes.Contains(type) && type != "Text" && type != "Document";
 
     /// <summary>Runs a query, returning only the matching nodes.</summary>
     public static List<Dictionary<string, object>> Run(
