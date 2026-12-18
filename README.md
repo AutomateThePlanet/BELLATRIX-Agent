@@ -62,7 +62,7 @@ objects and the test in your project's BELLATRIX style. Use `--agent copilot`, `
 
 ```json
 {
-  "$schema": "https://raw.githubusercontent.com/AutomateThePlanet/BELLATRIX-Agent/v4.0.0/schemas/bellatrix-config.v1.schema.json",
+  "$schema": "https://raw.githubusercontent.com/AutomateThePlanet/BELLATRIX-Agent/v3.3.0/schemas/bellatrix-config.v1.schema.json",
   "version": 1,
   "testCasesDir": "test-cases"
 }
