@@ -17,8 +17,9 @@
                imports that the same skill file shows (its own and its other blocks). A block without a namespace/package gets
                a generated one. A block that has its own namespace/package gets nothing added: a missing import fails the build.
     method     a block of test methods without an enclosing type (a [TestMethod] / @Test recipe). Compiled inside a generated
-               test class that derives from the api test base class, has the field the neighbouring complete example defines
-               (_apiClientService) and the imports of all api skills of the language.
+               test class that derives from the api test base class (fully qualified) and has the field the neighbouring complete
+               example defines (_apiClientService). It gets only the imports that its own skill file shows, plus the smoke
+               project's Models namespace, so a missing import in the file fails the build.
     imports    a block of only using/import lines: not compiled alone, it feeds the imports of its skill file.
     fragment   everything else (statements without a method, comments, json, yaml, bash, the csproj snippet). Excluded: it refers
                to variables or members that the surrounding test defines, so it cannot compile alone.
@@ -177,7 +178,6 @@ function Get-ImportLines($Blocks, [string]$Lang) {
 function New-ExampleFiles([string]$Lang, $Examples, [string]$ProjectDir, [string]$Ns) {
     $s = $spec[$Lang]
     $written = @()
-    $globalImports = Get-ImportLines @($Examples | ForEach-Object { $_.Blocks }) $Lang
     $n = 0
     foreach ($ex in $Examples) {
         $fileImports = Get-ImportLines $ex.Blocks $Lang
@@ -197,10 +197,10 @@ function New-ExampleFiles([string]$Lang, $Examples, [string]$ProjectDir, [string
                     # A method fragment is compiled in the test framework it is written for (NUnit when it uses NUnit attributes).
                     $nunit = $bodyText -match '\[(?:TestFixture|TestCase|Test|Category)\b|Assert\.That\b|\bIs\.EqualTo\b'
                     $other = if ($nunit) { 'Microsoft\.VisualStudio\.TestTools\.UnitTesting|Bellatrix\.API\.MSTest' } else { 'NUnit\.Framework|Bellatrix\.API\.NUnit' }
-                    $head = @(@($globalImports | Where-Object { $_ -notmatch $other }) + @("using $Ns.Models;") + $(if ($nunit) { @("using NUnit.Framework;") } else { @("using Microsoft.VisualStudio.TestTools.UnitTesting;") }) | Select-Object -Unique)
-                    $attr = if ($nunit) { "[TestFixture]" } else { "[TestClass]" }
+                    $head = @(@($fileImports | Where-Object { $_ -notmatch $other }) + @("using $Ns.Models;") + $(if ($nunit) { @("using NUnit.Framework;") } else { @("using Microsoft.VisualStudio.TestTools.UnitTesting;") }) | Select-Object -Unique)
+                    $attr = if ($nunit) { "[NUnit.Framework.TestFixture]" } else { "[Microsoft.VisualStudio.TestTools.UnitTesting.TestClass]" }
                     $baseType = if ($nunit) { "Bellatrix.API.NUnit.APITest" } else { "Bellatrix.API.MSTest.APITest" }
-                    $text = ($head -join $LF) + $LF + $LF + "namespace $Ns.Smoke.Ex$n;" + $LF + $LF + $attr + $LF + "public class Fragment$n : $baseType" + $LF + "{" + $LF + "    private ApiClientService _apiClientService;" + $LF + $LF + $bodyText + $LF + "}" + $LF
+                    $text = ($head -join $LF) + $LF + $LF + "namespace $Ns.Smoke.Ex$n;" + $LF + $LF + $attr + $LF + "public class Fragment$n : $baseType" + $LF + "{" + $LF + "    private Bellatrix.Api.ApiClientService _apiClientService;" + $LF + $LF + $bodyText + $LF + "}" + $LF
                 }
                 $path = Join-Path $ProjectDir ("Examples/Ex{0:D2}_{1}_L{2}.cs" -f $n, $ex.Name, $b.Line)
             } else {
@@ -214,8 +214,8 @@ function New-ExampleFiles([string]$Lang, $Examples, [string]$ProjectDir, [string
                     $text = "package $pkg;" + $LF + $LF + (($head | Select-Object -Unique) -join $LF) + $LF + $LF + $bodyText + $LF
                 } else {
                     $type = "Fragment$n"
-                    $head = @($globalImports) + @("import $Ns.models.*;", "import $Ns.common.ManualTestCase;") | Select-Object -Unique
-                    $text = "package $pkg;" + $LF + $LF + ($head -join $LF) + $LF + $LF + "public class $type extends ApiTest {" + $LF + $bodyText + $LF + "}" + $LF
+                    $head = @($fileImports) + @("import $Ns.models.*;") | Select-Object -Unique
+                    $text = "package $pkg;" + $LF + $LF + ($head -join $LF) + $LF + $LF + "public class $type extends solutions.bellatrix.api.infrastructure.junit.ApiTest {" + $LF + $bodyText + $LF + "}" + $LF
                 }
                 $path = Join-Path $ProjectDir ("src/test/java/{0}/{1}.java" -f ($pkg -replace '\.', '/'), $type)
             }
