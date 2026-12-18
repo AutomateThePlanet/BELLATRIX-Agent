@@ -91,15 +91,17 @@ difference per agent and `add-domain` defaults to every agent that has a manifes
 | Command | Reads | Writes | Exit codes |
 |---|---|---|---|
 | `init --dry-run` | everything `init` reads | nothing | 0; same usage errors (2) as the real run |
-| `init` | templates, config, project files, manifests | skills, subagents, fragment, manifests, one host line or block, config (first run: created; later: missing values merged) | 0; 1 error; 2 usage; **3** files that are not BELLATRIX's were skipped |
+| `init` | templates, config, project files, manifests | skills, subagents, fragment, manifests, one host line or block, config (first run: created; later: missing values merged) | 0; 1 error; 2 usage (unknown agent, language or domain, ...); **3** files that are not BELLATRIX's were skipped |
 | `init --adopt` | as `init`, plus the project file's test framework | as `init`; never project code | 2 `adopt_refused` when no test project, no supported test framework, or several languages |
 | `add-domain <domain>` | manifests, config, templates | that domain's files for the chosen agents, the fragment, the manifests, `domains.<domain>` in the config | 0; 1 not initialized or config invalid; 2 usage (including TypeScript + api); **3** its own files collide, nothing written |
 | `verify` | manifests, config, files, the agents' `bellatrix-*` folders, project files, git ref files | nothing | 0 consistent (warnings allowed); 1 problems (or warnings with `--strict`) |
 
 `verify` runs the `init` planner in dry-run mode per agent, so "modified" and "outdated" mean what `init` would do about the file.
-It needs no network and no `git` process: the framework version comes from `.gitmodules` and the submodule's git ref files, or from
-the package reference. A package version is not a release tag (the Java artifact of release 4.7.1.0 is `1.0`), so it compares as
-`unknown`, never `differs`.
+It needs no network: the framework version comes from `.gitmodules` and the submodule's git files (the checked-out commit), or from
+the package reference. A pin that is a commit is compared as it is. A pin that is a tag (annotated or lightweight, loose or packed)
+is resolved to its commit with `git rev-parse <tag>^{commit}` in the framework checkout, a local read-only command; if `git` is not
+on the PATH or the checkout has no such tag it compares as `unknown`, never `differs`. A package version is not a release tag (the
+Java artifact of release 4.7.1.0 is `1.0`), so it also compares as `unknown`.
 
 ### How `init` finds your test project
 

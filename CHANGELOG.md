@@ -62,8 +62,10 @@ installs with `--add-source` ([docs/INSTALL-PREVIEW.md](docs/INSTALL-PREVIEW.md)
   (exit code 3) and, like `init`, exits 2 for TypeScript + api.
 - `bellatrix verify` checks that an initialized project is consistent, offline and read-only: missing, modified and outdated files,
   hand-written `bellatrix-*` entries, domains configured but not installed, manifests that disagree per agent, the config, and the
-  BELLATRIX framework version against the pin the templates were written for (reported as `differs` or `unknown`). Exit code 1 for
-  problems; warnings exit 0, or 1 with `--strict`.
+  BELLATRIX framework version against the pin the templates were written for (reported as `differs` or `unknown`). A tag pin
+  (annotated or lightweight, loose or packed) is resolved to its commit with `git rev-parse <pin>^{commit}` in the framework
+  checkout (local and read-only); without `git` on the PATH, or when the checkout has no such tag, the answer is `unknown`.
+  Exit code 1 for problems; warnings exit 0, or 1 with `--strict`.
 - The `bellatrix-project-scaffolding` skill (every agent, language and domain selection) tells the AI agent to use `init`,
   `init --adopt`, `add-domain` and `verify` and never to write or edit `bellatrix-*` files by hand; the instruction fragment points at it.
 - Manifests (format 2.6) record `domains`, the `cli` version and `framework` (`detected` and the `templatePin` from the embedded
@@ -73,8 +75,10 @@ installs with `--add-source` ([docs/INSTALL-PREVIEW.md](docs/INSTALL-PREVIEW.md)
 ### Changed
 - `init` no longer overwrites files it did not write: a file at a scaffold path that no manifest records is skipped and listed in
   `conflicts` and `init` exits 3, unless it is identical to the template (then it is recorded) or you pass `--regenerate` (every
-  overwritten path is listed in `overwritten`). Scaffolding a repository by an older `init` that wrote no manifest therefore needs
-  `--regenerate` once.
+  overwritten path is listed in `overwritten`). A repository scaffolded by an older `init` that wrote no manifest (for example
+  `ai-in-qa-agents-demo`) therefore needs one `init --regenerate`; `bellatrix verify` and `init --dry-run` show beforehand what
+  it would overwrite.
+- `init --domains <unknown>` is a usage error (exit code 2, nothing written), like `add-domain`; it used to exit 1.
 - `init --domains <fewer>` after a wider run keeps the other domains' sections in the shared instruction fragment (it used to
   drop them while their skills stayed).
 - `init` now includes the api domain by default (C# and Java): `--domains` defaults to `desktop,web,mobile,api`. For TypeScript the

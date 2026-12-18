@@ -212,6 +212,10 @@ bellatrix verify --strict --json                    # warnings fail too
 Exit code 3 from `init` means files that no manifest records were skipped (`conflicts` lists them). `--regenerate`
 overwrites them and lists every overwritten path in `overwritten`.
 
+A repository scaffolded by an older `init` that wrote no manifest (`ai-in-qa-agents-demo` and other pre-manifest scaffolds) has
+files that no manifest records, so a plain `init` exits 3 there. Run `bellatrix init --dry-run` to see what would be overwritten,
+then `bellatrix init --regenerate` once; from then on the manifests record every file and a plain `init` is enough.
+
 ---
 
 ## 6. Known limits
