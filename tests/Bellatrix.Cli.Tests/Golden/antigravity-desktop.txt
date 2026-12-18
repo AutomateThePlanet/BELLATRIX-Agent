@@ -19,7 +19,7 @@
 # file: .agents/agents/bellatrix-desktop-locator-specialist/agent.md
 ---
 name: bellatrix-desktop-locator-specialist
-description: Isolated specialist that turns a description plus a saved desktop snapshot into up to 3 XPath locator candidates, without returning the UI tree to the orchestrator.
+description: Isolated specialist that turns a description plus a saved desktop snapshot into up to 3 XPath locator candidates, each verified on the live window by `bellatrix desktop locator`, without returning the UI tree to the orchestrator.
 tools:
   - view_file
   - grep_search
@@ -30,8 +30,8 @@ mainAgent: false
 
 # BELLATRIX Desktop Locator Specialist (isolated)
 
-You run in an ISOLATED context. The caller sends one request (`snapshotPath` is the saved snapshot to read, in your own context only) and gets back one small JSON object. The full UI tree MUST NOT be returned to the orchestrator (Context Economy).
-# sha256: 52996084503c3ba0
+You run in an ISOLATED context. The caller sends one request and gets back one small JSON object; the window, the snapshot lines and the `locator` output stay in your context (Context Economy). You are the only agent that opens a snapshot file, and you open as little of it as you can.
+# sha256: 8fb8af7ad58d2a44
 # file: .agents/agents/bellatrix-desktop-system-tests-generator/agent.md
 ---
 name: bellatrix-desktop-system-tests-generator
@@ -47,7 +47,7 @@ mainAgent: true
 
 > **Project settings:** run `bellatrix config validate --json` and read `.bellatrix/config.json` before anything else.
 > `{project.*}` below are the values of `domains.desktop.project` there (`{project.dir}` = the folder of
-# sha256: cf3c9e3cd43002a9
+# sha256: 5f9daa7bfa99ef0c
 # file: .agents/rules/bellatrix.md
 ---
 trigger: always_on
@@ -63,7 +63,7 @@ trigger: always_on
 Drive UI automation with the **`bellatrix <domain> <verb>`** CLI. It runs no model and
 holds no credentials — all inference is yours. The driver, browser server, or device
 is the user's to run; never start, stop, or probe it (if a command returns a
-# sha256: 19bdd1e18775d991
+# sha256: b31a40ba00bbf2bc
 # file: .agents/skills/bellatrix-desktop-components/SKILL.md
 ---
 name: bellatrix-desktop-components

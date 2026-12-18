@@ -70,8 +70,8 @@ bellatrix desktop attach-window --session tc --window-title "<title>" --json
 bellatrix desktop snapshot --session tc --json
 ```
 
-This returns only `{ path, elementCount, summary }`. Never read the snapshot file into your context: resolve each
-locator with the **`bellatrix-desktop-locator-specialist`** subagent (send `{ "description", "snapshotPath", "session", "domain": "desktop" }`; it returns up to 3 XPath candidates `{ kind, value, stability, signal }`, built from the snapshot and not checked on the live window). Use `candidates[0].value` as `--locator`. After a live miss, delegate again with `"rejected": ["<the value that failed>"]`; on `"lacked": true` ask the user for a hint (window, region, visible neighbour). Never invent an XPath and never pass `--allow-large`.
+This returns only `{ path, lineCount, totalLines, approxTokens, truncated, summary }`. Never read the snapshot file into your context: resolve each
+locator with the **`bellatrix-desktop-locator-specialist`** subagent (send `{ "description", "snapshotPath", "session", "domain": "desktop" }`; it returns up to 3 XPath candidates `{ kind, value, stability, signal }`, each verified on the live window by `bellatrix desktop locator --ref`). Use `candidates[0].value` as `--locator`. After a live miss, delegate again with `"rejected": ["<the value that failed>"]`; on `"lacked": true` ask the user for a hint (window, region, visible neighbour). Never invent an XPath and never pass `--allow-large`.
 
 ### Step 4: For Each Test Case
 

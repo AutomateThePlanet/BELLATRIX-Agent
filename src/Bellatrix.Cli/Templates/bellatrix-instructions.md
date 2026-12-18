@@ -81,7 +81,8 @@ those files (no Read, no `cat`, never `snapshot --inline`); only the locator spe
 2. `bellatrix desktop start-session --app <name> --session <s> --json` → real sessionId
 3. (splash?) `bellatrix desktop reattach-session --session <s> --window-title "<main>" --json`
 4. `bellatrix desktop snapshot --session <s> --json` → `{ path, lineCount, totalLines, approxTokens, truncated, summary }`
-5. resolve the XPath via the locator specialist and use `candidates[0]` (it comes from `locator --ref` and is verified on the live window)
+5. resolve the XPath via the locator specialist and use `candidates[0]` (it comes from `locator --ref` and is verified on the live window;
+   with no subagent: `find … --max 5`, pick one ref, `bellatrix desktop locator --session <s> --ref <nK> --snapshot <path> --json`)
 6. interact: `click` / `type-text` / `clear` / `get-text` / `get-attribute` / `is-visible` / `is-enabled`
    (all take `--session <s> --locator "<xpath>"`, legacy `--xpath` also works; `type-text` also `--text "…"`;
    `get-attribute` also `--attribute <name>`)
