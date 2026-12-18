@@ -57,5 +57,6 @@ dotnet run --project src/Bellatrix.Cli -- help --json
 dotnet run --project src/Bellatrix.Cli -- init --agent claude,cursor --domains web --dry-run --json --out <scratch-dir>
 powershell -File scripts/gen-readme-matrix.ps1 -Check
 powershell -File scripts/template-api-check.ps1 -CSharpRepo <clone> -JavaRepo <clone> -TypeScriptRepo <clone>   # rule 6
+powershell -File scripts/api-compile-smoke.ps1 -Language all   # api examples build against the pinned frameworks (clones, builds; no tests)
 powershell -File scripts/agent-conformance.ps1 -Agent all -Language all -DryRun
 ```

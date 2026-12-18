@@ -119,6 +119,10 @@ The agent list is data-driven: never hard-code a list of agents elsewhere.
    [docs/contributing/LANGUAGE-VERIFICATION-CHECKLIST.md](docs/contributing/LANGUAGE-VERIFICATION-CHECKLIST.md).
    `scripts/template-api-check.ps1` checks the API names automatically against the refs pinned in
    `framework-pins.json` (add the language to `tools/Bellatrix.TemplateApiCheck/rules.json` and to the pin file).
+   For the `api` domain, `scripts/api-compile-smoke.ps1` (CI: the `api-compile-smoke` workflow) goes further: it builds the
+   code examples of the emitted api skills against the pinned frameworks. A code block in an api template that declares a
+   type or shows complete test methods is compiled, so it needs its own `using`/`import` lines; see the script header for
+   how blocks are classified.
 
 ## Pull requests
 

@@ -26,6 +26,12 @@ installs with `--add-source` ([docs/INSTALL-PREVIEW.md](docs/INSTALL-PREVIEW.md)
   refs pinned in `framework-pins.json`, read only, and write a JSON and markdown report; deliberate exceptions go to
   `framework-api-exceptions.json` with a reason. The release workflow repeats the check against framework release tags.
   The checker is a repository tool (`tools/Bellatrix.TemplateApiCheck`), not part of the `Bellatrix.Cli` package.
+- API compile smoke: `scripts/api-compile-smoke.ps1` and the `api-compile-smoke` workflow (also run by `release.yml` before
+  packing) clone BELLATRIX (C#) and BELLATRIX-Java at the refs pinned in `framework-pins.json`, run `bellatrix init --domains api`
+  in a minimal test project, write the code examples of the emitted api skills into it and build it with the command `init`
+  recorded (`dotnet build` / `mvn test-compile`). No test is run and no API is called. It found and fixed missing imports in
+  the C# `bdd-logging`, `data-driven-tests`, `recipes` and `test-lifecycle` examples and the Java `client-and-config` and
+  `data-driven-tests` examples.
 - The "lines v1" snapshot format: [docs/snapshot-lines-v1.md](docs/snapshot-lines-v1.md), an in-page collector, a
   plain-C# formatter and the generated-token rules (`VolatilityRules`), with fixture pages and golden files.
 - `bellatrix web snapshot --max-lines <n> --keep <n>` and `bellatrix web find --max <n> --keep <n>`.
