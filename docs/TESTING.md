@@ -199,6 +199,19 @@ $env:BELLATRIX_TRACE = "$PWD\trace.jsonl"   # one JSON line per invocation (--te
 bellatrix web list-sessions --json; Get-Content .\trace.jsonl; Remove-Item Env:\BELLATRIX_TRACE
 ```
 
+### Scaffolding a real project (no driver needed)
+
+```powershell
+bellatrix init --agent claude --dry-run --json      # plan[]: every path, its action and the reason; nothing is written
+bellatrix init --adopt --agent claude --json        # existing BELLATRIX test project: detected, your code untouched
+bellatrix add-domain api --dry-run --json           # what adding one domain would do
+bellatrix verify --json                             # read-only consistency check; exit 1 lists the problems
+bellatrix verify --strict --json                    # warnings fail too
+```
+
+Exit code 3 from `init` means files that no manifest records were skipped (`conflicts` lists them). `--regenerate`
+overwrites them and lists every overwritten path in `overwritten`.
+
 ---
 
 ## 6. Known limits
