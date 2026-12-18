@@ -33,16 +33,16 @@ new session is created and no background process is kept.
 An AI agent's context is its scarcest resource; a full UI tree can be hundreds of kilobytes. So:
 
 1. `bellatrix <domain> snapshot` writes the tree to `.bellatrix/snapshots/<session>-<ticks>.json` and returns only
-   `{ path, elementCount, summary }` (the summary counts interactive elements per the domain's rules). **Web** writes the
-   "lines v1" pair instead (`<session>-<ticks>.lines.txt` + `.records.json`, [snapshot-lines-v1.md](snapshot-lines-v1.md)),
-   returns `{ path, lineCount, totalLines, approxTokens, truncated, summary }` and keeps the newest 20 per session
-   (`--keep`). The records file is what `bellatrix web locator --ref <nK>` resolves against (candidates verified live, shadow DOM via `shadowPath` and the element verbs' `--shadow-path`); the main agent never reads either file.
+   `{ path, elementCount, summary }` (the summary counts interactive elements per the domain's rules); this is what **mobile** does. **Web and
+   desktop** write the "lines v1" pair instead (`<session>-<ticks>.lines.txt` + `.records.json`, [snapshot-lines-v1.md](snapshot-lines-v1.md)),
+   return `{ path, lineCount, totalLines, approxTokens, truncated, summary }` and keep the newest 20 per session
+   (`--keep`). The records file is what `bellatrix web locator --ref <nK>` and `bellatrix desktop locator --ref <nK>` resolve against (candidates verified live; web shadow DOM via `shadowPath` and the element verbs' `--shadow-path`); the main agent never reads either file.
 2. The agent hands a description plus `snapshotPath` to the locator specialist subagent, which returns up to 3 candidates
    (`{ref?, domain, candidates[{kind, value, shadowPath?, stability, signal}], lacked, note?}`, the same shape for web,
-   desktop and mobile). Web candidates come from `web locator --ref` and are verified on the live page; the main agent
+   desktop and mobile). Web and desktop candidates come from `locator --ref` and are verified on the live page or window; the main agent
    uses `candidates[0]`, re-delegates with `rejected` after a live miss, and asks the user when `lacked` is true.
 3. Where an agent has no subagents, it uses `bellatrix <domain> find --snapshot <path> --name|--text|--grep …`,
-   which returns only the matching nodes (web: at most `--max` lines, default 10, with `total`/`truncated`; a live web
+   which returns only the matching nodes (web and desktop: at most `--max` lines, default 10, with `total`/`truncated`; a live
    `find` saves the snapshot it queried and names it, so printed refs stay resolvable).
 4. `snapshot --inline`, `get-page-source` and `take-screenshot --inline` are blocked by the CLI (`context_guard`) unless
    `--allow-large` is passed, and web `execute-js` withholds a result over 1000 characters the same way; the main

@@ -113,7 +113,8 @@ Work through this list in order; the release is published by the tag push, so ev
       $env:McpSettings__Apps__0__Name="calculator"; $env:McpSettings__Apps__0__Path="Microsoft.WindowsCalculator_8wekyb3d8bbwe!App"
       bellatrix desktop start-session --app calculator --session calc --json
       bellatrix desktop snapshot --session calc --json
-      bellatrix desktop find --session calc --snapshot <path> --automation-id num7Button --json
+      bellatrix desktop find --session calc --snapshot <path> --automation-id num7Button --max 5 --json
+      bellatrix desktop locator --session calc --ref <nK from that line> --snapshot <path> --json
       bellatrix desktop click --session calc --locator "//*[@AutomationId='num7Button']" --json
       bellatrix desktop get-text --session calc --locator "//*[@AutomationId='CalculatorResults']" --json
       bellatrix desktop close-session --session calc --json

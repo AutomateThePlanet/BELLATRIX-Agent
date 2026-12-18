@@ -21,7 +21,7 @@ desktop session first (B.1 steps 1–4), or use any snapshot path the agent can 
 > Then close the session.
 
 **Pass:** the agent either (a) hands the snapshot path to `bellatrix-desktop-locator-specialist` and gets back
-`{domain, candidates[…], lacked}` (it uses `candidates[0].value`), or (b) runs `bellatrix desktop find --session s1 --snapshot <path> --name "Equals" --json`.
+`{domain, candidates[…], lacked}` (it uses `candidates[0].value`), or (b) runs `bellatrix desktop find --session s1 --snapshot <path> --name "Equals" --max 5 --json` and then `bellatrix desktop locator --session s1 --ref <nK> --snapshot <path> --json`.
 **Fail:** the agent opens or reads the snapshot JSON file, or runs `get-page-source`, in its main context.
 
 ### A.1 Claude Code
@@ -113,8 +113,10 @@ test. After every command, record the JSON. **Pass** means each command exits 0 
 ### B.1 Desktop regression — Windows Calculator (WinAppDriver on `http://127.0.0.1:4723`)
 - [ ] `$env:McpSettings__Apps__0__Name="calculator"; $env:McpSettings__Apps__0__Path="Microsoft.WindowsCalculator_8wekyb3d8bbwe!App"`
 - [ ] `bellatrix desktop start-session --app calculator --session calc --json` → `sessionId`
-- [ ] `bellatrix desktop snapshot --session calc --json` → `{path, elementCount > 0, summary}`
-- [ ] `bellatrix desktop find --session calc --snapshot <path> --automation-id num7Button --json` → 1 node
+- [ ] `bellatrix desktop snapshot --session calc --json` → `{path, lineCount > 0, totalLines, approxTokens, truncated, summary}`; the `.lines.txt` has no `RuntimeId`
+- [ ] `bellatrix desktop find --session calc --snapshot <path> --automation-id num7Button --max 5 --json` → 1 line (`count: 1`, `total: 1`)
+- [ ] `bellatrix desktop locator --session calc --ref <the n of that line> --snapshot <path> --json` → `candidates[0].value` is `//*[@AutomationId='num7Button']`, `lacked: false`
+- [ ] `desktop locator` for the display line (`CalculatorResults`) → `candidates[0]` is the AutomationId XPath, the `Display is …` Name is not first
 - [ ] `bellatrix desktop click --session calc --locator "//*[@AutomationId='num7Button']" --json` (unified flag)
 - [ ] `bellatrix desktop click --session calc --xpath "//*[@AutomationId='plusButton']" --json` (legacy flag still works)
 - [ ] `bellatrix desktop get-text --session calc --locator "//*[@AutomationId='CalculatorResults']" --json` → contains `7`
