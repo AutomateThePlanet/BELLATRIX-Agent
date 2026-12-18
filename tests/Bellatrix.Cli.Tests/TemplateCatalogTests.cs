@@ -12,10 +12,10 @@ public class TemplateCatalogTests
         var items = TemplateCatalog.Load();
 
         // 12 skills + 2 agents each for desktop, mobile and web; 9 skills + 1 agent for api; 1 fragment.
-        Assert.Equal(45, items.Count(i => i.Kind == TemplateKind.Skill));
+        Assert.Equal(46, items.Count(i => i.Kind == TemplateKind.Skill));
         Assert.Equal(7, items.Count(i => i.Kind == TemplateKind.Agent));
         Assert.Equal(1, items.Count(i => i.Kind == TemplateKind.Fragment));
-        Assert.Equal(53, items.Count);
+        Assert.Equal(54, items.Count);
     }
 
     [Fact]

@@ -1,4 +1,4 @@
-4a1cf9f4420fffab  .bellatrix/bellatrix.instructions.md
+3cd68229b60a1251  .bellatrix/bellatrix.instructions.md
 23c11e52ac2379ff  .claude/agents/bellatrix-api-system-tests-generator.md
 52ade1eb90de1e68  .claude/skills/bellatrix-api-assertions/SKILL.md
 4a27a1d2cde5fedd  .claude/skills/bellatrix-api-bdd-logging/SKILL.md
@@ -9,3 +9,4 @@
 080e3ecaf03f48ab  .claude/skills/bellatrix-api-recipes/SKILL.md
 6e2e7952b07f7d74  .claude/skills/bellatrix-api-requests/SKILL.md
 7e377e374fbad304  .claude/skills/bellatrix-api-test-lifecycle/SKILL.md
+83858ae9e898520b  .claude/skills/bellatrix-project-scaffolding/SKILL.md

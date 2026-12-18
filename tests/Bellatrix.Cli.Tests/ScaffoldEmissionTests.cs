@@ -20,7 +20,7 @@ public class ScaffoldEmissionTests
         // R4 skills — 12 each for desktop + mobile + web, 9 for api
         var skillDir = repo.Path(".claude/skills");
         var skillFiles = Directory.GetFiles(skillDir, "SKILL.md", SearchOption.AllDirectories);
-        Assert.Equal(45, skillFiles.Length);
+        Assert.Equal(46, skillFiles.Length);
 
         // R5 agents — generator (renamed, prefixed) + locator specialist
         Assert.True(repo.Exists(".claude/agents/bellatrix-desktop-system-tests-generator.md"));
@@ -67,8 +67,8 @@ public class ScaffoldEmissionTests
         var result = ScaffoldCommand.Scaffold(repo.Root, "claude", regenerate: false);
 
         Assert.True(repo.Exists(".bellatrix/manifest.claude.json"));
-        // 45 skills + 7 agents + 1 fragment all emitted on a fresh run.
-        Assert.Equal(53, result.emitted.Length);
+        // 46 skills (45 domain skills + the project scaffolding skill) + 7 agents + 1 fragment all emitted on a fresh run.
+        Assert.Equal(54, result.emitted.Length);
         Assert.Empty(result.skipped);
     }
 }

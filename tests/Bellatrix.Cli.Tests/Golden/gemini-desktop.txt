@@ -11,6 +11,7 @@
 .agents/skills/bellatrix-desktop-system-tests-recipes/SKILL.md
 .agents/skills/bellatrix-desktop-test-structure-and-lifecycle/SKILL.md
 .agents/skills/bellatrix-desktop-validations-and-assertions/SKILL.md
+.agents/skills/bellatrix-project-scaffolding/SKILL.md
 .bellatrix/bellatrix.instructions.md
 .gemini/agents/bellatrix-desktop-locator-specialist.md
 .gemini/agents/bellatrix-desktop-system-tests-generator.md
@@ -50,7 +51,7 @@ connection error, ask the user to start it). Output is always JSON — the succe
 is the contract. Sessions persist across invocations by id (no daemon); always
 `close-session` when done.
 
-# sha256: c4b405164ee95898
+# sha256: 5b830b9f1400d476
 # file: .gemini/agents/bellatrix-desktop-locator-specialist.md
 ---
 name: bellatrix-desktop-locator-specialist

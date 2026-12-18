@@ -14,6 +14,7 @@
 .github/skills/bellatrix-desktop-system-tests-recipes/SKILL.md
 .github/skills/bellatrix-desktop-test-structure-and-lifecycle/SKILL.md
 .github/skills/bellatrix-desktop-validations-and-assertions/SKILL.md
+.github/skills/bellatrix-project-scaffolding/SKILL.md
 # registered: (none)
 # file: .github/agents/bellatrix-desktop-locator-specialist.agent.md
 ---
@@ -62,7 +63,7 @@ applyTo: "**"
 Drive UI automation with the **`bellatrix <domain> <verb>`** CLI. It runs no model and
 holds no credentials — all inference is yours. The driver, browser server, or device
 is the user's to run; never start, stop, or probe it (if a command returns a
-# sha256: a7a98a2c80c6bc8d
+# sha256: f86e905476e66058
 # file: .github/skills/bellatrix-desktop-components/SKILL.md
 ---
 name: bellatrix-desktop-components
