@@ -1,0 +1,18 @@
+---
+name: bellatrix-api-recipes
+description: Complete BELLATRIX API test examples: read, create-update-delete flow, authenticated request, JSON schema check, response-time check, retry and load test, written for the framework of the project.
+---
+
+> **Project settings:** run `bellatrix config validate --json` and read `.bellatrix/config.json` before anything else.
+> `{project.*}` below are the values of `domains.api.project` there (`{project.dir}` = the folder of
+> `{project.path}`; `{project.rootPath}` = `{project.rootNamespace}` with `/` instead of `.`), and `{testCasesDir}` is
+> `domains.api.testCasesDir`, else `testCasesDir`. If the file is missing or invalid, or has no api project,
+> **stop and ask the user**, record the answer there and validate again. Never guess a project name or path.
+
+> **Run rules (api tests):** one test process at a time. Before `dotnet test`, `mvn` or `gradle` check that no other test
+> run is active (`tasklist` on Windows, `ps` elsewhere), wait and check again, and never kill a process you did not start.
+> The API under test may need a local runtime and a free port: check the port first and start the API only the way the
+> project does (for example in `TestsInitialize` or a `@BeforeAll`). Default: build, then hand off; run one targeted test
+> only when the user asks.
+
+{{> lang}}
