@@ -70,6 +70,30 @@ objects and the test in your project's BELLATRIX style. Use `--agent copilot`, `
 }
 ```
 
+### An existing project, more domains, a health check
+
+```bash
+# Preview: every file init would create, update or skip, with the reason; nothing is written
+bellatrix init --agent claude --dry-run
+
+# A repository that already has a BELLATRIX test project: your code is never touched
+bellatrix init --adopt --agent claude
+
+# Add one more domain later, for every agent that was scaffolded
+bellatrix add-domain api
+
+# Is the scaffolding still consistent? Offline and read-only; --strict also fails on warnings
+bellatrix verify
+```
+
+`init` never overwrites a file it did not write: a file at a scaffold path that no manifest records is skipped and listed
+(exit code 3; `--regenerate` overwrites it and lists every overwritten path). `init --adopt` detects the language, the
+domains that have a test project and the test framework, and refuses (exit code 2, nothing written) when it cannot.
+`add-domain` refuses before writing anything when its own files collide. `verify` reports missing, modified, outdated and
+hand-written `bellatrix-*` files, domains that are configured but not installed, agents whose manifests disagree, and whether
+your BELLATRIX framework version matches the one the skills were written for. The `bellatrix-project-scaffolding` skill
+tells your AI agent to use these commands instead of writing scaffold files by hand.
+
 Offline or pinned install from the GitHub release `.nupkg`: [docs/INSTALL-PREVIEW.md](docs/INSTALL-PREVIEW.md).
 Every command and flag: `bellatrix help`, or the [CLI reference](https://bellatrix.solutions/agent/).
 
@@ -93,7 +117,7 @@ What `bellatrix init --agent <name>` writes for each of the nine supported agent
 <!-- provider-matrix:end -->
 
 Your own `CLAUDE.md`, `AGENTS.md` and `GEMINI.md` keep their content (BELLATRIX adds one line or one marked block),
-and a file you edit is never overwritten on a re-run unless you pass `--regenerate`.
+and neither a file you edit nor a file BELLATRIX did not write is overwritten on a re-run unless you pass `--regenerate`.
 
 ## Supported languages and platforms
 

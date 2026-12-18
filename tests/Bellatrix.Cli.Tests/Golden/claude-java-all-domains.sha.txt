@@ -1,4 +1,4 @@
-e51be5ec0e7d4ad4  .bellatrix/bellatrix.instructions.md
+b516b7cc9613c9e2  .bellatrix/bellatrix.instructions.md
 23c11e52ac2379ff  .claude/agents/bellatrix-api-system-tests-generator.md
 72efa9ba97ba9fe8  .claude/agents/bellatrix-desktop-locator-specialist.md
 7da54265053b9274  .claude/agents/bellatrix-desktop-system-tests-generator.md
@@ -39,6 +39,7 @@ a11acabf4dc88573  .claude/skills/bellatrix-mobile-page-objects-and-patterns/SKIL
 bb8551dbfe9c45aa  .claude/skills/bellatrix-mobile-system-tests-recipes/SKILL.md
 9fa14016f93921f1  .claude/skills/bellatrix-mobile-test-structure-and-lifecycle/SKILL.md
 7c1c06c5c102557f  .claude/skills/bellatrix-mobile-validations-and-assertions/SKILL.md
+83858ae9e898520b  .claude/skills/bellatrix-project-scaffolding/SKILL.md
 1c0f961dee0081cb  .claude/skills/bellatrix-web-app-services/SKILL.md
 59ef4802d5539cb7  .claude/skills/bellatrix-web-automate-spectra-test/SKILL.md
 a7b9441dd7804529  .claude/skills/bellatrix-web-components/SKILL.md

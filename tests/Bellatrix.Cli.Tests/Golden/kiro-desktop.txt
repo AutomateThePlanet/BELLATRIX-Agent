@@ -13,6 +13,7 @@
 .kiro/skills/bellatrix-desktop-system-tests-recipes/SKILL.md
 .kiro/skills/bellatrix-desktop-test-structure-and-lifecycle/SKILL.md
 .kiro/skills/bellatrix-desktop-validations-and-assertions/SKILL.md
+.kiro/skills/bellatrix-project-scaffolding/SKILL.md
 .kiro/steering/bellatrix.md
 # registered: (none)
 # file: .kiro/agents/bellatrix-desktop-locator-specialist.md
@@ -78,4 +79,4 @@ inclusion: always
 Drive UI automation with the **`bellatrix <domain> <verb>`** CLI. It runs no model and
 holds no credentials — all inference is yours. The driver, browser server, or device
 is the user's to run; never start, stop, or probe it (if a command returns a
-# sha256: ff6054673ab8c855
+# sha256: 1117ffdb774c30c2

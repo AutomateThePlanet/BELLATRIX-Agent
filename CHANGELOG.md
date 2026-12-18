@@ -51,8 +51,36 @@ installs with `--add-source` ([docs/INSTALL-PREVIEW.md](docs/INSTALL-PREVIEW.md)
 - The Claude locator-specialist subagent declares `tools: Read, Grep, Glob, Bash` (the other agents already restricted it).
 - CI job `browser-tests`: headless Chrome runs the lines-format browser tests, including the built `bellatrix` CLI
   (`snapshot` / `find`) against local fixture pages.
+- `init --dry-run` prints a `plan` of every path with its action (`create`, `update`, `unchanged`, `record`, `skip-edited`,
+  `skip-unrecorded`, `overwrite`, `remove`, `keep-edited`) and the reason, also for the host-file line and MCP cleanup, and writes
+  nothing. A real run reports the same `plan`.
+- `init --adopt` initializes a repository that already has a BELLATRIX test project without touching its code: it detects the
+  language, the domains that have a project (or those named by `--domains`) and the test framework (NUnit or MSTest, JUnit 5 or
+  TestNG, playwright or vitest), reports them in `adopt`, and refuses with exit code 2 and nothing written when it cannot.
+- `bellatrix add-domain <domain>` adds one domain (desktop, web, mobile or api) to an initialized project for every agent in
+  its manifests (`--agent` limits it; `--dry-run` previews). It refuses before writing anything when its own files collide
+  (exit code 3) and, like `init`, exits 2 for TypeScript + api.
+- `bellatrix verify` checks that an initialized project is consistent, offline and read-only: missing, modified and outdated files,
+  hand-written `bellatrix-*` entries, domains configured but not installed, manifests that disagree per agent, the config, and the
+  BELLATRIX framework version against the pin the templates were written for (reported as `differs` or `unknown`). A tag pin
+  (annotated or lightweight, loose or packed) is resolved to its commit with `git rev-parse <pin>^{commit}` in the framework
+  checkout (local and read-only); without `git` on the PATH, or when the checkout has no such tag, the answer is `unknown`.
+  Exit code 1 for problems; warnings exit 0, or 1 with `--strict`.
+- The `bellatrix-project-scaffolding` skill (every agent, language and domain selection) tells the AI agent to use `init`,
+  `init --adopt`, `add-domain` and `verify` and never to write or edit `bellatrix-*` files by hand; the instruction fragment points at it.
+- Manifests (format 2.6) record `domains`, the `cli` version and `framework` (`detected` and the `templatePin` from the embedded
+  `framework-pins.json`), and are written sorted. Older manifests still load.
+- Exit code 3 (conflict) in the exit-code table.
 
 ### Changed
+- `init` no longer overwrites files it did not write: a file at a scaffold path that no manifest records is skipped and listed in
+  `conflicts` and `init` exits 3, unless it is identical to the template (then it is recorded) or you pass `--regenerate` (every
+  overwritten path is listed in `overwritten`). A repository scaffolded by an older `init` that wrote no manifest (for example
+  `ai-in-qa-agents-demo`) therefore needs one `init --regenerate`; `bellatrix verify` and `init --dry-run` show beforehand what
+  it would overwrite.
+- `init --domains <unknown>` is a usage error (exit code 2, nothing written), like `add-domain`; it used to exit 1.
+- `init --domains <fewer>` after a wider run keeps the other domains' sections in the shared instruction fragment (it used to
+  drop them while their skills stayed).
 - `init` now includes the api domain by default (C# and Java): `--domains` defaults to `desktop,web,mobile,api`. For TypeScript the
   default skips api and says so in one line.
 - The template API check knows the api domain (`Bellatrix.Api` / `bellatrix.api` sources) and checks the `Assert*` response

@@ -110,7 +110,8 @@ public class LanguageSelectionTests
 
         var skills = Directory.GetDirectories(Path.Combine(repo.Root, ".claude", "skills"))
             .Select(Path.GetFileName).OrderBy(n => n, StringComparer.Ordinal).ToArray();
-        Assert.Equal(new[] { $"bellatrix-{domain}-execute-scenario", $"bellatrix-{domain}-execute-spectra-test" }, skills);
+        // The two language-agnostic CLI skills of the domain, plus the domain-less scaffolding skill (every domain selection gets it).
+        Assert.Equal(new[] { $"bellatrix-{domain}-execute-scenario", $"bellatrix-{domain}-execute-spectra-test", "bellatrix-project-scaffolding" }, skills);
 
         var agents = Directory.GetFiles(Path.Combine(repo.Root, ".claude", "agents"))
             .Select(Path.GetFileName).ToArray();

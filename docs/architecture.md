@@ -63,14 +63,45 @@ page source into the main context.
 | R3 | Registration is idempotent: one `@import` line (or one marker block), added once, replaced in place. |
 | R4 | Skills are written as `<skills-dir>/bellatrix-<domain>-<name>/SKILL.md` (Agent Skills format: `name` = folder). |
 | R5 | Subagents get prefixed, globally unique names (`bellatrix-<domain>-locator-specialist`, `…-system-tests-generator`). |
-| R6 | A per-agent manifest (`.bellatrix/manifest.<agent>.json`) records a SHA-256 per owned file; on a re-run a file you edited is skipped and reported unless you pass `--regenerate`. Hashes ignore CRLF/LF differences. |
+| R6 | A per-agent manifest (`.bellatrix/manifest.<agent>.json`) records a SHA-256 per owned file; on a re-run a file you edited is skipped and reported, and so is a file at a scaffold path that no manifest records (exit code 3), unless you pass `--regenerate`, which overwrites it and lists every overwritten path. A file that is not recorded but identical to the template is recorded, not rewritten. Hashes ignore CRLF/LF differences. |
 | R7 | No MCP server is registered. `init` only removes BELLATRIX's own stale MCP keys from the agents' MCP config files and keeps every other entry. |
-| R8 | Re-runs are idempotent inside the BELLATRIX namespace only; files of other tools and of other agents are never touched. |
+| R8 | Re-runs are idempotent inside the BELLATRIX namespace only; files of other tools and of other agents are never touched. `add-domain` only adds the files of its domain (and re-renders the shared fragment, hash-gated); it never changes another domain's files. |
 | R9 | `.bellatrix/config.json` (your test project per domain and the test-case folder; format `schemas/bellatrix-config.v1.schema.json`) is created once and then belongs to you: a re-run only merges in missing values (a new domain, a missing project) and never overwrites it without `--regenerate`; an invalid file is left untouched. It is not in the manifests and is never removed. The skills contain no project names or paths; they read this file (and stop and ask when it is missing or invalid). |
 
 A custom template folder (`--template-source <dir> --prefix <p>`) follows the same rules in its own namespace
 (`.bellatrix/<p>.instructions.md`, `<p>-…` names, `.bellatrix/<p>-manifest.<agent>.json`). It does not read or write
 `.bellatrix/config.json`.
+
+### State: what the manifests record, and the commands that use it
+
+Everything `init`, `add-domain` and `verify` know about a project lives in the manifests; `.bellatrix/config.json` stays yours.
+A manifest (format "2.6", older ones still load) adds to the file list:
+
+| Field | Meaning |
+|---|---|
+| `language` | the language the agent was scaffolded with |
+| `domains` | the domains whose files it holds (derived from the recorded files on every write) |
+| `cli` | the `bellatrix` version that wrote it |
+| `framework.detected` | the BELLATRIX framework the test project used at that time: `submodule@<sha>[+<tag>]`, `package:<id>@<version>` or `unknown` |
+| `framework.templatePin` | the ref in `framework-pins.json` the templates were checked against (embedded in the CLI) |
+
+Manifests of different agents may disagree (for example after `add-domain api --agent cursor`); `verify` reports the
+difference per agent and `add-domain` defaults to every agent that has a manifest.
+
+| Command | Reads | Writes | Exit codes |
+|---|---|---|---|
+| `init --dry-run` | everything `init` reads | nothing | 0; same usage errors (2) as the real run |
+| `init` | templates, config, project files, manifests | skills, subagents, fragment, manifests, one host line or block, config (first run: created; later: missing values merged) | 0; 1 error; 2 usage (unknown agent, language or domain, ...); **3** files that are not BELLATRIX's were skipped |
+| `init --adopt` | as `init`, plus the project file's test framework | as `init`; never project code | 2 `adopt_refused` when no test project, no supported test framework, or several languages |
+| `add-domain <domain>` | manifests, config, templates | that domain's files for the chosen agents, the fragment, the manifests, `domains.<domain>` in the config | 0; 1 not initialized or config invalid; 2 usage (including TypeScript + api); **3** its own files collide, nothing written |
+| `verify` | manifests, config, files, the agents' `bellatrix-*` folders, project files, git ref files | nothing | 0 consistent (warnings allowed); 1 problems (or warnings with `--strict`) |
+
+`verify` runs the `init` planner in dry-run mode per agent, so "modified" and "outdated" mean what `init` would do about the file.
+It needs no network: the framework version comes from `.gitmodules` and the submodule's git files (the checked-out commit), or from
+the package reference. A pin that is a commit is compared as it is. A pin that is a tag (annotated or lightweight, loose or packed)
+is resolved to its commit with `git rev-parse <tag>^{commit}` in the framework checkout, a local read-only command; if `git` is not
+on the PATH or the checkout has no such tag it compares as `unknown`, never `differs`. A package version is not a release tag (the
+Java artifact of release 4.7.1.0 is `1.0`), so it also compares as `unknown`.
 
 ### How `init` finds your test project
 

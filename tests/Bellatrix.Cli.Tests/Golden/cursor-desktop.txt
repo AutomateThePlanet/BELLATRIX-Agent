@@ -14,6 +14,7 @@
 .cursor/skills/bellatrix-desktop-system-tests-recipes/SKILL.md
 .cursor/skills/bellatrix-desktop-test-structure-and-lifecycle/SKILL.md
 .cursor/skills/bellatrix-desktop-validations-and-assertions/SKILL.md
+.cursor/skills/bellatrix-project-scaffolding/SKILL.md
 # registered: (none)
 # file: .cursor/agents/bellatrix-desktop-locator-specialist.md
 ---
@@ -62,7 +63,7 @@ alwaysApply: true
 
 Drive UI automation with the **`bellatrix <domain> <verb>`** CLI. It runs no model and
 holds no credentials — all inference is yours. The driver, browser server, or device
-# sha256: 23b8b472ca038f53
+# sha256: 6d8c0f8a93e7197b
 # file: .cursor/skills/bellatrix-desktop-components/SKILL.md
 ---
 name: bellatrix-desktop-components

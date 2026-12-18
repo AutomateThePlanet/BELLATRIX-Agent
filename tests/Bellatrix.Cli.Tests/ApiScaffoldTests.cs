@@ -22,6 +22,7 @@ public class ApiScaffoldTests : IDisposable
 
     private const string Fragment = ".bellatrix/bellatrix.instructions.md";
     private const string Generator = ".claude/agents/bellatrix-api-system-tests-generator.md";
+    private const string ScaffoldingSkill = ".claude/skills/bellatrix-project-scaffolding/SKILL.md"; // domain-less: every domain selection gets it
 
     public ApiScaffoldTests() => InitConfig.InteractiveOverride = false;
 
@@ -56,7 +57,7 @@ public class ApiScaffoldTests : IDisposable
         using var repo = new TempRepo();
         var result = ApiOnly(repo, language);
 
-        var expected = Topics.Select(SkillPath).Append(Generator).Append(Fragment).Order(StringComparer.Ordinal);
+        var expected = Topics.Select(SkillPath).Append(Generator).Append(ScaffoldingSkill).Append(Fragment).Order(StringComparer.Ordinal);
         Assert.Equal(expected, result.emitted.Order(StringComparer.Ordinal));
         Assert.Empty(result.unsupported);
 

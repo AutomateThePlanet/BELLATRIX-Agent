@@ -129,7 +129,7 @@ public class ScaffoldTargetTests
         using var repo = new TempRepo();
         var result = ScaffoldCommand.Scaffold(repo.Root, "claude", regenerate: false);
 
-        Assert.Equal(53, result.emitted.Length); // 45 skills + 7 agents + 1 fragment (api is in the default domains)
+        Assert.Equal(54, result.emitted.Length); // 46 skills (incl. the scaffolding skill) + 7 agents + 1 fragment (api is in the default domains)
         Assert.All(result.emitted, p => Assert.True(
             p == ".bellatrix/bellatrix.instructions.md" || p.StartsWith(".claude/", StringComparison.Ordinal), p));
         Assert.Equal("@.bellatrix/bellatrix.instructions.md",

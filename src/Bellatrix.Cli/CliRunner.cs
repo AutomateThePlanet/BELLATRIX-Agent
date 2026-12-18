@@ -71,13 +71,18 @@ public static class CliRunner
         // Top-level commands (no domain): init / update-skills, sessions, version, help.
         if (CommandRegistry.Find(null, args[0]) is CommandSpec<CommandContext> top)
         {
+            // `bellatrix add-domain web`: the bare word after a command that declares a positional flag is that flag's value.
+            var topArgs = top.Flags.FirstOrDefault(f => f.Positional) is { } positional && args.Length > 1 && !args[1].StartsWith('-') && args[1] != "help"
+                ? new[] { "--" + positional.Name }.Concat(args.Skip(1)).ToArray()
+                : args.Skip(1).ToArray();
+
             // Help on a command is always printed, never run: `init --help` must not scaffold anything.
-            if (WantsHelp(top, args.Skip(1)))
+            if (WantsHelp(top, topArgs))
             {
-                return MetaCommands.RenderCommand(top, ParseOptions(args.Skip(1)).ContainsKey("json"));
+                return MetaCommands.RenderCommand(top, ParseOptions(topArgs).ContainsKey("json"));
             }
 
-            return Execute(top.Handler, ParseOptions(args.Skip(1)));
+            return Execute(top.Handler, ParseOptions(topArgs));
         }
 
         var domain = args[0].ToLowerInvariant();

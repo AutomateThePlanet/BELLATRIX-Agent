@@ -18,6 +18,13 @@ public static class JsonOutput
         return 0;
     }
 
+    /// <summary>Serializes a result payload to stdout and returns the given (non-zero) exit code: not an error envelope.</summary>
+    public static int Result(object payload, int exitCode)
+    {
+        Console.Out.WriteLine(JsonSerializer.Serialize(payload, Options));
+        return exitCode;
+    }
+
     private static readonly JsonSerializerOptions ReadableOptions = new()
     {
         WriteIndented = false,

@@ -78,8 +78,13 @@ public class MobileScaffoldTests
     }
 
     [Fact]
-    public void ParseDomains_Unknown_Throws()
-        => Assert.Throws<CliException>(() => ScaffoldCommand.ParseDomains("banana"));
+    public void ParseDomains_Unknown_IsAUsageError_Exit2()
+    {
+        var ex = Assert.Throws<CliException>(() => ScaffoldCommand.ParseDomains("banana"));
+
+        Assert.Equal("usage", ex.Code);
+        Assert.Equal(2, ex.ExitCode);
+    }
 
     [Fact]
     public void DomainOf_DerivesFromSlug()
