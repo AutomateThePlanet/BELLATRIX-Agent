@@ -103,6 +103,7 @@ public static class Checker
                 }
 
                 var references = new List<Reference>();
+                extractor.Domain = domain;
                 foreach (var block in doc.Blocks.Where(b => !b.Skipped && rules.Fences.Contains(b.Lang, StringComparer.OrdinalIgnoreCase)))
                 {
                     var code = TemplateDocument.NeutralisePlaceholders(TemplateDocument.CodeOf(block));

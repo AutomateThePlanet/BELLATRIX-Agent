@@ -30,6 +30,10 @@
         "mobile": [
           "src/Bellatrix.Core",
           "src/Bellatrix.Mobile"
+        ],
+        "api": [
+          "src/Bellatrix.Core",
+          "src/Bellatrix.Api"
         ]
       },
       "families": [
@@ -38,6 +42,11 @@
         "To(Be|Has|Have|Not|Exist|Is)\\w*",
         "Wait\\w*"
       ],
+      "domainFamilies": {
+        "api": [
+          "Assert\\w+"
+        ]
+      },
       "appTypes": [
         "App",
         "AndroidApp",
@@ -84,6 +93,7 @@
         "DataRow",
         "DataTestMethod",
         "TestContext",
+        "DynamicData",
         "Owner",
         "Priority",
         "TestProperty",
@@ -147,6 +157,10 @@
           "bellatrix.core/src/main/java",
           "bellatrix.android/src/main/java",
           "bellatrix.ios/src/main/java"
+        ],
+        "api": [
+          "bellatrix.core/src/main/java",
+          "bellatrix.api/src/main/java"
         ]
       },
       "families": [
