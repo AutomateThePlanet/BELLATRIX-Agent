@@ -1,0 +1,24 @@
+n1 Window Name="Contact Manager"
+n2 Pane AutomationId=HeaderPane ClassName=Grid
+n3 Button AutomationId=btnNew Name="New contact"
+n4 Button AutomationId=btnHelp Name=Help
+n5 Text AutomationId=StatusText Name="3 contacts" ClassName=TextBlock
+n6 Pane AutomationId=ContactPane Name=Contacts ClassName=Grid
+n7 Edit AutomationId=txtSearch Name=Search ClassName=TextBox
+n8 List AutomationId=ContactList ClassName=ListBox
+n9 ListItem Name="Ada Lovelace" ClassName=ListBoxItem
+n10 ListItem Name="Grace Hopper" ClassName=ListBoxItem
+n11 Pane AutomationId=LeftPane ClassName=Grid
+n12 Button Name=Remove
+n13 Pane AutomationId=RightPane ClassName=Grid
+n14 Button Name=Remove
+n15 Pane AutomationId=FormPane ClassName=Grid
+n16 Edit Name=Phone
+n17 Edit
+n18 Button Name=Save
+n19 Pane AutomationId=NotesPane ClassName=Grid
+n20 Edit
+n21 Pane AutomationId=DialogPane ClassName=Grid
+n22 Button AutomationId=dlgOk Name=OK
+n23 Button Name="Don't save"
+n24 Edit

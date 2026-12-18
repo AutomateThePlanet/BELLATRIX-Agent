@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-16"?>
+<Window AutomationId="" ClassName="HwndWrapper[ContactManager.exe;;7a1b2c3d-1e2b-4c5d-9e8f-0a1b2c3d4e5f]" FrameworkId="WPF" IsEnabled="True" IsOffscreen="False" Name="Contact Manager" ProcessId="4242" RuntimeId="7.100">
+<Pane AutomationId="HeaderPane" ClassName="Grid" FrameworkId="WPF" IsEnabled="True" IsOffscreen="False" Name="" ProcessId="4242" RuntimeId="7.101">
+<Button AutomationId="btnNew" ClassName="Button" FrameworkId="WPF" IsEnabled="True" IsOffscreen="False" Name="New contact" ProcessId="4242" RuntimeId="7.102" />
+<Button AutomationId="btnHelp" ClassName="Button" FrameworkId="WPF" IsEnabled="True" IsOffscreen="False" Name="Help" ProcessId="4242" RuntimeId="7.103" />
+<Text AutomationId="StatusText" ClassName="TextBlock" FrameworkId="WPF" IsEnabled="True" IsOffscreen="False" Name="3 contacts" ProcessId="4242" RuntimeId="7.104" />
+</Pane>
+<Pane AutomationId="ContactPane" ClassName="Grid" FrameworkId="WPF" IsEnabled="True" IsOffscreen="False" Name="Contacts" ProcessId="4242" RuntimeId="7.105">
+<Edit AutomationId="txtSearch" ClassName="TextBox" FrameworkId="WPF" IsEnabled="True" IsOffscreen="False" Name="Search" ProcessId="4242" RuntimeId="7.106" />
+<List AutomationId="ContactList" ClassName="ListBox" FrameworkId="WPF" IsEnabled="True" IsOffscreen="False" Name="" ProcessId="4242" RuntimeId="7.107">
+<ListItem AutomationId="" ClassName="ListBoxItem" FrameworkId="WPF" IsEnabled="True" IsOffscreen="False" Name="Ada Lovelace" ProcessId="4242" RuntimeId="7.108" />
+<ListItem AutomationId="" ClassName="ListBoxItem" FrameworkId="WPF" IsEnabled="True" IsOffscreen="False" Name="Grace Hopper" ProcessId="4242" RuntimeId="7.109" />
+</List>
+</Pane>
+<Pane AutomationId="LeftPane" ClassName="Grid" FrameworkId="WPF" IsEnabled="True" IsOffscreen="False" Name="" ProcessId="4242" RuntimeId="7.110">
+<Button AutomationId="" ClassName="Button" FrameworkId="WPF" IsEnabled="True" IsOffscreen="False" Name="Remove" ProcessId="4242" RuntimeId="7.111" />
+</Pane>
+<Pane AutomationId="RightPane" ClassName="Grid" FrameworkId="WPF" IsEnabled="True" IsOffscreen="False" Name="" ProcessId="4242" RuntimeId="7.112">
+<Button AutomationId="" ClassName="Button" FrameworkId="WPF" IsEnabled="True" IsOffscreen="False" Name="Remove" ProcessId="4242" RuntimeId="7.113" />
+</Pane>
+<Pane AutomationId="FormPane" ClassName="Grid" FrameworkId="WPF" IsEnabled="True" IsOffscreen="False" Name="" ProcessId="4242" RuntimeId="7.114">
+<Edit AutomationId="1048593" ClassName="WindowsForms10.EDIT.app.0.141b42a_r6_ad1" FrameworkId="WinForm" IsEnabled="True" IsOffscreen="False" Name="Phone" ProcessId="4242" RuntimeId="7.115" />
+<Edit AutomationId="0b9f3c1e-4a5b-4c6d-8e7f-1a2b3c4d5e6f" ClassName="WindowsForms10.EDIT.app.0.9a8b7c6_r6_ad1" FrameworkId="WinForm" IsEnabled="True" IsOffscreen="False" Name="" ProcessId="4242" RuntimeId="7.116" />
+<Button AutomationId="" ClassName="Button" FrameworkId="WPF" IsEnabled="True" IsOffscreen="False" Name="Save" ProcessId="4242" RuntimeId="7.117" />
+</Pane>
+<Pane AutomationId="HiddenPane" ClassName="Grid" FrameworkId="WPF" IsEnabled="True" IsOffscreen="True" Name="" ProcessId="4242" RuntimeId="7.118">
+<Button AutomationId="" ClassName="Button" FrameworkId="WPF" IsEnabled="True" IsOffscreen="True" Name="Save" ProcessId="4242" RuntimeId="7.119" />
+</Pane>
+<Pane AutomationId="NotesPane" ClassName="Grid" FrameworkId="WPF" IsEnabled="True" IsOffscreen="False" Name="" ProcessId="4242" RuntimeId="7.120">
+<Edit AutomationId="" ClassName="" FrameworkId="WPF" IsEnabled="True" IsOffscreen="False" Name="" ProcessId="4242" RuntimeId="7.121" />
+</Pane>
+<Pane AutomationId="DialogPane" ClassName="Grid" FrameworkId="WPF" IsEnabled="True" IsOffscreen="False" Name="" ProcessId="4242" RuntimeId="7.122">
+<Button AutomationId="dlgOk" ClassName="Button" FrameworkId="WPF" IsEnabled="True" IsOffscreen="False" Name="OK" ProcessId="4242" RuntimeId="7.123" />
+<Button AutomationId="" ClassName="Button" FrameworkId="WPF" IsEnabled="True" IsOffscreen="False" Name="Don't save" ProcessId="4242" RuntimeId="7.124" />
+</Pane>
+<Pane AutomationId="2097152" ClassName="" FrameworkId="Win32" IsEnabled="True" IsOffscreen="False" Name="" ProcessId="4242" RuntimeId="7.125">
+<Edit AutomationId="" ClassName="" FrameworkId="Win32" IsEnabled="True" IsOffscreen="False" Name="" ProcessId="4242" RuntimeId="7.126" />
+</Pane>
+</Window>

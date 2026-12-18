@@ -1,0 +1,309 @@
+{
+  "fixture": "desktop-volatile.lines.txt",
+  "domain": "desktop",
+  "synthetic": true,
+  "source": "desktop-volatile.page-source.xml",
+  "parser": "Bellatrix.Execution.Snapshots.Desktop.DesktopPageSourceParser + DesktopSnapshotStore.Save (production code; regenerate: BELLATRIX_UPDATE_FIXTURES=1)",
+  "window": "Contact Manager",
+  "recordedWith": null,
+  "note": "Synthetic UIA page source of an invented contact-manager window that holds every case of the desktop locator ladder: stable AutomationIds, a dynamic Name, duplicate Names in two panes (and an offscreen duplicate), generated AutomationIds and ClassNames (GUID, Win32 handle, WinForms hash, HwndWrapper), a nameless control under a stable pane, a Name with a quote, and a control with no stable signal at all. No real application is involved. The locator expectations are what bellatrix desktop locator --ref returns for each target (default and with --allow-brittle) when the live window is this page source.",
+  "targets": [
+    {
+      "id": "new-contact",
+      "description": "a button with a stable AutomationId",
+      "ref": "n3",
+      "line": "n3 Button AutomationId=btnNew Name=\"New contact\"",
+      "locator": {
+        "default": {
+          "candidates": [
+            {
+              "value": "//*[@AutomationId='btnNew']",
+              "signal": "automation-id",
+              "stability": "stable"
+            },
+            {
+              "value": "//Button[@Name='New contact']",
+              "signal": "name",
+              "stability": "stable"
+            },
+            {
+              "value": "//Pane[@AutomationId='HeaderPane']//Button[@Name='New contact']",
+              "signal": "name",
+              "stability": "stable"
+            }
+          ],
+          "lacked": false,
+          "rejected": 0
+        }
+      }
+    },
+    {
+      "id": "status",
+      "description": "a status text whose Name changes (it has a stable AutomationId)",
+      "ref": "n5",
+      "line": "n5 Text AutomationId=StatusText Name=\"3 contacts\" ClassName=TextBlock",
+      "locator": {
+        "default": {
+          "candidates": [
+            {
+              "value": "//*[@AutomationId='StatusText']",
+              "signal": "automation-id",
+              "stability": "stable"
+            },
+            {
+              "value": "//Text[@Name='3 contacts']",
+              "signal": "name",
+              "stability": "stable"
+            },
+            {
+              "value": "//Text[@ClassName='TextBlock']",
+              "signal": "class",
+              "stability": "stable"
+            }
+          ],
+          "lacked": false,
+          "rejected": 0,
+          "noteContains": "Text contains digits and may be dynamic."
+        }
+      }
+    },
+    {
+      "id": "remove-left",
+      "description": "a Remove button whose Name is the same in two panes, no AutomationId",
+      "ref": "n12",
+      "line": "n12 Button Name=Remove",
+      "locator": {
+        "default": {
+          "candidates": [
+            {
+              "value": "//Pane[@AutomationId='LeftPane']//Button[@Name='Remove']",
+              "signal": "name",
+              "stability": "stable"
+            }
+          ],
+          "lacked": false,
+          "rejected": 1,
+          "noteContains": "1 other candidate(s) failed a check."
+        }
+      }
+    },
+    {
+      "id": "save-form",
+      "description": "a Save button that has an offscreen twin",
+      "ref": "n18",
+      "line": "n18 Button Name=Save",
+      "locator": {
+        "default": {
+          "candidates": [
+            {
+              "value": "//Pane[@AutomationId='FormPane']//Button[@Name='Save']",
+              "signal": "name",
+              "stability": "stable"
+            }
+          ],
+          "lacked": false,
+          "rejected": 1
+        }
+      }
+    },
+    {
+      "id": "phone",
+      "description": "an Edit with a stable Name but a generated AutomationId and ClassName",
+      "ref": "n16",
+      "line": "n16 Edit Name=Phone",
+      "locator": {
+        "default": {
+          "candidates": [
+            {
+              "value": "//Edit[@Name='Phone']",
+              "signal": "name",
+              "stability": "stable"
+            },
+            {
+              "value": "//Pane[@AutomationId='FormPane']//Edit[@Name='Phone']",
+              "signal": "name",
+              "stability": "stable"
+            }
+          ],
+          "lacked": false,
+          "rejected": 0
+        },
+        "allowBrittle": {
+          "candidates": [
+            {
+              "value": "//Edit[@Name='Phone']",
+              "signal": "name",
+              "stability": "stable"
+            },
+            {
+              "value": "//Pane[@AutomationId='FormPane']//Edit[@Name='Phone']",
+              "signal": "name",
+              "stability": "stable"
+            },
+            {
+              "value": "//*[@AutomationId='1048593']",
+              "signal": "automation-id",
+              "stability": "brittle"
+            }
+          ],
+          "lacked": false,
+          "rejected": 0,
+          "noteContains": "Brittle: built on a generated token."
+        }
+      }
+    },
+    {
+      "id": "main-window",
+      "description": "the top-level window, whose ClassName embeds a GUID",
+      "ref": "n1",
+      "line": "n1 Window Name=\"Contact Manager\"",
+      "locator": {
+        "default": {
+          "candidates": [
+            {
+              "value": "//Window[@Name='Contact Manager']",
+              "signal": "name",
+              "stability": "stable"
+            }
+          ],
+          "lacked": false,
+          "rejected": 0
+        },
+        "allowBrittle": {
+          "candidates": [
+            {
+              "value": "//Window[@Name='Contact Manager']",
+              "signal": "name",
+              "stability": "stable"
+            },
+            {
+              "value": "//Window[@ClassName='HwndWrapper[ContactManager.exe;;7a1b2c3d-1e2b-4c5d-9e8f-0a1b2c3d4e5f]']",
+              "signal": "class",
+              "stability": "brittle"
+            }
+          ],
+          "lacked": false,
+          "rejected": 0
+        }
+      }
+    },
+    {
+      "id": "ada",
+      "description": "a list item with no AutomationId and a ClassName shared with its sibling",
+      "ref": "n9",
+      "line": "n9 ListItem Name=\"Ada Lovelace\" ClassName=ListBoxItem",
+      "locator": {
+        "default": {
+          "candidates": [
+            {
+              "value": "//ListItem[@Name='Ada Lovelace']",
+              "signal": "name",
+              "stability": "stable"
+            },
+            {
+              "value": "//List[@AutomationId='ContactList']//ListItem[@Name='Ada Lovelace']",
+              "signal": "name",
+              "stability": "stable"
+            }
+          ],
+          "lacked": false,
+          "rejected": 2
+        }
+      }
+    },
+    {
+      "id": "dont-save",
+      "description": "a button whose Name contains a quote",
+      "ref": "n23",
+      "line": "n23 Button Name=\"Don't save\"",
+      "locator": {
+        "default": {
+          "candidates": [
+            {
+              "value": "//Button[@Name=\"Don't save\"]",
+              "signal": "name",
+              "stability": "stable"
+            },
+            {
+              "value": "//Pane[@AutomationId='DialogPane']//Button[@Name=\"Don't save\"]",
+              "signal": "name",
+              "stability": "stable"
+            }
+          ],
+          "lacked": false,
+          "rejected": 0
+        }
+      }
+    },
+    {
+      "id": "notes-edit",
+      "description": "a nameless, classless Edit alone in a stable pane",
+      "ref": "n20",
+      "line": "n20 Edit",
+      "locator": {
+        "default": {
+          "candidates": [
+            {
+              "value": "//Pane[@AutomationId='NotesPane']//Edit",
+              "signal": "control-type",
+              "stability": "stable"
+            }
+          ],
+          "lacked": false,
+          "rejected": 0
+        }
+      }
+    },
+    {
+      "id": "generated-only-edit",
+      "description": "an Edit whose only handles are a GUID AutomationId and a hashed ClassName",
+      "ref": "n17",
+      "line": "n17 Edit",
+      "locator": {
+        "default": {
+          "candidates": [],
+          "lacked": true,
+          "rejected": 1,
+          "noteContains": "Retry with --allow-brittle"
+        },
+        "allowBrittle": {
+          "candidates": [
+            {
+              "value": "//*[@AutomationId='0b9f3c1e-4a5b-4c6d-8e7f-1a2b3c4d5e6f']",
+              "signal": "automation-id",
+              "stability": "brittle"
+            },
+            {
+              "value": "//Edit[@ClassName='WindowsForms10.EDIT.app.0.9a8b7c6_r6_ad1']",
+              "signal": "class",
+              "stability": "brittle"
+            }
+          ],
+          "lacked": false,
+          "rejected": 1,
+          "noteContains": "Brittle: built on a generated token."
+        }
+      }
+    },
+    {
+      "id": "no-signal",
+      "description": "an Edit with no signal at all, under a pane whose AutomationId is generated",
+      "ref": "n24",
+      "line": "n24 Edit",
+      "locator": {
+        "default": {
+          "candidates": [],
+          "lacked": true,
+          "rejected": 0,
+          "noteContains": "No stable signal on this element"
+        },
+        "allowBrittle": {
+          "candidates": [],
+          "lacked": true,
+          "rejected": 0,
+          "noteContains": "No stable signal on this element"
+        }
+      }
+    }
+  ]
+}

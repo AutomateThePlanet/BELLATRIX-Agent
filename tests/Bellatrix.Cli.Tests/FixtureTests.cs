@@ -76,6 +76,7 @@ public class FixtureTests
 
     [Theory]
     [InlineData("desktop-calculator")]
+    [InlineData("desktop-volatile")]
     public void SyntheticDesktopFixture_PairEqualsProductionOutput(string fixture)
     {
         var key = LoadKey(fixture);

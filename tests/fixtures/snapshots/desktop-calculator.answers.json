@@ -20,7 +20,32 @@
         "//Button[@AutomationId='equalButton']",
         "//Button[@Name='Equals']",
         "//*[@Name='Equals']"
-      ]
+      ],
+      "ref": "n32",
+      "line": "n32 Button AutomationId=equalButton Name=Equals",
+      "locator": {
+        "default": {
+          "candidates": [
+            {
+              "value": "//*[@AutomationId='equalButton']",
+              "signal": "automation-id",
+              "stability": "stable"
+            },
+            {
+              "value": "//Button[@Name='Equals']",
+              "signal": "name",
+              "stability": "stable"
+            },
+            {
+              "value": "//Group[@AutomationId='StandardOperators']//Button[@Name='Equals']",
+              "signal": "name",
+              "stability": "stable"
+            }
+          ],
+          "lacked": false,
+          "rejected": 0
+        }
+      }
     },
     {
       "id": "seven",
@@ -34,7 +59,32 @@
         "//Button[@AutomationId='num7Button']",
         "//Button[@Name='Seven']",
         "//*[@Name='Seven']"
-      ]
+      ],
+      "ref": "n41",
+      "line": "n41 Button AutomationId=num7Button Name=Seven",
+      "locator": {
+        "default": {
+          "candidates": [
+            {
+              "value": "//*[@AutomationId='num7Button']",
+              "signal": "automation-id",
+              "stability": "stable"
+            },
+            {
+              "value": "//Button[@Name='Seven']",
+              "signal": "name",
+              "stability": "stable"
+            },
+            {
+              "value": "//Group[@AutomationId='NumberPad']//Button[@Name='Seven']",
+              "signal": "name",
+              "stability": "stable"
+            }
+          ],
+          "lacked": false,
+          "rejected": 0
+        }
+      }
     },
     {
       "id": "result",
@@ -46,7 +96,28 @@
       "expected": [
         "//*[@AutomationId='CalculatorResults']",
         "//Text[@AutomationId='CalculatorResults']"
-      ]
+      ],
+      "ref": "n11",
+      "line": "n11 Text AutomationId=CalculatorResults Name=\"Display is 0\" ClassName=TextBlock",
+      "locator": {
+        "default": {
+          "candidates": [
+            {
+              "value": "//*[@AutomationId='CalculatorResults']",
+              "signal": "automation-id",
+              "stability": "stable"
+            },
+            {
+              "value": "//Text[@Name='Display is 0']",
+              "signal": "name",
+              "stability": "stable"
+            }
+          ],
+          "lacked": false,
+          "rejected": 1,
+          "noteContains": "Text contains digits and may be dynamic."
+        }
+      }
     },
     {
       "id": "plus",
@@ -60,7 +131,32 @@
         "//Button[@AutomationId='plusButton']",
         "//Button[@Name='Plus']",
         "//*[@Name='Plus']"
-      ]
+      ],
+      "ref": "n31",
+      "line": "n31 Button AutomationId=plusButton Name=Plus",
+      "locator": {
+        "default": {
+          "candidates": [
+            {
+              "value": "//*[@AutomationId='plusButton']",
+              "signal": "automation-id",
+              "stability": "stable"
+            },
+            {
+              "value": "//Button[@Name='Plus']",
+              "signal": "name",
+              "stability": "stable"
+            },
+            {
+              "value": "//Group[@AutomationId='StandardOperators']//Button[@Name='Plus']",
+              "signal": "name",
+              "stability": "stable"
+            }
+          ],
+          "lacked": false,
+          "rejected": 0
+        }
+      }
     },
     {
       "id": "clear",
@@ -74,7 +170,32 @@
         "//Button[@AutomationId='clearButton']",
         "//Button[@Name='Clear']",
         "//*[@Name='Clear']"
-      ]
+      ],
+      "ref": "n21",
+      "line": "n21 Button AutomationId=clearButton Name=Clear",
+      "locator": {
+        "default": {
+          "candidates": [
+            {
+              "value": "//*[@AutomationId='clearButton']",
+              "signal": "automation-id",
+              "stability": "stable"
+            },
+            {
+              "value": "//Button[@Name='Clear']",
+              "signal": "name",
+              "stability": "stable"
+            },
+            {
+              "value": "//Group[@AutomationId='DisplayControls']//Button[@Name='Clear']",
+              "signal": "name",
+              "stability": "stable"
+            }
+          ],
+          "lacked": false,
+          "rejected": 0
+        }
+      }
     }
   ]
 }
