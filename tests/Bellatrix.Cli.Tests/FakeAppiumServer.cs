@@ -24,6 +24,9 @@ public sealed class FakeAppiumServer : IDisposable
     public bool ClearReceived;
     public bool TypeTextReceived;
 
+    /// <summary>The JSON body of the last NewSession (<c>POST /session</c>) request, so a test can check the capabilities sent.</summary>
+    public string? LastNewSessionBody;
+
     /// <summary>When true, every element-lookup POST responds with a W3C "no such element" 404 —
     /// used to exercise <c>DesktopSessionManager</c>'s window-lookup retry-exhaustion path.</summary>
     public bool AlwaysFailFindElement { get; set; }
@@ -83,6 +86,11 @@ public sealed class FakeAppiumServer : IDisposable
         if (method == "POST" && path.EndsWith("/session", StringComparison.Ordinal))
         {
             Interlocked.Increment(ref NewSessionRequestCount);
+            using (var reader = new StreamReader(ctx.Request.InputStream, Encoding.UTF8))
+            {
+                LastNewSessionBody = reader.ReadToEnd();
+            }
+
             json = "{\"value\":{\"sessionId\":\"unexpected-real-session\",\"capabilities\":{}}}";
         }
         else if (AlwaysFailFindElement && method == "POST" && path.EndsWith("/element", StringComparison.Ordinal))

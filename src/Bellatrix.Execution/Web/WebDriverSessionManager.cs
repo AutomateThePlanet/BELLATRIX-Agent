@@ -257,7 +257,9 @@ public class WebDriverSessionManager : IDisposable
         service.SuppressInitialDiagnosticInformation = true;
         service.HideCommandPromptWindow = true;
         StdHandleInheritance.DisableForChildren(); // the detached driver must not hold the caller's stdout pipe open
-        service.Start();
+        // Selenium 4.5x removed the synchronous DriverService.Start(); StartAsync is the only start API. This runs once
+        // per CLI invocation, on a thread with no SynchronizationContext, so blocking on it cannot deadlock.
+        service.StartAsync().GetAwaiter().GetResult();
 
         try
         {

@@ -6,7 +6,7 @@ Thanks for helping. This repository holds the `bellatrix` CLI (`src/Bellatrix.Cl
 
 ## Build and test
 
-You need the .NET 8 SDK (or newer). Windows is the primary platform: desktop automation needs WinAppDriver.
+You need the .NET 10 SDK (or newer). Windows is the primary platform: desktop automation needs WinAppDriver.
 
 ```bash
 dotnet build BELLATRIX-Agent.sln

@@ -10,7 +10,7 @@ how to resolve stable locators without reading whole UI trees into its context.
 
 ## Install
 
-You need the .NET 8 SDK (also for Java and TypeScript projects).
+You need the .NET 10 SDK (also for Java and TypeScript projects).
 
 ```
 dotnet tool install -g Bellatrix.Cli      # update: dotnet tool update -g Bellatrix.Cli

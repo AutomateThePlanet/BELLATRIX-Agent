@@ -42,15 +42,14 @@ public sealed class AttachExistingSessionExecutor : HttpCommandExecutor
     /// (the verified default behavior).
     /// </summary>
     public Response BuildAttachResponse()
-        => new()
-        {
-            SessionId = _sessionId,
-            Value = _caps is null ? new Dictionary<string, object>() : new Dictionary<string, object>(_caps),
-        };
+        => new(
+            _sessionId,
+            _caps is null ? new Dictionary<string, object>() : new Dictionary<string, object>(_caps),
+            WebDriverResult.Success);
 
     public override Response Execute(Command commandToExecute)
     {
-        if (commandToExecute is not null && IsNewSessionCommand(commandToExecute.Name))
+        if (IsNewSessionCommand(commandToExecute.Name))
         {
             return BuildAttachResponse();
         }
@@ -66,7 +65,7 @@ public sealed class AttachExistingSessionExecutor : HttpCommandExecutor
     /// </summary>
     public override Task<Response> ExecuteAsync(Command commandToExecute)
     {
-        if (commandToExecute is not null && IsNewSessionCommand(commandToExecute.Name))
+        if (IsNewSessionCommand(commandToExecute.Name))
         {
             return Task.FromResult(BuildAttachResponse());
         }
