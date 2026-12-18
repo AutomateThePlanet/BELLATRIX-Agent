@@ -210,7 +210,7 @@ internal static class CommandRegistry
         Flags.AliasOf(Flags.Value("agent", "<a[,b,...]>", ""), "target"),
         Flags.Value("language", "<language>", "BELLATRIX flavor. Default: the recorded language, else detected from build files, else csharp.",
             allowed: LanguageSelection.Known.ToArray()),
-        Flags.Value("domains", "<d[,d,...]>", "Domains to scaffold.", @default: "desktop,web,mobile", allowed: new[] { "desktop", "web", "mobile" }),
+        Flags.Value("domains", "<d[,d,...]>", "Domains to scaffold (api: C# and Java only).", @default: "desktop,web,mobile,api", allowed: new[] { "desktop", "web", "mobile", "api" }),
         Flags.Value("out", "<dir>", "Repository root to scaffold into.", @default: "current directory"),
         Flags.Switch("regenerate", "Overwrite files you edited (otherwise they are skipped and reported)."),
         Flags.AliasOf(Flags.Switch("regenerate", ""), "force"),

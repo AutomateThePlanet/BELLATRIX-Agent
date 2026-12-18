@@ -30,7 +30,7 @@ public class CustomTemplateScaffoldTests
         var result = ScaffoldCommand.Scaffold(repo.Root, "claude", regenerate: false);
 
         Assert.Equal(BellatrixFragment, result.registered);
-        Assert.Equal(43, result.emitted.Length); // 3 domains x (12 skills + 2 agents) + 1 fragment
+        Assert.Equal(53, result.emitted.Length); // UI domains (36 skills + 6 agents) + api (9 skills + 1 agent) + 1 fragment
         Assert.False(repo.Exists(Fragment));
         Assert.False(repo.Exists(".bellatrix/acme-manifest.claude.json"));
     }

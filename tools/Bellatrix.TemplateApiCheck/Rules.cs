@@ -21,6 +21,9 @@ public sealed class LanguageRules
     /// <summary>Member-name families that are checked (regular expressions, whole name).</summary>
     public string[] Families { get; set; } = Array.Empty<string>();
 
+    /// <summary>domain -> member-name families checked only in that domain's templates (regular expressions, whole name).</summary>
+    public Dictionary<string, string[]> DomainFamilies { get; set; } = new();
+
     /// <summary>Type names whose members the app root (App., app()., this.app.) exposes.</summary>
     public string[] AppTypes { get; set; } = Array.Empty<string>();
 
@@ -38,7 +41,10 @@ public sealed class LanguageRules
 
     private HashSet<string>? _third;
 
-    public bool IsFamily(string name) => FamilyRegexes.Any(r => r.IsMatch(name));
+    public bool IsFamily(string name, string? domain = null)
+        => FamilyRegexes.Any(r => r.IsMatch(name))
+           || (domain is not null && DomainFamilies.TryGetValue(domain, out var own)
+               && own.Any(f => Regex.IsMatch(name, "^(?:" + f + ")$", RegexOptions.CultureInvariant)));
 }
 
 public sealed class NegativeRules

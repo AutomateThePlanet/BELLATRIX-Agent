@@ -11,6 +11,9 @@ public abstract class ReferenceExtractor
 
     protected LanguageRules Rules { get; }
 
+    /// <summary>Domain of the template being read: selects the domain-only member families.</summary>
+    public string? Domain { get; set; }
+
     public static ReferenceExtractor For(string language, LanguageRules rules) => language switch
     {
         "csharp" => new CSharpExtractor(rules),
@@ -111,7 +114,7 @@ public abstract class ReferenceExtractor
         foreach (Match m in callRx.Matches(blanked))
         {
             var name = m.Groups["name"].Value;
-            if (Rules.IsFamily(name))
+            if (Rules.IsFamily(name, Domain))
             {
                 yield return new Reference(name, RefShape.MemberFamily, LineOf(blanked, m.Index, baseLine), SnippetAt(blanked, m.Index));
             }

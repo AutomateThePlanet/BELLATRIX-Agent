@@ -32,6 +32,14 @@ Start in an empty folder with `package.json` + `tsconfig.json`, so auto-detect p
 - [ ] `bellatrix init --agent claude --domains desktop,mobile` → warning *"BELLATRIX TypeScript supports web only …"*;
   only `execute-scenario`, `execute-spectra-test` and the locator specialist per domain
 
+## 2b. API domain (C# and Java)
+For each language, start in a repo with a BELLATRIX API test project (`Bellatrix.API` NuGet or project reference / `bellatrix.api` Maven dependency) and an API you may call (a local test API on a free port is fine).
+- [ ] `bellatrix init --agent claude --domains api` → JSON `"language"` as expected, 9 `bellatrix-api-*` skills + `bellatrix-api-system-tests-generator`, no `locator-specialist`, the recorded project is the API test project
+- [ ] Ask the agent: *"Using bellatrix-api-generate-code, write a GET test for one endpoint with a status and a body assertion."* → the build is green; one test process at a time, and it did not start the API unless the project's own setup does
+- [ ] With a SPECTRA TC: the test carries `[ManualTestCase("TC-…")]` (C#) / `@ManualTestCase("TC-…")` (Java), and the TC file gets `automated_by`
+- [ ] Java: the agent does not use a BDD-logging plugin, an assertion DSL or a retry attribute (none exist in `bellatrix.api`)
+- [ ] `bellatrix init --agent claude --language typescript` → `api` skipped with one line; `--domains api --language typescript` exits 2 and writes nothing
+
 ## 3. Mixed / explicit
 - [ ] A folder with both `pom.xml` and `*.csproj` → `init` exits 2 and asks for `--language`
 - [ ] `--language java` on a C# folder → Java skills, recorded in `.bellatrix/manifest.claude.json` (`"language":"java"`);

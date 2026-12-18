@@ -7,7 +7,7 @@ using Bellatrix.Cli.Scaffolding.Emitters;
 namespace Bellatrix.Cli.Commands;
 
 /// <summary>
-/// Scaffolds the BELLATRIX toolkit (desktop/web/mobile skills, locator-specialist and generator subagents, and
+/// Scaffolds the BELLATRIX toolkit (desktop/web/mobile/api skills, locator-specialist and generator subagents, and
 /// the instructions fragment) into a consumer repo in each selected AI agent's NATIVE format, obeying the
 /// shared-namespace contract. Content is provider-neutral (<c>Templates/</c>); placement and frontmatter come
 /// from one <see cref="AgentEmitter"/> per agent (<see cref="AgentSelection.All"/>):
@@ -30,7 +30,7 @@ namespace Bellatrix.Cli.Commands;
 /// touching BELLATRIX-owned files, and leaving MCP configuration alone.
 ///
 /// Options: <c>--agent a,b</c> (default: auto-detect; <c>--target</c> is a deprecated alias, <c>windsurf</c> →
-/// <c>devin</c>), <c>--domains</c> (desktop,web,mobile), <c>--language</c>, <c>--out &lt;dir&gt;</c>,
+/// <c>devin</c>), <c>--domains</c> (desktop,web,mobile,api), <c>--language</c>, <c>--out &lt;dir&gt;</c>,
 /// <c>--regenerate</c>/<c>--force</c>, <c>--dry-run</c>, <c>--template-source &lt;dir&gt;</c>, <c>--prefix &lt;p&gt;</c>,
 /// <c>--project</c> and <c>--test-cases-dir</c> (a value, or <c>desktop=&lt;v&gt;,web=&lt;v&gt;</c> per domain).
 /// </summary>
@@ -44,7 +44,7 @@ internal static class ScaffoldCommand
     private static readonly string[] LegacyMcpConfigFiles = { ".mcp.json", ".vscode/mcp.json", ".claude/settings.json" };
 
     /// <summary>The scaffoldable BELLATRIX domains. <c>--domains</c> selects a subset (default: all).</summary>
-    private static readonly string[] KnownDomains = { "desktop", "web", "mobile" };
+    private static readonly string[] KnownDomains = { "desktop", "web", "mobile", "api" };
 
     public static async Task<int> Run(CommandContext ctx)
     {
@@ -76,6 +76,7 @@ internal static class ScaffoldCommand
             : AgentSelection.Parse(agentOption);
 
         var domains = ParseDomains(ctx.Opt("domains"));
+        var explicitDomains = !string.IsNullOrWhiteSpace(ctx.Opt("domains"));
         // A custom template folder is rendered verbatim and records no language, so it skips detection (and its
         // "using --language csharp" notice).
         var language = CustomTemplateSource.IsCustom(profile)
@@ -86,13 +87,24 @@ internal static class ScaffoldCommand
         var regenerate = ctx.Options.ContainsKey("regenerate") || ctx.Options.ContainsKey("force");
         var dryRun = ctx.Options.ContainsKey("dry-run");
 
+        // A domain the language has no BELLATRIX module for: skipped in the default set, an error when named.
+        if (!CustomTemplateSource.IsCustom(profile) && explicitDomains)
+        {
+            foreach (var domain in domains.Where(d => LanguageSelection.NoModule.ContainsKey((language, d.ToLowerInvariant()))))
+            {
+                throw new CliException("usage", exitCode: 2, message:
+                    $"--domains {domain}: {LanguageSelection.NoModule[(language, domain.ToLowerInvariant())]}, so there is nothing to scaffold. " +
+                    $"Use --language {string.Join("|", LanguageSelection.Known.Where(l => !LanguageSelection.NoModule.ContainsKey((l, domain.ToLowerInvariant()))))} for {domain}, or leave {domain} out of --domains.");
+            }
+        }
+
         // R9: settle .bellatrix/config.json first, so an ambiguous test project fails before anything is written.
         // A custom template folder does not read it, so it is left alone.
         InitConfig.Plan? config = null;
         if (!CustomTemplateSource.IsCustom(profile))
         {
             var interactive = InitConfig.IsInteractive(ctx.Options.ContainsKey("no-interaction"), dryRun);
-            config = InitConfig.Prepare(root, language, domains, ctx.Opt("project"), ctx.Opt("test-cases-dir"), regenerate, interactive);
+            config = InitConfig.Prepare(root, language, DomainsFor(language, domains), ctx.Opt("project"), ctx.Opt("test-cases-dir"), regenerate, interactive);
         }
         else if (ctx.Opt("project") is not null || ctx.Opt("test-cases-dir") is not null)
         {
@@ -155,12 +167,20 @@ internal static class ScaffoldCommand
         return set;
     }
 
+    /// <summary><paramref name="domains"/> without the ones <paramref name="language"/> has no BELLATRIX module for.</summary>
+    internal static IReadOnlySet<string> DomainsFor(string language, IReadOnlySet<string> domains)
+        => new HashSet<string>(
+            domains.Where(d => !LanguageSelection.NoModule.ContainsKey((language, d.ToLowerInvariant()))),
+            StringComparer.OrdinalIgnoreCase);
+
     /// <summary>The domain a template (or an emitted path) belongs to; null = shared (always emitted).</summary>
     internal static string? DomainOf(string slug)
     {
         foreach (var domain in KnownDomains)
         {
-            if (slug.Contains($"-{domain}", StringComparison.OrdinalIgnoreCase))
+            // api matches only the BELLATRIX name (bellatrix-api-...): "-api" alone also occurs in folder names.
+            var marker = domain == "api" ? "bellatrix-api-" : $"-{domain}";
+            if (slug.Contains(marker, StringComparison.OrdinalIgnoreCase))
             {
                 return domain;
             }
@@ -228,6 +248,24 @@ internal static class ScaffoldCommand
         var activeDomains = domains ?? new HashSet<string>(KnownDomains, StringComparer.OrdinalIgnoreCase);
         var store = ManifestStore.Load(root, profile, AgentSelection.Names);
         var decisions = new List<string>();
+
+        if (!CustomTemplateSource.IsCustom(profile))
+        {
+            // The default set carries domains a language may have no BELLATRIX module for: say so once, scaffold the rest.
+            var skippedDomains = KnownDomains
+                .Where(d => activeDomains.Contains(d) && LanguageSelection.NoModule.ContainsKey((language, d)))
+                .ToArray();
+            if (skippedDomains.Length > 0)
+            {
+                activeDomains = DomainsFor(language, activeDomains);
+                foreach (var skippedDomain in skippedDomains)
+                {
+                    var note = $"{skippedDomain} domain skipped: {LanguageSelection.NoModule[(language, skippedDomain)]}.";
+                    decisions.Add(note);
+                    Console.Error.WriteLine($"[bellatrix init] notice: {note}");
+                }
+            }
+        }
 
         var custom = CustomTemplateSource.IsCustom(profile);
         var resolvedSource = custom

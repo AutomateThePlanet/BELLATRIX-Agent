@@ -35,7 +35,8 @@ framework in C#, Java or TypeScript. It has two parts:
   thinking, the CLI does the driving, and every command prints one line of JSON.
 - **`bellatrix init`**, which writes skills, subagents and an instruction file into your test repository, in your
   agent's native layout. They teach the agent the BELLATRIX components, page objects and test structure, and how to
-  find stable locators without reading whole UI trees into its context.
+  find stable locators without reading whole UI trees into its context. For C# and Java there are also skills for
+  API tests with the BELLATRIX API module.
 
 ## Quick start
 
@@ -56,7 +57,8 @@ Then open the repository in your agent and ask:
 
 The agent reads the test case, runs it step by step through `bellatrix`, resolves the locators, and writes the page
 objects and the test in your project's BELLATRIX style. Use `--agent copilot`, `cursor`, `devin`, `codex`, `gemini`,
-`antigravity`, `kiro` or `opencode` for other agents, `--language java|typescript`, and `--domains desktop,web,mobile`.
+`antigravity`, `kiro` or `opencode` for other agents, `--language java|typescript`, and
+`--domains desktop,web,mobile,api` (the default is all four; `api` is for C# and Java).
 
 `init` records your test project in `.bellatrix/config.json` (commit it):
 
@@ -99,13 +101,13 @@ Every supported agent gets the same skills for each language and platform below.
 
 <!-- support-matrix:begin -->
 <!-- generated from docs/support-matrix.json by scripts/gen-readme-matrix.ps1; do not edit by hand -->
-| Language | Desktop | Web | Mobile (Android + iOS) |
-|---|---|---|---|
-| C# | ✓ | ✓ | ✓ |
-| Java | ✓ | ✓ | ✓ |
-| TypeScript | — | ✓ | — |
+| Language | Desktop | Web | Mobile (Android + iOS) | API |
+|---|---|---|---|---|
+| C# | ✓ | ✓ | ✓ | ✓ |
+| Java | ✓ | ✓ | ✓ | ✓ |
+| TypeScript | — | ✓ | — | — |
 
-TypeScript: web only (the BELLATRIX TypeScript framework has no desktop or mobile component layer).
+TypeScript: web only (the BELLATRIX TypeScript framework has no desktop or mobile component layer and no API module).
 <!-- support-matrix:end -->
 
 ## Ecosystem

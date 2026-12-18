@@ -11,11 +11,11 @@ internal sealed record ProjectCandidate(string Domain, ProjectSettings Project);
 /// <see cref="MaxDepth"/> levels, skipping build output, dependencies and VCS folders):
 /// <list type="bullet">
 /// <item>C#: <c>*.csproj</c> with a PackageReference/ProjectReference to <c>Bellatrix.Desktop</c> (desktop),
-/// <c>Bellatrix.Web</c>/<c>Bellatrix.Playwright</c> (web) or <c>Bellatrix.Mobile</c> (mobile). Projects whose own
+/// <c>Bellatrix.Web</c>/<c>Bellatrix.Playwright</c> (web), <c>Bellatrix.Mobile</c> (mobile) or <c>Bellatrix.API</c> (api). Projects whose own
 /// name starts with <c>Bellatrix.</c> are the framework (or its own tests/templates, e.g. a vendored copy) and are
 /// skipped.</item>
 /// <item>Java: <c>pom.xml</c> / <c>build.gradle(.kts)</c> depending on <c>solutions.bellatrix:bellatrix.desktop</c>,
-/// <c>bellatrix.web</c>/<c>bellatrix.playwright</c> or <c>bellatrix.android</c>/<c>bellatrix.ios</c>; modules whose own
+/// <c>bellatrix.web</c>/<c>bellatrix.playwright</c>, <c>bellatrix.android</c>/<c>bellatrix.ios</c> or <c>bellatrix.api</c>; modules whose own
 /// artifactId starts with <c>bellatrix</c> are the framework and are skipped.</item>
 /// <item>TypeScript: <c>package.json</c> depending on <c>@bellatrix/web</c> (web) or <c>@bellatrix/appium</c>
 /// (mobile); packages named <c>@bellatrix/*</c> are the framework and are skipped.</item>
@@ -61,6 +61,7 @@ internal static class ProjectDiscovery
             "bellatrix.desktop" => "desktop",
             "bellatrix.web" or "bellatrix.playwright" => "web",
             "bellatrix.mobile" => "mobile",
+            "bellatrix.api" => "api",
             _ => null,
         };
     }
@@ -71,6 +72,7 @@ internal static class ProjectDiscovery
         "bellatrix.desktop" => "desktop",
         "bellatrix.web" or "bellatrix.playwright" => "web",
         "bellatrix.android" or "bellatrix.ios" => "mobile",
+        "bellatrix.api" => "api",
         _ => null,
     };
 

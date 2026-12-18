@@ -55,13 +55,13 @@ Re-running `bellatrix init` refreshes what is already scaffolded and never overw
 
 ## What is supported
 
-| Language | Desktop | Web | Mobile (Android + iOS) |
-|---|---|---|---|
-| C# | ✓ | ✓ | ✓ |
-| Java | ✓ | ✓ | ✓ |
-| TypeScript | — | ✓ | — |
+| Language | Desktop | Web | Mobile (Android + iOS) | API |
+|---|---|---|---|---|
+| C# | ✓ | ✓ | ✓ | ✓ |
+| Java | ✓ | ✓ | ✓ | ✓ |
+| TypeScript | — | ✓ | — | — |
 
-TypeScript: web only (the BELLATRIX TypeScript framework has no desktop or mobile component layer).
+TypeScript: web only (the BELLATRIX TypeScript framework has no desktop or mobile component layer and no API module).
 
 ## Drive the CLI
 

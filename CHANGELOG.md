@@ -13,6 +13,13 @@ installs with `--add-source` ([docs/INSTALL-PREVIEW.md](docs/INSTALL-PREVIEW.md)
 ## [Unreleased]
 
 ### Added
+- The `api` domain: skills and a generator subagent for API tests as code with the BELLATRIX API modules, in C# (`Bellatrix.API`)
+  and Java (`bellatrix.api`). Nine skills (`bellatrix-api-project-structure`, `-client-and-config`, `-requests`, `-assertions`,
+  `-bdd-logging`, `-test-lifecycle`, `-data-driven-tests`, `-recipes`, `-generate-code`) and `bellatrix-api-system-tests-generator`.
+  `generate-code` and the generator carry the full SPECTRA loop (read the test case, write the test with its `ManualTestCase`
+  marker, update `automated_by`). There is no `bellatrix api` command, snapshot or locator specialist. `domains.api` is a valid
+  `.bellatrix/config.json` domain, and `init` finds a project that references `Bellatrix.API` / `bellatrix.api`.
+  TypeScript has no API module, so `--domains api --language typescript` exits 2 and writes nothing.
 - Template API check (AGENTS.md rule 6): `scripts/template-api-check.ps1` and the `template-api-check` workflow check every
   framework API name the language templates use (imports, component types, attributes, base types, enum members, app
   members, the `Create*`/`Validate*`/`To*`/`Wait*` families) against the BELLATRIX, BELLATRIX-Java and BELLATRIX-JavaScript sources at the
@@ -39,6 +46,10 @@ installs with `--add-source` ([docs/INSTALL-PREVIEW.md](docs/INSTALL-PREVIEW.md)
   (`snapshot` / `find`) against local fixture pages.
 
 ### Changed
+- `init` now includes the api domain by default (C# and Java): `--domains` defaults to `desktop,web,mobile,api`. For TypeScript the
+  default skips api and says so in one line.
+- The template API check knows the api domain (`Bellatrix.Api` / `bellatrix.api` sources) and checks the `Assert*` response
+  extensions there only (`domainFamilies` in `rules.json`).
 - The locator-specialist subagents return the new schema instead of `{strategy, selector}` (web), a bare XPath (desktop) or
   `{locatorType, locatorValue}` (mobile). The templates tell the main agent to use `candidates[0]`, to re-delegate with
   `rejected: [<failed value>]` after a live miss instead of trying "alternative" selectors, to ask for a hint when

@@ -105,13 +105,31 @@ public class ScaffoldTargetTests
         AssertGolden($"claude-{language}-all-domains.sha.txt", sb.ToString());
     }
 
+    /// <summary>The content pin of the api domain on its own (C# and Java; TypeScript has no API module).</summary>
+    [Theory]
+    [InlineData("csharp")]
+    [InlineData("java")]
+    public void Golden_ClaudeApiOnly_ContentHashes_PerLanguage(string language)
+    {
+        using var repo = new TempRepo();
+        var result = ScaffoldCommand.Scaffold(repo.Root, "claude", regenerate: false, domains: ScaffoldCommand.ParseDomains("api"), language: language);
+
+        var sb = new StringBuilder();
+        foreach (var path in result.emitted.OrderBy(p => p, StringComparer.Ordinal))
+        {
+            sb.Append(Sha(repo.Read(path))).Append("  ").Append(path).Append('\n');
+        }
+
+        AssertGolden($"claude-api-{language}.sha.txt", sb.ToString());
+    }
+
     [Fact]
     public void Claude_LayoutIsUnchangedFromPre22()
     {
         using var repo = new TempRepo();
         var result = ScaffoldCommand.Scaffold(repo.Root, "claude", regenerate: false);
 
-        Assert.Equal(43, result.emitted.Length); // 36 skills + 6 agents + 1 fragment
+        Assert.Equal(53, result.emitted.Length); // 45 skills + 7 agents + 1 fragment (api is in the default domains)
         Assert.All(result.emitted, p => Assert.True(
             p == ".bellatrix/bellatrix.instructions.md" || p.StartsWith(".claude/", StringComparison.Ordinal), p));
         Assert.Equal("@.bellatrix/bellatrix.instructions.md",

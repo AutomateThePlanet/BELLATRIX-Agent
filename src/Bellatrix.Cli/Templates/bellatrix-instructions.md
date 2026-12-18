@@ -5,12 +5,14 @@
 > own automation notes elsewhere — re-running `bellatrix init` may refresh this file
 > (it skips files you have edited; use `--regenerate` to force a refresh).
 
+<!-- bellatrix:domain=desktop,web,mobile -->
 Drive UI automation with the **`bellatrix <domain> <verb>`** CLI. It runs no model and
 holds no credentials — all inference is yours. The driver, browser server, or device
 is the user's to run; never start, stop, or probe it (if a command returns a
 connection error, ask the user to start it). Output is always JSON — the success JSON
 is the contract. Sessions persist across invocations by id (no daemon); always
 `close-session` when done.
+<!-- /bellatrix:domain -->
 
 ## Project settings: read `.bellatrix/config.json` first
 
@@ -34,6 +36,7 @@ write the answer into `.bellatrix/config.json` (or have the user run
 `bellatrix init --project <domain>=<path>`) and run `bellatrix config validate --json` again.
 The file is the user's and is committed; change only what the user confirmed.
 
+<!-- bellatrix:domain=desktop,web,mobile -->
 ## MANDATORY: delegate UI-state reads (Context Economy)
 
 Never read a full UI tree into this context: never `snapshot --inline`, never `get-page-source`,
@@ -55,6 +58,7 @@ isolated **locator-specialist** subagent (`bellatrix-<domain>-locator-specialist
 - If your agent has no subagents (whenever delegation is unavailable), run the specialist's steps yourself and apply the same rules to the result:
   web: `bellatrix web find … --max 5 --json`, pick one ref, then `bellatrix web locator --session <s> --ref <nK> --json`;
   desktop and mobile: `bellatrix <domain> find --session <s> --snapshot <path> … --json`. Never open the snapshot file yourself.
+<!-- /bellatrix:domain -->
 
 <!-- bellatrix:domain=desktop -->
 ## Desktop domain (`bellatrix desktop <verb>`)
@@ -170,4 +174,24 @@ Every verb's flags and output: `bellatrix mobile help --json`.
 - Agent `bellatrix-mobile-system-tests-generator` — end-to-end Android/iOS test generation
   with SPECTRA TC-ID traceability.
 - Subagent `bellatrix-mobile-locator-specialist` — isolated resolver; returns up to 3 locator candidates.
+<!-- /bellatrix:domain -->
+
+<!-- bellatrix:domain=api -->
+## API domain (API tests as code)
+
+There is no `bellatrix api <verb>` command: API tests are code written with the BELLATRIX API module of your
+language (C#: `Bellatrix.API`; Java: `bellatrix.api`). The project is `domains.api.project` in
+`.bellatrix/config.json`. No snapshot, no locator specialist.
+
+Run rules (api tests): one test process at a time (before `dotnet test`, `mvn` or `gradle` check that no other test
+run is active, wait and check again, never kill a process you did not start). The API under test may need a local
+runtime and a free port: check the port first and start the API only the way the project does. Default: build, then
+hand off; run one targeted test only when the user asks.
+
+### Skills & agents
+
+- Skills `bellatrix-api-*` — project structure, client & config, requests, assertions, BDD logging, test lifecycle,
+  data-driven tests, recipes, and code generation (including the SPECTRA TC-ID loop: read the test case, write the test
+  with its TC-ID marker, update `automated_by`).
+- Agent `bellatrix-api-system-tests-generator` — end-to-end API test generation with SPECTRA TC-ID traceability.
 <!-- /bellatrix:domain -->

@@ -1,7 +1,7 @@
 {
   "$comment": "Single source of what BELLATRIX Agent supports. The public fields (languages, domains, agents, support, footnotes) are all that README.md (scripts/gen-readme-matrix.ps1) and the website (scripts/export-website-data.ps1) show; SupportMatrixReadmeTests keeps the README equal to them. `internal` is verification tracking for maintainers (a status and evidence per language × domain × agent cell): neither generator reads it, and the website export strips it. Status changes are reviewed edits; scripts/conformance-report.ps1 -UpdateMatrix only writes evidence.",
   "schemaVersion": 2,
-  "updated": "2026-10-28",
+  "updated": "2026-12-18",
   "languages": [
     {
       "id": "csharp",
@@ -32,6 +32,10 @@
       "id": "mobile",
       "name": "Mobile",
       "detail": "Android + iOS"
+    },
+    {
+      "id": "api",
+      "name": "API"
     }
   ],
   "agents": [
@@ -137,6 +141,11 @@
       "supported": true
     },
     {
+      "language": "csharp",
+      "domain": "api",
+      "supported": true
+    },
+    {
       "language": "java",
       "domain": "desktop",
       "supported": true
@@ -149,6 +158,11 @@
     {
       "language": "java",
       "domain": "mobile",
+      "supported": true
+    },
+    {
+      "language": "java",
+      "domain": "api",
       "supported": true
     },
     {
@@ -164,11 +178,16 @@
     {
       "language": "typescript",
       "domain": "mobile",
+      "supported": false
+    },
+    {
+      "language": "typescript",
+      "domain": "api",
       "supported": false
     }
   ],
   "footnotes": [
-    "TypeScript: web only (the BELLATRIX TypeScript framework has no desktop or mobile component layer)."
+    "TypeScript: web only (the BELLATRIX TypeScript framework has no desktop or mobile component layer and no API module)."
   ],
   "internal": {
     "legend": [
@@ -191,7 +210,8 @@
     ],
     "notes": [
       "No cell is BLOCKED-TOOLCHAIN: .NET, Maven/JDK 19 and Node were available for every compile check.",
-      "In no cell have the generated tests been *run* against a live app yet (§C of the live checklist)."
+      "In no cell have the generated tests been *run* against a live app yet (§C of the live checklist).",
+      "API domain: the template names are checked against the pinned framework sources by template-api-check, but no generated API test project has been compiled or run yet, and the conformance harness has no API fixture (it drives live UI fixtures). API cells are therefore PARTIAL at best."
     ],
     "rows": [
       {
@@ -213,6 +233,12 @@
         "evidence": "same"
       },
       {
+        "language": "csharp",
+        "domain": "api",
+        "label": "C# × api",
+        "evidence": "template names checked against BELLATRIX `src/Bellatrix.Api` at the pinned ref; no generated api project compiled yet"
+      },
+      {
         "language": "java",
         "domain": "desktop",
         "label": "Java × desktop",
@@ -231,6 +257,12 @@
         "evidence": "same"
       },
       {
+        "language": "java",
+        "domain": "api",
+        "label": "Java × api",
+        "evidence": "template names checked against BELLATRIX-Java `bellatrix.api` at the pinned tag; no generated api project compiled yet"
+      },
+      {
         "language": "typescript",
         "domain": "web",
         "label": "TypeScript × web",
@@ -247,6 +279,12 @@
         "domain": "mobile",
         "label": "TypeScript × mobile",
         "evidence": "raw Android driver only, no iOS; only the CLI skills are scaffolded"
+      },
+      {
+        "language": "typescript",
+        "domain": "api",
+        "label": "TypeScript × api",
+        "evidence": "BELLATRIX-JavaScript has no API module (no `@bellatrix/*` api package; `@bellatrix/core/http` is an internal HTTP helper); api is not scaffolded"
       }
     ],
     "cells": [
@@ -683,6 +721,150 @@
         }
       },
       {
+        "language": "csharp",
+        "domain": "api",
+        "agent": "claude",
+        "status": "PARTIAL",
+        "evidence": {
+          "compile": null,
+          "layout": "live use (this repo and the SPECTRA consumer)",
+          "discovery": "NOT APPLICABLE (no UI-state reads in api)",
+          "delegation": "NOT APPLICABLE (no UI-state reads in api)",
+          "conformanceLabel": null,
+          "cliE2E": "NOT APPLICABLE (no CLI verbs for api)",
+          "goldenPath": "NOT RUN",
+          "note": "template-api-check: names exist in src/Bellatrix.Api at the pinned ref; no generated api test project compiled or run."
+        }
+      },
+      {
+        "language": "csharp",
+        "domain": "api",
+        "agent": "copilot",
+        "status": "PARTIAL",
+        "evidence": {
+          "compile": null,
+          "layout": "golden-file pinned native layout; not confirmed live (docs/contributing/LIVE-VERIFICATION-CHECKLIST.md §A)",
+          "discovery": "NOT APPLICABLE (no UI-state reads in api)",
+          "delegation": "NOT APPLICABLE (no UI-state reads in api)",
+          "conformanceLabel": null,
+          "cliE2E": "NOT APPLICABLE (no CLI verbs for api)",
+          "goldenPath": "NOT RUN",
+          "note": "template-api-check: names exist in src/Bellatrix.Api at the pinned ref; no generated api test project compiled or run."
+        }
+      },
+      {
+        "language": "csharp",
+        "domain": "api",
+        "agent": "cursor",
+        "status": "PARTIAL",
+        "evidence": {
+          "compile": null,
+          "layout": "golden-file pinned native layout; not confirmed live (docs/contributing/LIVE-VERIFICATION-CHECKLIST.md §A)",
+          "discovery": "NOT APPLICABLE (no UI-state reads in api)",
+          "delegation": "NOT APPLICABLE (no UI-state reads in api)",
+          "conformanceLabel": null,
+          "cliE2E": "NOT APPLICABLE (no CLI verbs for api)",
+          "goldenPath": "NOT RUN",
+          "note": "template-api-check: names exist in src/Bellatrix.Api at the pinned ref; no generated api test project compiled or run."
+        }
+      },
+      {
+        "language": "csharp",
+        "domain": "api",
+        "agent": "devin",
+        "status": "PARTIAL",
+        "evidence": {
+          "compile": null,
+          "layout": "golden-file pinned native layout; not confirmed live (docs/contributing/LIVE-VERIFICATION-CHECKLIST.md §A)",
+          "discovery": "NOT APPLICABLE (no UI-state reads in api)",
+          "delegation": "NOT APPLICABLE (no UI-state reads in api)",
+          "conformanceLabel": null,
+          "cliE2E": "NOT APPLICABLE (no CLI verbs for api)",
+          "goldenPath": "NOT RUN",
+          "note": "template-api-check: names exist in src/Bellatrix.Api at the pinned ref; no generated api test project compiled or run."
+        }
+      },
+      {
+        "language": "csharp",
+        "domain": "api",
+        "agent": "codex",
+        "status": "PARTIAL",
+        "evidence": {
+          "compile": null,
+          "layout": "golden-file pinned native layout; not confirmed live (docs/contributing/LIVE-VERIFICATION-CHECKLIST.md §A)",
+          "discovery": "NOT APPLICABLE (no UI-state reads in api)",
+          "delegation": "NOT APPLICABLE (no UI-state reads in api)",
+          "conformanceLabel": null,
+          "cliE2E": "NOT APPLICABLE (no CLI verbs for api)",
+          "goldenPath": "NOT RUN",
+          "note": "template-api-check: names exist in src/Bellatrix.Api at the pinned ref; no generated api test project compiled or run."
+        }
+      },
+      {
+        "language": "csharp",
+        "domain": "api",
+        "agent": "gemini",
+        "status": "PARTIAL",
+        "evidence": {
+          "compile": null,
+          "layout": "golden-file pinned native layout; not confirmed live (docs/contributing/LIVE-VERIFICATION-CHECKLIST.md §A)",
+          "discovery": "NOT APPLICABLE (no UI-state reads in api)",
+          "delegation": "NOT APPLICABLE (no UI-state reads in api)",
+          "conformanceLabel": null,
+          "cliE2E": "NOT APPLICABLE (no CLI verbs for api)",
+          "goldenPath": "NOT RUN",
+          "note": "template-api-check: names exist in src/Bellatrix.Api at the pinned ref; no generated api test project compiled or run."
+        }
+      },
+      {
+        "language": "csharp",
+        "domain": "api",
+        "agent": "antigravity",
+        "status": "PARTIAL",
+        "evidence": {
+          "compile": null,
+          "layout": "golden-file pinned native layout; not confirmed live (docs/contributing/LIVE-VERIFICATION-CHECKLIST.md §A)",
+          "discovery": "NOT APPLICABLE (no UI-state reads in api)",
+          "delegation": "NOT APPLICABLE (no UI-state reads in api)",
+          "conformanceLabel": null,
+          "cliE2E": "NOT APPLICABLE (no CLI verbs for api)",
+          "goldenPath": "NOT RUN",
+          "note": "template-api-check: names exist in src/Bellatrix.Api at the pinned ref; no generated api test project compiled or run."
+        }
+      },
+      {
+        "language": "csharp",
+        "domain": "api",
+        "agent": "kiro",
+        "status": "PARTIAL",
+        "evidence": {
+          "compile": null,
+          "layout": "golden-file pinned native layout; not confirmed live (docs/contributing/LIVE-VERIFICATION-CHECKLIST.md §A)",
+          "discovery": "NOT APPLICABLE (no UI-state reads in api)",
+          "delegation": "NOT APPLICABLE (no UI-state reads in api)",
+          "conformanceLabel": null,
+          "cliE2E": "NOT APPLICABLE (no CLI verbs for api)",
+          "goldenPath": "NOT RUN",
+          "note": "template-api-check: names exist in src/Bellatrix.Api at the pinned ref; no generated api test project compiled or run."
+        }
+      },
+      {
+        "language": "csharp",
+        "domain": "api",
+        "agent": "opencode",
+        "status": "PARTIAL",
+        "evidence": {
+          "compile": null,
+          "layout": "golden-file pinned native layout; not confirmed live (docs/contributing/LIVE-VERIFICATION-CHECKLIST.md §A)",
+          "discovery": "NOT APPLICABLE (no UI-state reads in api)",
+          "delegation": "NOT APPLICABLE (no UI-state reads in api)",
+          "conformanceLabel": null,
+          "cliE2E": "NOT APPLICABLE (no CLI verbs for api)",
+          "goldenPath": "NOT RUN",
+          "note": "template-api-check: names exist in src/Bellatrix.Api at the pinned ref; no generated api test project compiled or run."
+        }
+      },
+      {
         "language": "java",
         "domain": "desktop",
         "agent": "claude",
@@ -1115,6 +1297,150 @@
         }
       },
       {
+        "language": "java",
+        "domain": "api",
+        "agent": "claude",
+        "status": "PARTIAL",
+        "evidence": {
+          "compile": null,
+          "layout": "live use (this repo and the SPECTRA consumer)",
+          "discovery": "NOT APPLICABLE (no UI-state reads in api)",
+          "delegation": "NOT APPLICABLE (no UI-state reads in api)",
+          "conformanceLabel": null,
+          "cliE2E": "NOT APPLICABLE (no CLI verbs for api)",
+          "goldenPath": "NOT RUN",
+          "note": "template-api-check: names exist in bellatrix.api at the pinned tag; no generated api test project compiled or run."
+        }
+      },
+      {
+        "language": "java",
+        "domain": "api",
+        "agent": "copilot",
+        "status": "PARTIAL",
+        "evidence": {
+          "compile": null,
+          "layout": "golden-file pinned native layout; not confirmed live (docs/contributing/LIVE-VERIFICATION-CHECKLIST.md §A)",
+          "discovery": "NOT APPLICABLE (no UI-state reads in api)",
+          "delegation": "NOT APPLICABLE (no UI-state reads in api)",
+          "conformanceLabel": null,
+          "cliE2E": "NOT APPLICABLE (no CLI verbs for api)",
+          "goldenPath": "NOT RUN",
+          "note": "template-api-check: names exist in bellatrix.api at the pinned tag; no generated api test project compiled or run."
+        }
+      },
+      {
+        "language": "java",
+        "domain": "api",
+        "agent": "cursor",
+        "status": "PARTIAL",
+        "evidence": {
+          "compile": null,
+          "layout": "golden-file pinned native layout; not confirmed live (docs/contributing/LIVE-VERIFICATION-CHECKLIST.md §A)",
+          "discovery": "NOT APPLICABLE (no UI-state reads in api)",
+          "delegation": "NOT APPLICABLE (no UI-state reads in api)",
+          "conformanceLabel": null,
+          "cliE2E": "NOT APPLICABLE (no CLI verbs for api)",
+          "goldenPath": "NOT RUN",
+          "note": "template-api-check: names exist in bellatrix.api at the pinned tag; no generated api test project compiled or run."
+        }
+      },
+      {
+        "language": "java",
+        "domain": "api",
+        "agent": "devin",
+        "status": "PARTIAL",
+        "evidence": {
+          "compile": null,
+          "layout": "golden-file pinned native layout; not confirmed live (docs/contributing/LIVE-VERIFICATION-CHECKLIST.md §A)",
+          "discovery": "NOT APPLICABLE (no UI-state reads in api)",
+          "delegation": "NOT APPLICABLE (no UI-state reads in api)",
+          "conformanceLabel": null,
+          "cliE2E": "NOT APPLICABLE (no CLI verbs for api)",
+          "goldenPath": "NOT RUN",
+          "note": "template-api-check: names exist in bellatrix.api at the pinned tag; no generated api test project compiled or run."
+        }
+      },
+      {
+        "language": "java",
+        "domain": "api",
+        "agent": "codex",
+        "status": "PARTIAL",
+        "evidence": {
+          "compile": null,
+          "layout": "golden-file pinned native layout; not confirmed live (docs/contributing/LIVE-VERIFICATION-CHECKLIST.md §A)",
+          "discovery": "NOT APPLICABLE (no UI-state reads in api)",
+          "delegation": "NOT APPLICABLE (no UI-state reads in api)",
+          "conformanceLabel": null,
+          "cliE2E": "NOT APPLICABLE (no CLI verbs for api)",
+          "goldenPath": "NOT RUN",
+          "note": "template-api-check: names exist in bellatrix.api at the pinned tag; no generated api test project compiled or run."
+        }
+      },
+      {
+        "language": "java",
+        "domain": "api",
+        "agent": "gemini",
+        "status": "PARTIAL",
+        "evidence": {
+          "compile": null,
+          "layout": "golden-file pinned native layout; not confirmed live (docs/contributing/LIVE-VERIFICATION-CHECKLIST.md §A)",
+          "discovery": "NOT APPLICABLE (no UI-state reads in api)",
+          "delegation": "NOT APPLICABLE (no UI-state reads in api)",
+          "conformanceLabel": null,
+          "cliE2E": "NOT APPLICABLE (no CLI verbs for api)",
+          "goldenPath": "NOT RUN",
+          "note": "template-api-check: names exist in bellatrix.api at the pinned tag; no generated api test project compiled or run."
+        }
+      },
+      {
+        "language": "java",
+        "domain": "api",
+        "agent": "antigravity",
+        "status": "PARTIAL",
+        "evidence": {
+          "compile": null,
+          "layout": "golden-file pinned native layout; not confirmed live (docs/contributing/LIVE-VERIFICATION-CHECKLIST.md §A)",
+          "discovery": "NOT APPLICABLE (no UI-state reads in api)",
+          "delegation": "NOT APPLICABLE (no UI-state reads in api)",
+          "conformanceLabel": null,
+          "cliE2E": "NOT APPLICABLE (no CLI verbs for api)",
+          "goldenPath": "NOT RUN",
+          "note": "template-api-check: names exist in bellatrix.api at the pinned tag; no generated api test project compiled or run."
+        }
+      },
+      {
+        "language": "java",
+        "domain": "api",
+        "agent": "kiro",
+        "status": "PARTIAL",
+        "evidence": {
+          "compile": null,
+          "layout": "golden-file pinned native layout; not confirmed live (docs/contributing/LIVE-VERIFICATION-CHECKLIST.md §A)",
+          "discovery": "NOT APPLICABLE (no UI-state reads in api)",
+          "delegation": "NOT APPLICABLE (no UI-state reads in api)",
+          "conformanceLabel": null,
+          "cliE2E": "NOT APPLICABLE (no CLI verbs for api)",
+          "goldenPath": "NOT RUN",
+          "note": "template-api-check: names exist in bellatrix.api at the pinned tag; no generated api test project compiled or run."
+        }
+      },
+      {
+        "language": "java",
+        "domain": "api",
+        "agent": "opencode",
+        "status": "PARTIAL",
+        "evidence": {
+          "compile": null,
+          "layout": "golden-file pinned native layout; not confirmed live (docs/contributing/LIVE-VERIFICATION-CHECKLIST.md §A)",
+          "discovery": "NOT APPLICABLE (no UI-state reads in api)",
+          "delegation": "NOT APPLICABLE (no UI-state reads in api)",
+          "conformanceLabel": null,
+          "cliE2E": "NOT APPLICABLE (no CLI verbs for api)",
+          "goldenPath": "NOT RUN",
+          "note": "template-api-check: names exist in bellatrix.api at the pinned tag; no generated api test project compiled or run."
+        }
+      },
+      {
         "language": "typescript",
         "domain": "desktop",
         "agent": "claude",
@@ -1544,6 +1870,150 @@
           "cliE2E": "NOT RUN (no Appium/emulator reachable during v.1)",
           "goldenPath": "NOT RUN",
           "note": null
+        }
+      },
+      {
+        "language": "typescript",
+        "domain": "api",
+        "agent": "claude",
+        "status": "MISSING (framework)",
+        "evidence": {
+          "compile": null,
+          "layout": "live use (this repo and the SPECTRA consumer)",
+          "discovery": "NOT APPLICABLE (no UI-state reads in api)",
+          "delegation": "NOT APPLICABLE (no UI-state reads in api)",
+          "conformanceLabel": null,
+          "cliE2E": "NOT APPLICABLE (no CLI verbs for api)",
+          "goldenPath": "NOT RUN",
+          "note": "BELLATRIX-JavaScript has no API module."
+        }
+      },
+      {
+        "language": "typescript",
+        "domain": "api",
+        "agent": "copilot",
+        "status": "MISSING (framework)",
+        "evidence": {
+          "compile": null,
+          "layout": "golden-file pinned native layout; not confirmed live (docs/contributing/LIVE-VERIFICATION-CHECKLIST.md §A)",
+          "discovery": "NOT APPLICABLE (no UI-state reads in api)",
+          "delegation": "NOT APPLICABLE (no UI-state reads in api)",
+          "conformanceLabel": null,
+          "cliE2E": "NOT APPLICABLE (no CLI verbs for api)",
+          "goldenPath": "NOT RUN",
+          "note": "BELLATRIX-JavaScript has no API module."
+        }
+      },
+      {
+        "language": "typescript",
+        "domain": "api",
+        "agent": "cursor",
+        "status": "MISSING (framework)",
+        "evidence": {
+          "compile": null,
+          "layout": "golden-file pinned native layout; not confirmed live (docs/contributing/LIVE-VERIFICATION-CHECKLIST.md §A)",
+          "discovery": "NOT APPLICABLE (no UI-state reads in api)",
+          "delegation": "NOT APPLICABLE (no UI-state reads in api)",
+          "conformanceLabel": null,
+          "cliE2E": "NOT APPLICABLE (no CLI verbs for api)",
+          "goldenPath": "NOT RUN",
+          "note": "BELLATRIX-JavaScript has no API module."
+        }
+      },
+      {
+        "language": "typescript",
+        "domain": "api",
+        "agent": "devin",
+        "status": "MISSING (framework)",
+        "evidence": {
+          "compile": null,
+          "layout": "golden-file pinned native layout; not confirmed live (docs/contributing/LIVE-VERIFICATION-CHECKLIST.md §A)",
+          "discovery": "NOT APPLICABLE (no UI-state reads in api)",
+          "delegation": "NOT APPLICABLE (no UI-state reads in api)",
+          "conformanceLabel": null,
+          "cliE2E": "NOT APPLICABLE (no CLI verbs for api)",
+          "goldenPath": "NOT RUN",
+          "note": "BELLATRIX-JavaScript has no API module."
+        }
+      },
+      {
+        "language": "typescript",
+        "domain": "api",
+        "agent": "codex",
+        "status": "MISSING (framework)",
+        "evidence": {
+          "compile": null,
+          "layout": "golden-file pinned native layout; not confirmed live (docs/contributing/LIVE-VERIFICATION-CHECKLIST.md §A)",
+          "discovery": "NOT APPLICABLE (no UI-state reads in api)",
+          "delegation": "NOT APPLICABLE (no UI-state reads in api)",
+          "conformanceLabel": null,
+          "cliE2E": "NOT APPLICABLE (no CLI verbs for api)",
+          "goldenPath": "NOT RUN",
+          "note": "BELLATRIX-JavaScript has no API module."
+        }
+      },
+      {
+        "language": "typescript",
+        "domain": "api",
+        "agent": "gemini",
+        "status": "MISSING (framework)",
+        "evidence": {
+          "compile": null,
+          "layout": "golden-file pinned native layout; not confirmed live (docs/contributing/LIVE-VERIFICATION-CHECKLIST.md §A)",
+          "discovery": "NOT APPLICABLE (no UI-state reads in api)",
+          "delegation": "NOT APPLICABLE (no UI-state reads in api)",
+          "conformanceLabel": null,
+          "cliE2E": "NOT APPLICABLE (no CLI verbs for api)",
+          "goldenPath": "NOT RUN",
+          "note": "BELLATRIX-JavaScript has no API module."
+        }
+      },
+      {
+        "language": "typescript",
+        "domain": "api",
+        "agent": "antigravity",
+        "status": "MISSING (framework)",
+        "evidence": {
+          "compile": null,
+          "layout": "golden-file pinned native layout; not confirmed live (docs/contributing/LIVE-VERIFICATION-CHECKLIST.md §A)",
+          "discovery": "NOT APPLICABLE (no UI-state reads in api)",
+          "delegation": "NOT APPLICABLE (no UI-state reads in api)",
+          "conformanceLabel": null,
+          "cliE2E": "NOT APPLICABLE (no CLI verbs for api)",
+          "goldenPath": "NOT RUN",
+          "note": "BELLATRIX-JavaScript has no API module."
+        }
+      },
+      {
+        "language": "typescript",
+        "domain": "api",
+        "agent": "kiro",
+        "status": "MISSING (framework)",
+        "evidence": {
+          "compile": null,
+          "layout": "golden-file pinned native layout; not confirmed live (docs/contributing/LIVE-VERIFICATION-CHECKLIST.md §A)",
+          "discovery": "NOT APPLICABLE (no UI-state reads in api)",
+          "delegation": "NOT APPLICABLE (no UI-state reads in api)",
+          "conformanceLabel": null,
+          "cliE2E": "NOT APPLICABLE (no CLI verbs for api)",
+          "goldenPath": "NOT RUN",
+          "note": "BELLATRIX-JavaScript has no API module."
+        }
+      },
+      {
+        "language": "typescript",
+        "domain": "api",
+        "agent": "opencode",
+        "status": "MISSING (framework)",
+        "evidence": {
+          "compile": null,
+          "layout": "golden-file pinned native layout; not confirmed live (docs/contributing/LIVE-VERIFICATION-CHECKLIST.md §A)",
+          "discovery": "NOT APPLICABLE (no UI-state reads in api)",
+          "delegation": "NOT APPLICABLE (no UI-state reads in api)",
+          "conformanceLabel": null,
+          "cliE2E": "NOT APPLICABLE (no CLI verbs for api)",
+          "goldenPath": "NOT RUN",
+          "note": "BELLATRIX-JavaScript has no API module."
         }
       }
     ]
