@@ -23,6 +23,7 @@ MSTest:
 
 ```csharp
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using RestSharp;
 
 [TestMethod]
 [DataRow("api/Albums/10", 10)]
@@ -39,6 +40,7 @@ NUnit:
 
 ```csharp
 using NUnit.Framework;
+using RestSharp;
 
 [TestCase("api/Albums/10", 10)]
 [TestCase("api/Albums/11", 11)]

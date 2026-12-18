@@ -24,6 +24,11 @@ All generated API tests and models go into the BELLATRIX-Java API test project n
 Usage (one per method; stacking two does not compile):
 
 ```java
+import static org.hamcrest.Matchers.equalTo;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+import {project.rootNamespace}.common.ManualTestCase;
+
 @Test
 @ManualTestCase("TC-310")
 @Tag("Smoke")

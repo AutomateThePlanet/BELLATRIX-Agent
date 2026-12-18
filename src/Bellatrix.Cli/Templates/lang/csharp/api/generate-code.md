@@ -24,6 +24,11 @@ All generated API tests, models and helpers go into the BELLATRIX API test proje
 The TC-ID marker is the project's `[ManualTestCase("TC-XXX")]` attribute (`ManualTestCaseAttribute.cs`, definition in `bellatrix-api-project-structure`; create it once if it does not exist). It is NOT `[TestCase]` / `[DataRow]`, which parameterize.
 
 ```csharp
+using System.Net;
+using Bellatrix.Api;
+using Microsoft.VisualStudio.TestTools.UnitTesting;           // NUnit: using NUnit.Framework;
+using RestSharp;
+
 /// <summary>
 /// Automates SPECTRA TC-310: Get an album by id
 /// Source: docs/albums.md

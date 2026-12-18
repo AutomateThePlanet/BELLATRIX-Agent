@@ -26,6 +26,11 @@ All generated API tests and models go into the BELLATRIX-Java API test project n
 The TC-ID marker is the project's `@ManualTestCase("TC-XXX")` annotation (`common/ManualTestCase.java`, definition in `bellatrix-api-project-structure`; BELLATRIX-Java has no built-in string version, create it once if it does not exist). It is NOT `@ParameterizedTest` / `@DataProvider`, which parameterize.
 
 ```java
+import static org.hamcrest.Matchers.equalTo;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+import {project.rootNamespace}.common.ManualTestCase;
+
 /**
  * Automates SPECTRA TC-310: Get an album by id
  * Source: docs/albums.md
