@@ -1,5 +1,5 @@
 e51be5ec0e7d4ad4  .bellatrix/bellatrix.instructions.md
-90618dcf20028705  .claude/agents/bellatrix-api-system-tests-generator.md
+b72cfc9938705a9b  .claude/agents/bellatrix-api-system-tests-generator.md
 72efa9ba97ba9fe8  .claude/agents/bellatrix-desktop-locator-specialist.md
 ecbcfadd551e7d5f  .claude/agents/bellatrix-desktop-system-tests-generator.md
 534d8222f955f7bf  .claude/agents/bellatrix-mobile-locator-specialist.md
@@ -7,14 +7,14 @@ ecbcfadd551e7d5f  .claude/agents/bellatrix-desktop-system-tests-generator.md
 588c46ab090b2cbd  .claude/agents/bellatrix-web-locator-specialist.md
 54049fc18c76271f  .claude/agents/bellatrix-web-system-tests-generator.md
 a4ac5e33d3ef6bae  .claude/skills/bellatrix-api-assertions/SKILL.md
-2980bd3504ca0c77  .claude/skills/bellatrix-api-bdd-logging/SKILL.md
+f0bcba23f1b637b0  .claude/skills/bellatrix-api-bdd-logging/SKILL.md
 90336199e2c99e33  .claude/skills/bellatrix-api-client-and-config/SKILL.md
-02d3a96ced937dbf  .claude/skills/bellatrix-api-data-driven-tests/SKILL.md
-3987e7a41eb16c29  .claude/skills/bellatrix-api-generate-code/SKILL.md
+aab472f8d79ca7a5  .claude/skills/bellatrix-api-data-driven-tests/SKILL.md
+1cf6f0a03473168b  .claude/skills/bellatrix-api-generate-code/SKILL.md
 ff323810fbd7b2e7  .claude/skills/bellatrix-api-project-structure/SKILL.md
-7ef79f60afcbcf7b  .claude/skills/bellatrix-api-recipes/SKILL.md
+f58489ae2109b320  .claude/skills/bellatrix-api-recipes/SKILL.md
 84174924a117faf7  .claude/skills/bellatrix-api-requests/SKILL.md
-d3b9a0f1ce37f5e6  .claude/skills/bellatrix-api-test-lifecycle/SKILL.md
+27d0ad0d023039b0  .claude/skills/bellatrix-api-test-lifecycle/SKILL.md
 81567b9727fc76af  .claude/skills/bellatrix-desktop-app-services/SKILL.md
 31ca32b02f2130b9  .claude/skills/bellatrix-desktop-automate-spectra-test/SKILL.md
 71ac36495309084c  .claude/skills/bellatrix-desktop-components/SKILL.md

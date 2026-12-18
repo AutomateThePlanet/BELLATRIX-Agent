@@ -3,10 +3,12 @@
 ## A test class
 
 ```csharp
+using Bellatrix;                                 // the authentication, retry and time attributes
 using Bellatrix.Api;
 using Bellatrix.API.MSTest;                      // or Bellatrix.API.NUnit
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using RestSharp;
+using {project.rootNamespace}.Models;
 
 namespace {project.rootNamespace}.Tests;
 
@@ -56,7 +58,7 @@ Once per class: `TestsArrange()` (set up data, call internal services), then `Te
 |-----------|--------|
 | `[JwtAuthenticationStrategy(token)]`, `[HttpBasicAuthenticationStrategy(user, password)]`, `[OAuth2AuthorizationRequestHeaderAuthenticationStrategy(token)]`, `[OAuth2UriQueryParameterAuthenticationStrategy(token)]` | authenticate every request of the class |
 | `[RetryFailedRequests(3, 200, TimeUnit.Milliseconds)]` | retry failed requests: attempts, pause, unit (`TimeUnit`: `Milliseconds`, `Seconds`, `Minutes`) |
-| `[ExecutionTimeUnder(2)]` (`using Bellatrix.Plugins.Common.ExecutionTime;`) | fail a test that runs longer than the seconds given |
+| `[ExecutionTimeUnder(2)]` | fail a test that runs longer than the seconds given |
 | `[ManualTestCase("TC-XXX")]` | SPECTRA traceability (project attribute, see `bellatrix-api-project-structure`) |
 
 ## Categories

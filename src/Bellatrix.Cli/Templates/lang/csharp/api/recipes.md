@@ -1,6 +1,16 @@
 # BELLATRIX API Recipes (C#)
 
-Complete tests in the shape of the BELLATRIX API samples. Models: `Album` (`AlbumId`, `Title`, `ArtistId`) and `Genre` (`GenreId`, `Name`) are the reader's own classes in `Models/`. The examples use MSTest; for NUnit map the attributes as in `bellatrix-api-test-lifecycle`. Resources are relative to `apiSettings.baseUrl`.
+Complete tests in the shape of the BELLATRIX API samples. Models: `Album` (`AlbumId`, `Title`, `ArtistId`) and `Genre` (`GenreId`, `Name`) are the reader's own classes in `Models/`. The examples use MSTest; for NUnit map the attributes as in `bellatrix-api-test-lifecycle`. Resources are relative to `apiSettings.baseUrl`. All the examples use these imports:
+
+```csharp
+using System.Net;
+using Bellatrix;                                 // the authentication, retry and time attributes, TimeUnit
+using Bellatrix.Api;
+using Bellatrix.API.MSTest;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+using RestSharp;
+using {project.rootNamespace}.Models;
+```
 
 ## 1. Read one entity and check it
 

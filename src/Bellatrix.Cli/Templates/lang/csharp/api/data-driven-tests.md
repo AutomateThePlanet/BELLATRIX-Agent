@@ -19,8 +19,12 @@ var newGenre = _fixture.Create<Genre>();
 
 Use the test framework's feature, one set of inputs per row:
 
+MSTest:
+
 ```csharp
-// MSTest
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+using RestSharp;
+
 [TestMethod]
 [DataRow("api/Albums/10", 10)]
 [DataRow("api/Albums/11", 11)]
@@ -30,8 +34,14 @@ public void GetAlbum_ReturnsRequestedId(string resource, int expectedId)
 
     Assert.AreEqual(expectedId, response.Data.AlbumId);
 }
+```
 
-// NUnit
+NUnit:
+
+```csharp
+using NUnit.Framework;
+using RestSharp;
+
 [TestCase("api/Albums/10", 10)]
 [TestCase("api/Albums/11", 11)]
 public void GetAlbum_ReturnsRequestedId(string resource, int expectedId)

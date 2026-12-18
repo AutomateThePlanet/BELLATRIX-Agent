@@ -50,6 +50,9 @@ Work through this list in order; the release is published by the tag push, so ev
      the templates use against those releases. `release.yml` repeats the check with `-RequireTags` and stops before
      anything is packed or published if a pin is a branch or a commit. Locally:
      `powershell -File scripts/template-api-check.ps1` (see its header for the local clone options).
+   - **API compile smoke.** `release.yml` also runs `scripts/api-compile-smoke.ps1` (C# and Java api examples build against the
+     pinned frameworks, JDK 19 needed) before packing; the `api-compile-smoke` workflow can be started by hand
+     (`workflow_dispatch`) after the pins are updated. Locally: `powershell -File scripts/api-compile-smoke.ps1`.
    - Build, tests, README matrices, pack:
      ```bash
      dotnet build BELLATRIX-Agent.sln

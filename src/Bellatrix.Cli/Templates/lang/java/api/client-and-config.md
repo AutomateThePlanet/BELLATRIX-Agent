@@ -30,6 +30,7 @@ A request with a full URL (`givenRequest().get("https://other.example.test/v2/it
 ## How a test gets its request
 
 ```java
+import org.junit.jupiter.api.Test;
 import solutions.bellatrix.api.infrastructure.junit.ApiTest;
 
 public class AlbumTests extends ApiTest {

@@ -21,6 +21,11 @@ All generated API tests, models and helpers go into the BELLATRIX API test proje
 Usage (one per method, never stacked):
 
 ```csharp
+using System.Net;
+using Bellatrix.Api;
+using Microsoft.VisualStudio.TestTools.UnitTesting;           // NUnit: using NUnit.Framework;
+using RestSharp;
+
 [TestMethod]
 [ManualTestCase("TC-310")]
 [TestCategory("Smoke")]

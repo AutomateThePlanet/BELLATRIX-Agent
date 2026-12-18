@@ -1,0 +1,90 @@
+name: API compile smoke
+
+# Proves that code written from the api skills compiles against the pinned frameworks (AGENTS.md rule 6 checks names,
+# this checks that whole examples build). scripts/api-compile-smoke.ps1 shallow-clones BELLATRIX (C#) and BELLATRIX-Java
+# at the refs in framework-pins.json, runs `bellatrix init --domains api` in a minimal test project, writes the code
+# examples of the emitted skills into it and builds it with the command init recorded. No test is run, no API is called.
+# Separate workflow with path filters, so it does not run on unrelated pull requests: do not make it a required check.
+# release.yml runs the same script before packing.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'src/Bellatrix.Cli/Templates/core/api/**'
+      - 'src/Bellatrix.Cli/Templates/lang/*/api/**'
+      - 'framework-pins.json'
+      - 'scripts/api-compile-smoke.ps1'
+      - '.github/workflows/api-compile-smoke.yml'
+  pull_request:
+    paths:
+      - 'src/Bellatrix.Cli/Templates/core/api/**'
+      - 'src/Bellatrix.Cli/Templates/lang/*/api/**'
+      - 'framework-pins.json'
+      - 'scripts/api-compile-smoke.ps1'
+      - '.github/workflows/api-compile-smoke.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  csharp:
+    # The BELLATRIX C# framework builds and is tested on Windows upstream.
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: C# api examples compile against the pinned BELLATRIX
+        shell: pwsh
+        run: ./scripts/api-compile-smoke.ps1 -Language csharp
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: api-compile-smoke-csharp
+          path: |
+            artifacts/api-compile-smoke/report.md
+            artifacts/api-compile-smoke/*-build.log
+
+  java:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      # BELLATRIX-Java builds with JDK 19 upstream.
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '19'
+
+      # The script keeps the framework build and the project's dependencies in its own Maven repository.
+      - uses: actions/cache@v4
+        with:
+          path: artifacts/api-compile-smoke/m2
+          key: api-smoke-m2-${{ hashFiles('framework-pins.json') }}
+          restore-keys: api-smoke-m2-
+
+      - name: Java api examples compile against the pinned BELLATRIX-Java
+        shell: pwsh
+        run: ./scripts/api-compile-smoke.ps1 -Language java
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: api-compile-smoke-java
+          path: |
+            artifacts/api-compile-smoke/report.md
+            artifacts/api-compile-smoke/*-build.log
