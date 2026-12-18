@@ -26,6 +26,9 @@
          browser-driver binaries. -->
     <PackageReference Include="Selenium.Support" Version="4.55.0" />
     <PackageReference Include="WebDriverManager" Version="2.17.6" />
+    <!-- WebDriverManager 2.17.6 pulls AngleSharp 1.1.2 (GHSA-pgww-w46g-26qg, fixed in 1.5.0); pin the fixed 1.x directly.
+         Drop this line when WebDriverManager ships a fixed dependency. -->
+    <PackageReference Include="AngleSharp" Version="1.11.1" />
     <PackageReference Include="HtmlAgilityPack" Version="1.12.4" />
     <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.16" />
     <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.16" />

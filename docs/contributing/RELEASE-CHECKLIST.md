@@ -44,7 +44,7 @@ Work through this list in order; the release is published by the tag push, so ev
 4. **Install docs.** Change the version in `docs/INSTALL-PREVIEW.md` (the workflow fails without
    `--version <version>` there) and `docs/TESTING.md`.
 5. **Checks.**
-   - **Framework pins.** Update `framework-pins.json` to the framework release tags (C# `5.0.0.0`, Java `4.8.0.0`,
+   - **Framework pins.** Update `framework-pins.json` to the framework release tags (C# `4.6.0.0`, Java `4.8.0.0`,
      TypeScript `v0.1.0` once they exist) and run the `template-api-check` workflow (Actions → Template API check →
      Run workflow, `workflow_dispatch`) green before tagging, even when no template changed: it checks every API name
      the templates use against those releases. `release.yml` repeats the check with `-RequireTags` and stops before
