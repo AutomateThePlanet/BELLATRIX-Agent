@@ -439,7 +439,7 @@ internal static class WebCommands
             ? ua.GetLeftPart(UriPartial.Query) == ub.GetLeftPart(UriPartial.Query)
             : a.Split('#')[0] == b.Split('#')[0];
 
-    private static int PositiveInt(string flag, string? raw, int @default)
+    internal static int PositiveInt(string flag, string? raw, int @default)
         => raw is null
             ? @default
             : int.TryParse(raw, out var n) && n > 0

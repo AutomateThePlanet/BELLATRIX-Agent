@@ -17,8 +17,14 @@ public enum SnapshotLinesQueryMode
     /// <summary>data-testid, data-test or data-qa contains the value.</summary>
     DataTestid,
 
-    /// <summary>The name attribute contains the value.</summary>
+    /// <summary>The name attribute (web) or the printed Name (desktop) contains the value.</summary>
     Name,
+
+    /// <summary>The printed AutomationId contains the value (desktop).</summary>
+    AutomationId,
+
+    /// <summary>The control type (the line's tag) equals the value, ignoring case (desktop).</summary>
+    ControlType,
 
     /// <summary>The role equals the value.</summary>
     Role,
@@ -64,7 +70,9 @@ public static class SnapshotLinesQuery
             SnapshotLinesQueryMode.Text => e => Contains(e.Text, value) || Contains(e.Key("aria-label"), value) || Contains(e.Key("placeholder"), value),
             SnapshotLinesQueryMode.Id => e => Contains(e.Key("id"), value),
             SnapshotLinesQueryMode.DataTestid => e => Contains(e.Key("data-testid"), value) || Contains(e.Key("data-test"), value) || Contains(e.Key("data-qa"), value),
-            SnapshotLinesQueryMode.Name => e => Contains(e.Key("name"), value),
+            SnapshotLinesQueryMode.Name => e => Contains(e.Key("name"), value) || Contains(e.Key("Name"), value),
+            SnapshotLinesQueryMode.AutomationId => e => Contains(e.Key("AutomationId"), value),
+            SnapshotLinesQueryMode.ControlType => e => value is { Length: > 0 } && string.Equals(e.Tag, value, StringComparison.OrdinalIgnoreCase),
             SnapshotLinesQueryMode.Role => e => string.Equals(e.Key("role"), value, StringComparison.OrdinalIgnoreCase) && value is { Length: > 0 },
             SnapshotLinesQueryMode.Grep => GrepPredicate(value),
             _ => _ => false,

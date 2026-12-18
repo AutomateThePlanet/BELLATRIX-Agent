@@ -1,5 +1,5 @@
-using Bellatrix.Execution.Snapshots;
-using HtmlAgilityPack;
+using Bellatrix.Execution.Snapshots.Desktop;
+using Bellatrix.Execution.Snapshots.Lines;
 using Microsoft.Extensions.Logging;
 using OpenQA.Selenium;
 using OpenQA.Selenium.Appium;
@@ -88,129 +88,23 @@ namespace Bellatrix.Execution
         }
 
         /// <summary>
-        /// Gets the current view snapshot for AI analysis using BELLATRIX's approach.
-        /// This method mirrors AppService.GetCurrentViewSnapshot() from Bellatrix.Desktop.
-        /// It parses the WinAppDriver XML and extracts key attributes for each visible element.
+        /// Captures the window as raw "lines v1" records (UIA page source, document order). The single capture point of the
+        /// desktop snapshot: formatting and saving happen elsewhere
+        /// (<see cref="Snapshots.Desktop.DesktopLinesFormatter"/>, <see cref="Snapshots.Desktop.DesktopSnapshotStore"/>).
         /// </summary>
-        public async Task<List<Dictionary<string, object>>> GetViewSnapshotAsync(string sessionId)
+        public async Task<IReadOnlyList<RawElementRecord>> CaptureSnapshotRecordsAsync(string sessionId)
         {
+            await Task.CompletedTask;
             try
             {
                 var driver = _sessionManager.GetDriver(sessionId);
-                return ParsePageSource(driver.PageSource);
+                return DesktopPageSourceParser.Parse(driver.PageSource);
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Failed to get view snapshot for session {SessionId}", sessionId);
                 throw new InvalidOperationException($"Failed to get view snapshot: {ex.Message}", ex);
             }
-        }
-
-        /// <summary>
-        /// Parses WinAppDriver/NovaWindows page-source XML into the compact snapshot node list. Pure (no driver),
-        /// so recorded or synthetic page sources go through exactly the production parsing — this is how the
-        /// conformance fixtures under <c>tests/fixtures/snapshots/</c> are generated.
-        /// </summary>
-        internal static List<Dictionary<string, object>> ParsePageSource(string sourceXml)
-        {
-            var doc = new HtmlDocument();
-            doc.LoadHtml(sourceXml);
-
-            var nodes = doc.DocumentNode.SelectNodes("//*");
-            if (nodes == null || nodes.Count == 0)
-            {
-                return new List<Dictionary<string, object>>();
-            }
-
-            var elements = new List<Dictionary<string, object>>();
-
-            foreach (var node in nodes)
-            {
-                // OriginalName: HtmlAgilityPack lowercases Name ("ListItem" → "listitem"), and UIA XPath is case-sensitive.
-                var dict = BuildElementDictionary(node.OriginalName, attr => node.GetAttributeValue(attr, null));
-                if (dict != null)
-                {
-                    elements.Add(dict);
-                }
-            }
-
-            return elements;
-        }
-
-        /// <summary>
-        /// Builds the compact snapshot dictionary for a single UIA node, or returns <c>null</c> when the
-        /// node should be pruned for context economy. Pure over an attribute lookup so it is unit-testable
-        /// without a live driver. <paramref name="getAttr"/> returns the raw attribute value (or null).
-        /// </summary>
-        /// <remarks>
-        /// Retention rule: keep a node when it has a <c>Name</c> OR an <c>AutomationId</c> OR is an
-        /// actionable control type (<see cref="SnapshotQuery.IsInteractive"/>). A ControlType-only
-        /// interactive control (no Name/AutomationId) MUST be kept so locators can still reach it.
-        /// Pure non-interactive chrome with no identity (Pane/Group/Text containers) is dropped.
-        /// </remarks>
-        internal static Dictionary<string, object>? BuildElementDictionary(string tagName, Func<string, string?> getAttr)
-        {
-            var automationId = getAttr("AutomationId");
-            var name = getAttr("Name");
-
-            var dict = new Dictionary<string, object>();
-
-            // Always include tag (PascalCase for WinAppDriver XPath compatibility)
-            dict["Tag"] = char.ToUpper(tagName[0]) + tagName.Substring(1);
-
-            // Always include ControlType: resolves the consumer
-            // `AutomationId > Name > ControlType > ClassName` assumption. Falls back to the
-            // PascalCased tag when the driver does not surface an explicit ControlType.
-            var controlType = getAttr("ControlType");
-            dict["ControlType"] = !string.IsNullOrWhiteSpace(controlType) ? controlType : dict["Tag"];
-
-            // Prune only nameless, AutomationId-less, non-interactive chrome (preserves context economy
-            // while keeping ControlType-only interactive controls reachable).
-            if (string.IsNullOrWhiteSpace(name) && string.IsNullOrWhiteSpace(automationId)
-                && !SnapshotQuery.IsInteractive(dict))
-            {
-                return null;
-            }
-
-            // Core identity fields — only include if non-empty
-            AddIfNotEmpty(dict, "AutomationId", automationId);
-            AddIfNotEmpty(dict, "Name", name);
-            AddIfNotEmpty(dict, "ClassName", getAttr("ClassName"));
-
-            // State fields — only include non-default values
-            var isEnabled = ParseNullableBool(getAttr("IsEnabled"));
-            if (isEnabled == false) dict["IsEnabled"] = false; // Only show when disabled
-
-            var isOffscreen = ParseNullableBool(getAttr("IsOffscreen"));
-            if (isOffscreen == true) dict["IsOffscreen"] = true; // Only show when offscreen
-
-            var isPassword = ParseNullableBool(getAttr("IsPassword"));
-            if (isPassword == true) dict["IsPassword"] = true;
-
-            var isSelected = ParseNullableBool(getAttr("IsSelected"));
-            if (isSelected == true) dict["IsSelected"] = true;
-
-            AddIfNotEmpty(dict, "Value", getAttr("Value.Value") ?? getAttr("Value"));
-            AddIfNotEmpty(dict, "HelpText", getAttr("HelpText"));
-            AddIfNotEmpty(dict, "ToggleState", getAttr("ToggleState"));
-            AddIfNotEmpty(dict, "ExpandCollapseState", getAttr("ExpandCollapseState"));
-
-            return dict;
-        }
-
-        private static void AddIfNotEmpty(Dictionary<string, object> dict, string key, string? value)
-        {
-            if (!string.IsNullOrWhiteSpace(value))
-                dict[key] = value;
-        }
-
-        private static bool? ParseNullableBool(string? value)
-        {
-            if (value == null)
-                return null;
-            if (bool.TryParse(value, out var result))
-                return result;
-            return null;
         }
 
         #endregion

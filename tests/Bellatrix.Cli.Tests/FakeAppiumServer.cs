@@ -31,6 +31,12 @@ public sealed class FakeAppiumServer : IDisposable
     /// used to exercise <c>DesktopSessionManager</c>'s window-lookup retry-exhaustion path.</summary>
     public bool AlwaysFailFindElement { get; set; }
 
+    /// <summary>The page source (<c>GET /source</c>) the server returns; default an empty window.</summary>
+    public volatile string PageSource = "<Window/>";
+
+    /// <summary>The window title (<c>GET /title</c>) the server returns.</summary>
+    public volatile string Title = "FakeWindowTitle";
+
     public FakeAppiumServer()
     {
         var port = GetFreeTcpPort();
@@ -131,11 +137,11 @@ public sealed class FakeAppiumServer : IDisposable
         }
         else if (path.EndsWith("/title", StringComparison.Ordinal))
         {
-            json = "{\"value\":\"FakeWindowTitle\"}";
+            json = "{\"value\":" + System.Text.Json.JsonSerializer.Serialize(Title) + "}";
         }
         else if (path.EndsWith("/source", StringComparison.Ordinal))
         {
-            json = "{\"value\":\"<Window/>\"}";
+            json = "{\"value\":" + System.Text.Json.JsonSerializer.Serialize(PageSource) + "}";
         }
         else if (path.EndsWith("/screenshot", StringComparison.Ordinal))
         {

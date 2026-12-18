@@ -17,7 +17,7 @@ public class DesktopE2ETests
         Assert.False(string.IsNullOrEmpty(sessionId));
 
         var snap = cli.Run("desktop", "snapshot", "--session", "calc", "--json").Ok;
-        Assert.True(snap.GetProperty("elementCount").GetInt32() > 0);
+        Assert.True(snap.GetProperty("lineCount").GetInt32() > 0);
         var path = snap.GetProperty("path").GetString()!;
         Assert.True(File.Exists(path), $"snapshot file missing: {path}");
 

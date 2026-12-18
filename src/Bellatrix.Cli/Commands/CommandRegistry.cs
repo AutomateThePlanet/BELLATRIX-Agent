@@ -145,6 +145,37 @@ internal static class Flags
     public static readonly FlagSpec WebFindInteractive = Switch("interactive-only", "Only interactive lines.");
     public static readonly FlagSpec WebFindText = Value("text", "<text>", "Lines whose text, aria-label or placeholder contains the value.");
 
+    // ----- desktop: "lines v1" (docs/snapshot-lines-v1.md, "Desktop (UIA)") -----
+
+    public const string DesktopSnapshotOutput =
+        "{path, sessionId, lineCount, totalLines, approxTokens, truncated, summary{interactive, topControlTypes}} (.lines.txt + .records.json saved) "
+        + "| --inline: {path, lines[], lineCount, totalLines, approxTokens, truncated} "
+        + "| --grep/--interactive-only: the reference plus matches{lines[], count, total, truncated, query}";
+
+    public const string DesktopFindOutput = "{lines[], count, total, truncated, query{mode, value}, snapshot (the saved .lines.txt; a live find saves one)}";
+
+    public static readonly FlagSpec DesktopIncludeBrittle = Switch("include-brittle",
+        "Also print interactive controls whose only handle is a generated AutomationId or ClassName, as ~AutomationId=<token> / ~ClassName=<token> lines (for `locator --allow-brittle`). Default: off.");
+
+    public static readonly IReadOnlyList<FlagSpec> DesktopSnapshotCapture = new[]
+    {
+        Switch("inline", "Return the lines in the reply as well (guarded: needs --allow-large). The pair is saved too, so every printed ref stays resolvable."),
+        AllowLarge,
+        Value("grep", "<regex>", "Reply with only the lines whose printed fields match the regex (the full pair is still saved)."),
+        Switch("interactive-only", "Reply with only the interactive lines (the full pair is still saved)."),
+        WebMax,
+        Value("max-lines", "<n>", "Cap the saved .lines.txt (and --inline) at n lines and set truncated; queries still see the whole window. Default: no cap."),
+        WebKeep,
+        DesktopIncludeBrittle,
+    };
+
+    public static readonly FlagSpec DesktopSnapshotFileFlag = Value("snapshot", "<path>",
+        "Query a saved snapshot (its .lines.txt or .records.json) instead of the live window (no driver needed). From `bellatrix desktop snapshot`.");
+
+    public static readonly FlagSpec DesktopFindGrep = Value("grep", "<regex>", "Lines whose printed fields (control type, AutomationId, Name, ClassName) match the regex.");
+    public static readonly FlagSpec DesktopFindInteractive = Switch("interactive-only", "Only interactive lines.");
+    public static readonly FlagSpec DesktopFindText = Value("text", "<text>", "Lines whose Name contains the value.");
+
     public static readonly FlagSpec FindGrep = Value("grep", "<regex>", "Nodes whose attributes match the regex.");
     public static readonly FlagSpec FindInteractive = Switch("interactive-only", "Only interactive nodes.");
     public static readonly FlagSpec FindText = Value("text", "<text>", "Nodes whose text contains the value.");

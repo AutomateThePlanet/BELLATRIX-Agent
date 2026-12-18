@@ -1,11 +1,12 @@
 {
-  "fixture": "desktop-calculator.json",
+  "fixture": "desktop-calculator.lines.txt",
   "domain": "desktop",
   "synthetic": true,
   "source": "desktop-calculator.page-source.xml",
-  "parser": "Bellatrix.Execution.DesktopService.ParsePageSource (production parser; regenerate: BELLATRIX_UPDATE_FIXTURES=1)",
+  "parser": "Bellatrix.Execution.Snapshots.Desktop.DesktopPageSourceParser + DesktopSnapshotStore.Save (production code; regenerate: BELLATRIX_UPDATE_FIXTURES=1)",
+  "window": "Calculator",
   "recordedWith": null,
-  "note": "Synthetic WinAppDriver page source for Windows Calculator (Standard mode) with the real AutomationIds. Replace with a live recording via scripts/record-fixtures.ps1. Snapshot file = bare node array exactly as `bellatrix <domain> snapshot` writes it, so `find --snapshot` loads it unchanged.",
+  "note": "Synthetic WinAppDriver page source for Windows Calculator (Standard mode) with the real AutomationIds. Replace with a live recording via scripts/record-fixtures.ps1. The snapshot is the lines v1 pair exactly as `bellatrix desktop snapshot` writes it (.lines.txt + .records.json), so `find --snapshot` loads it unchanged.",
   "targets": [
     {
       "id": "equals",
