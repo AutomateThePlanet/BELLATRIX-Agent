@@ -13,6 +13,9 @@ internal sealed record FlagSpec(string Name, string Description)
 
     public bool Required { get; init; }
 
+    /// <summary>A flag that may also be given as the bare word after the command (<c>bellatrix add-domain web</c>).</summary>
+    public bool Positional { get; init; }
+
     public string? Default { get; init; }
 
     public IReadOnlyList<string>? Allowed { get; init; }
@@ -201,6 +204,7 @@ internal static class CommandRegistry
         [0] = "Success; the success JSON on stdout is the contract.",
         [1] = "Error; stdout is {\"error\":{\"code\",\"message\"}} (e.g. usage, unknown_verb, session_not_found, driver_unreachable).",
         [2] = "Usage error in agent, language or project selection (init: unknown/ambiguous --agent, --language or test project; a bad --project / --test-cases-dir).",
+        [3] = "Conflict: files that BELLATRIX did not write already exist at scaffold paths (init skipped them and wrote the rest, stdout is the normal result with conflicts[]; --regenerate overwrites them).",
     };
 
     internal static readonly IReadOnlyList<FlagSpec> InitFlags = Flags.Of(
@@ -212,9 +216,9 @@ internal static class CommandRegistry
             allowed: LanguageSelection.Known.ToArray()),
         Flags.Value("domains", "<d[,d,...]>", "Domains to scaffold (api: C# and Java only).", @default: "desktop,web,mobile,api", allowed: new[] { "desktop", "web", "mobile", "api" }),
         Flags.Value("out", "<dir>", "Repository root to scaffold into.", @default: "current directory"),
-        Flags.Switch("regenerate", "Overwrite files you edited (otherwise they are skipped and reported)."),
+        Flags.Switch("regenerate", "Overwrite files you edited and files BELLATRIX did not write (otherwise they are skipped and reported; the latter exit 3). Every overwritten path is listed in overwritten[]."),
         Flags.AliasOf(Flags.Switch("regenerate", ""), "force"),
-        Flags.Switch("dry-run", "Report what would be written; change nothing."),
+        Flags.Switch("dry-run", "Report every file init would create, update, record, skip or remove, with the reason (plan[]); change nothing."),
         Flags.Value("template-source", "<dir>", "Render your own template folder (same layout as the built-in templates) instead of the BELLATRIX templates."),
         Flags.Value("prefix", "<prefix>", "Namespace for --template-source output (skills, agents, fragment, manifests). Default: inferred from the folder."),
         Flags.Value("project", "<path | d=path,...>", "Your BELLATRIX test project file (.csproj, pom.xml, build.gradle, package.json) for every domain, or per domain " +
@@ -222,13 +226,17 @@ internal static class CommandRegistry
         Flags.Value("test-cases-dir", "<dir | d=dir,...>", "Folder of your test-case files ({dir}/{suite}/TC-{id}.md), or per domain. " +
                                                           "Default: spectra.config.json tests.dir, else test-cases; recorded in .bellatrix/config.json."));
 
-    private const string InitOutput = "{agents[], language, domains[], emitted[], skipped[], removed[], registered, mcpRemoved[], perAgent{}, decisions[], unsupported[], warnings[], dryRun, config{path, status, values, commit, warnings[]}, ...}";
+    private const string InitOutput = "{agents[], language, domains[], emitted[], skipped[], removed[], registered, mcpRemoved[], perAgent{}, decisions[], unsupported[], warnings[], dryRun, config{path, status, values, commit, warnings[]}, plan[{path, action, reason, agents[]}], conflicts[], overwritten[], ...}";
 
     public static readonly IReadOnlyList<CommandSpec<CommandContext>> TopLevel = new CommandSpec<CommandContext>[]
     {
         new(null, "init", "Scaffold the BELLATRIX skills, subagents and instruction fragment for your AI agent(s) into this repo.", ScaffoldCommand.Run)
         {
             Aliases = new[] { "update-skills" }, Flags = InitFlags, Output = InitOutput,
+        },
+        new(null, "add-domain", "Add one domain (desktop, web, mobile or api) to a project that bellatrix init already scaffolded, for every agent in its manifests.", AddDomainCommand.Run)
+        {
+            Flags = AddDomainCommand.AddDomainFlags, Output = AddDomainCommand.Output,
         },
         new(null, "sessions", "List the persisted sessions of every domain, or prune stale ones.", SessionsCommand.Run)
         {
@@ -262,7 +270,7 @@ internal static class CommandRegistry
     public static IReadOnlySet<string> RoutedNames(string? domain)
         => new HashSet<string>(For(domain).SelectMany(s => s.RoutedNames), StringComparer.OrdinalIgnoreCase);
 
-    public const string Usage = "bellatrix <init|sessions|version|help> [--flag value] | bellatrix config <show|validate> | bellatrix <desktop|web|mobile> <verb> [--flag value] | bellatrix <domain> help";
+    public const string Usage = "bellatrix <init|add-domain|sessions|version|help> [--flag value] | bellatrix config <show|validate> | bellatrix <desktop|web|mobile> <verb> [--flag value] | bellatrix <domain> help";
 
     /// <summary>The usage line of one command: <c>bellatrix [&lt;domain&gt;] &lt;name&gt; [--flag value]</c>.</summary>
     public static string UsageOf(CommandSpec spec)
@@ -339,6 +347,7 @@ internal static class CommandRegistry
         @default = f.Default,
         allowed = f.Allowed,
         deprecatedAliasOf = f.DeprecatedAliasOf,
+        positional = f.Positional,
         description = f.Description,
     };
 

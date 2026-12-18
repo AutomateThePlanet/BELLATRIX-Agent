@@ -1,4 +1,5 @@
 using System.Text;
+using System.Text.Json.Serialization;
 using Bellatrix.Cli.Config;
 using Bellatrix.Cli.Output;
 using Bellatrix.Cli.Scaffolding;
@@ -44,7 +45,10 @@ internal static class ScaffoldCommand
     private static readonly string[] LegacyMcpConfigFiles = { ".mcp.json", ".vscode/mcp.json", ".claude/settings.json" };
 
     /// <summary>The scaffoldable BELLATRIX domains. <c>--domains</c> selects a subset (default: all).</summary>
-    private static readonly string[] KnownDomains = { "desktop", "web", "mobile", "api" };
+    internal static readonly string[] KnownDomains = { "desktop", "web", "mobile", "api" };
+
+    /// <summary>Exit code: files that are not BELLATRIX's to overwrite were found (init skipped them; add-domain wrote nothing).</summary>
+    internal const int ExitConflict = 3;
 
     public static async Task<int> Run(CommandContext ctx)
     {
@@ -111,10 +115,18 @@ internal static class ScaffoldCommand
             throw new CliException("usage", "--project and --test-cases-dir apply to the built-in BELLATRIX templates, not to --template-source.");
         }
 
-        var result = Scaffold(root, string.Join(",", agents), regenerate, profile, templateSource, domains, dryRun, language);
+        var framework = CustomTemplateSource.IsCustom(profile) ? null : FrameworkDetector.Describe(root, language, config?.Document);
+        var result = Scaffold(root, string.Join(",", agents), regenerate, profile, templateSource, domains, dryRun, language, framework: framework);
         if (config is not null)
         {
             result = WithConfig(result, config, root, dryRun);
+        }
+
+        // Exit 3: files that BELLATRIX never wrote were left alone (nothing is reported as a failure of a dry run).
+        if (result.conflicts is { Length: > 0 } && !dryRun)
+        {
+            Console.Error.WriteLine($"[bellatrix init] {result.conflicts.Length} file(s) were not written because they already exist and no manifest records them. Move them, or re-run with --regenerate to overwrite.");
+            return JsonOutput.Result(result, ExitConflict);
         }
 
         return JsonOutput.Success(result);
@@ -204,7 +216,9 @@ internal static class ScaffoldCommand
     /// (first agent), <c>emitted</c>/<c>skipped</c> (distinct paths across agents), <c>registered</c> (first agent's
     /// fragment), <c>mcpMerged</c> (always empty), <c>mandatesDelegation</c> and <c>mcpRemoved</c> keep the
     /// pre-2.2 shape. <c>config</c> (3.2) reports <c>.bellatrix/config.json</c>: path, status
-    /// (created|merged|unchanged|replaced|kept-invalid), values, commit (always true) and warnings.
+    /// (created|merged|unchanged|replaced|kept-invalid), values, commit (always true) and warnings. <c>plan</c> lists every
+    /// path with its action and reason (also for <c>--dry-run</c>), <c>conflicts</c> the files skipped because BELLATRIX never
+    /// wrote them (exit 3), <c>overwritten</c> the files <c>--regenerate</c> replaced.
     /// </summary>
     internal sealed record ScaffoldResult(
         string target,
@@ -223,7 +237,21 @@ internal static class ScaffoldCommand
         string language,
         string[] unsupported,
         string[] warnings,
-        ConfigOutcome? config = null);
+        ConfigOutcome? config = null,
+        PlanEntry[]? plan = null,
+        string[]? conflicts = null,
+        string[]? overwritten = null,
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? addedDomain = null,
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] bool? alreadyInstalled = null);
+
+    /// <summary>One row of the plan: what happens to a path and why (<c>plan[]</c> in the result JSON).</summary>
+    /// <remarks>
+    /// <c>action</c> is one of <c>create</c>, <c>update</c> (the templates changed; your copy was unchanged), <c>unchanged</c>,
+    /// <c>record</c> (an unrecorded file identical to the template: recorded, not rewritten), <c>skip-edited</c> (you edited a file
+    /// BELLATRIX wrote), <c>skip-unrecorded</c> (a file BELLATRIX never wrote: a conflict), <c>overwrite</c> (<c>--regenerate</c>),
+    /// <c>remove</c>, <c>keep-edited</c> (retired but edited).
+    /// </remarks>
+    internal sealed record PlanEntry(string path, string action, string reason, string[] agents);
 
     /// <summary>One planned file: its content and the agents that rely on it.</summary>
     private sealed class PlannedFile
@@ -241,7 +269,8 @@ internal static class ScaffoldCommand
     internal static ScaffoldResult Scaffold(
         string root, string agents, bool regenerate, string profile = CustomTemplateSource.BuiltInProfile,
         string? templateSource = null, IReadOnlySet<string>? domains = null,
-        bool dryRun = false, string language = TemplateCatalog.DefaultLanguage)
+        bool dryRun = false, string language = TemplateCatalog.DefaultLanguage,
+        IReadOnlySet<string>? fragmentDomains = null, ManifestFramework? framework = null)
     {
         var selected = AgentSelection.Parse(agents);
         var emitters = selected.Select(AgentSelection.Get).ToArray();
@@ -325,7 +354,12 @@ internal static class ScaffoldCommand
         var fragment = items.FirstOrDefault(i => i.Kind == TemplateKind.Fragment);
         if (fragment is not null)
         {
-            var body = TemplateCatalog.FilterDomainBlocks(fragment.Body, activeDomains);
+            // The fragment is shared by every domain: render it for this run's domains and the ones already installed, so a
+            // narrower run (init --domains web, add-domain) never strips another domain's block.
+            var body = TemplateCatalog.FilterDomainBlocks(fragment.Body, fragmentDomains ?? new HashSet<string>(
+                activeDomains.Concat(selected.Select(store.Get).OfType<ScaffoldManifest>()
+                    .SelectMany(m => m.Files).Select(f => DomainOf(f.Path)).OfType<string>()),
+                StringComparer.OrdinalIgnoreCase));
             foreach (var emitter in emitters)
             {
                 Add(emitter.FragmentPath(profile), emitter.RenderFragment(body, profile), emitter.Name);
@@ -368,6 +402,9 @@ internal static class ScaffoldCommand
             Removed: new List<string>(), Unchanged: new List<string>()), StringComparer.Ordinal);
         var emitted = new List<string>();
         var skipped = new List<string>();
+        var conflicts = new List<string>();
+        var overwritten = new List<string>();
+        var rows = new List<PlanEntry>();
 
         foreach (var relative in order)
         {
@@ -376,7 +413,10 @@ internal static class ScaffoldCommand
             var bytes = Encoding.UTF8.GetBytes(file.Content);
             var newHash = ScaffoldManifest.Sha256Hex(bytes);
             var recordHash = newHash;
+            var track = true; // a file BELLATRIX did not write is never recorded: it is not BELLATRIX's
             string bucket;
+            string action;
+            string reason;
 
             if (File.Exists(full))
             {
@@ -387,22 +427,54 @@ internal static class ScaffoldCommand
                 if (!regenerate && userEdited)
                 {
                     bucket = "skipped";
+                    action = "skip-edited";
+                    reason = "you edited it since BELLATRIX wrote it (its hash differs from the manifest); kept";
                     recordHash = diskHash; // keep tracking the user's bytes (pre-2.2 behavior)
                     Console.Error.WriteLine($"[bellatrix init] skipped (user-edited): {relative}");
                 }
                 else if (diskHash == newHash)
                 {
                     bucket = "unchanged"; // idempotent: identical content leaves bytes untouched
+                    (action, reason) = recorded.Count == 0
+                        ? ("record", "identical to the template but not recorded in a manifest; now recorded, not rewritten")
+                        : ("unchanged", "already up to date");
+                }
+                else if (recorded.Count == 0 && !regenerate)
+                {
+                    // R6/rule 6: BELLATRIX never wrote this file, so it is not BELLATRIX's to overwrite.
+                    bucket = "skipped";
+                    action = "skip-unrecorded";
+                    reason = "exists but no manifest records it, so BELLATRIX did not write it; kept (move it, or pass --regenerate to overwrite)";
+                    track = false;
+                    conflicts.Add(relative);
+                    Console.Error.WriteLine($"[bellatrix init] conflict (not written by BELLATRIX): {relative}");
                 }
                 else
                 {
                     bucket = "emitted";
+                    if (recorded.Count == 0 || userEdited)
+                    {
+                        action = "overwrite";
+                        reason = recorded.Count == 0
+                            ? "exists but no manifest records it; overwritten because of --regenerate"
+                            : "you edited it; overwritten because of --regenerate";
+                        overwritten.Add(relative);
+                    }
+                    else
+                    {
+                        action = "update";
+                        reason = "the templates changed; your copy was unchanged";
+                    }
                 }
             }
             else
             {
                 bucket = "emitted";
+                action = "create";
+                reason = "new file";
             }
+
+            rows.Add(new PlanEntry(relative, action, reason, file.Owners.ToArray()));
 
             if (bucket == "emitted" && !dryRun)
             {
@@ -415,7 +487,11 @@ internal static class ScaffoldCommand
 
             foreach (var owner in file.Owners)
             {
-                perAgentFiles[owner].Add(new ManifestEntry { Path = relative, Sha256 = recordHash });
+                if (track)
+                {
+                    perAgentFiles[owner].Add(new ManifestEntry { Path = relative, Sha256 = recordHash });
+                }
+
                 var o = outcome[owner];
                 (bucket switch { "emitted" => o.Emitted, "skipped" => o.Skipped, _ => o.Unchanged }).Add(relative);
             }
@@ -461,6 +537,7 @@ internal static class ScaffoldCommand
                 {
                     outcome[agent].Skipped.Add(entry.Path); // user-edited: never deleted
                     skipped.Add(entry.Path);
+                    AddRow(rows, entry.Path, "keep-edited", "no longer part of the templates, but you edited it; kept", agent);
                     continue;
                 }
 
@@ -471,6 +548,7 @@ internal static class ScaffoldCommand
                 }
 
                 outcome[agent].Removed.Add(entry.Path);
+                AddRow(rows, entry.Path, "remove", "no longer part of the templates and unchanged since BELLATRIX wrote it", agent);
                 if (!removed.Contains(entry.Path))
                 {
                     removed.Add(entry.Path);
@@ -482,7 +560,18 @@ internal static class ScaffoldCommand
         {
             store.Save(perAgentFiles.ToDictionary(
                 kv => kv.Key,
-                kv => new ScaffoldManifest { Version = "2.5", Target = kv.Key, Language = custom ? null : language, Files = kv.Value },
+                kv => custom
+                    ? new ScaffoldManifest { Version = "2.5", Target = kv.Key, Files = kv.Value }
+                    : new ScaffoldManifest
+                    {
+                        Version = ManifestVersion,
+                        Target = kv.Key,
+                        Language = language,
+                        Domains = KnownDomains.Where(d => kv.Value.Any(f => DomainOf(f.Path) == d)).ToList(),
+                        Cli = CliRunner.Version,
+                        Framework = framework,
+                        Files = kv.Value,
+                    },
                 StringComparer.Ordinal));
         }
 
@@ -498,9 +587,17 @@ internal static class ScaffoldCommand
             }
 
             var hostPath = FullPath(root, host.Path);
-            _ = host.Style == HostStyle.ToolInstructionsLine
+            var registration = host.Style == HostStyle.ToolInstructionsLine
                 ? ClaudeMdRegistrar.Register(hostPath, host.Line, dryRun)
                 : MarkerBlockRegistrar.Register(hostPath, profile, host.Line, dryRun);
+            AddRow(rows, host.Path, registration switch
+            {
+                RegistrationOutcome.Created => "create",
+                RegistrationOutcome.Added => "update",
+                _ => "unchanged",
+            }, registration == RegistrationOutcome.AlreadyPresent
+                ? "BELLATRIX's one line or block is already in your instructions file"
+                : "adds BELLATRIX's one line or block; the rest of the file is yours and is not touched", emitter.Name);
         }
 
         // ---- R7 (no MCP servers): remove only BELLATRIX's own stale keys; a custom template folder leaves MCP alone ----
@@ -517,6 +614,7 @@ internal static class ScaffoldCommand
                 if (cleaned)
                 {
                     mcpRemoved.Add(relativeConfig);
+                    AddRow(rows, relativeConfig, "update", "removes BELLATRIX's own stale MCP server keys; every other entry is kept", "");
                 }
             }
         }
@@ -548,7 +646,27 @@ internal static class ScaffoldCommand
             decisions: decisions.ToArray(),
             language: custom ? "none" : language,
             unsupported: unsupported,
-            warnings: warnings.ToArray());
+            warnings: warnings.ToArray(),
+            plan: rows.ToArray(),
+            conflicts: conflicts.ToArray(),
+            overwritten: overwritten.ToArray());
+    }
+
+    /// <summary>The manifest format written by this CLI (2.6 adds domains, cli and framework).</summary>
+    internal const string ManifestVersion = "2.6";
+
+    /// <summary>Adds a plan row, or the agent to the row of the same path and action.</summary>
+    private static void AddRow(List<PlanEntry> rows, string path, string action, string reason, string agent)
+    {
+        var index = rows.FindIndex(r => r.path == path && r.action == action);
+        if (index < 0)
+        {
+            rows.Add(new PlanEntry(path, action, reason, agent.Length > 0 ? new[] { agent } : Array.Empty<string>()));
+        }
+        else if (agent.Length > 0 && !rows[index].agents.Contains(agent))
+        {
+            rows[index] = rows[index] with { agents = rows[index].agents.Append(agent).ToArray() };
+        }
     }
 
     /// <summary>The folder an agent's subagents live in (Antigravity nests each one in its own folder).</summary>

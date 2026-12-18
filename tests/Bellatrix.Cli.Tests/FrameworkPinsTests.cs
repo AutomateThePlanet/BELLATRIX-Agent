@@ -53,6 +53,19 @@ public class FrameworkPinsTests
     }
 
     [Fact]
+    public void EmbeddedPins_AreTheRepositoryFile_AsTheCliReadsThem()
+    {
+        var file = PinFile.Parse(File.ReadAllText(Path.Combine(RepoRoot(), "framework-pins.json")));
+
+        Assert.Equal(file.Keys.OrderBy(l => l, StringComparer.Ordinal), FrameworkPins.All.Keys.OrderBy(l => l, StringComparer.Ordinal));
+        foreach (var (language, pin) in file)
+        {
+            Assert.Equal(pin.Ref, FrameworkPins.All[language].Ref);
+            Assert.Equal(pin.Repo, FrameworkPins.All[language].Repo);
+        }
+    }
+
+    [Fact]
     public void ExceptionsFile_ParsesAndEveryEntryHasAReason()
     {
         var entries = ExceptionsFile.Parse(File.ReadAllText(Path.Combine(RepoRoot(), "framework-api-exceptions.json")));
