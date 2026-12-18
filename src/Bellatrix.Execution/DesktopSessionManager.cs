@@ -2,7 +2,6 @@ using Bellatrix.Execution.SessionMounting;
 using Microsoft.Extensions.Logging;
 using OpenQA.Selenium;
 using OpenQA.Selenium.Appium;
-using OpenQA.Selenium.Appium.Windows;
 using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Globalization;
@@ -132,10 +131,10 @@ public class DesktopSessionManager : IDisposable
     }
 
     /// <summary>
-    /// Creates a WincoreDriver using the same pattern as BELLATRIX WrappedWebDriverCreateService.
+    /// Creates a WindowsSessionDriver using the same pattern as BELLATRIX WrappedWebDriverCreateService.
     /// Nests capabilities under "appium:options" which works with both WinAppDriver and NovaWindows.
     /// </summary>
-    private static WincoreDriver CreateDriver(string serverUrl, string driverType, Dictionary<string, object> appiumOptions, int? createSessionTimeoutSeconds = null)
+    private static WindowsSessionDriver CreateDriver(string serverUrl, string driverType, Dictionary<string, object> appiumOptions, int? createSessionTimeoutSeconds = null)
     {
         // Appium 2.0 always requires automationName
         var isNovaWindows = driverType.Equals("NovaWindows", StringComparison.OrdinalIgnoreCase);
@@ -149,7 +148,7 @@ public class DesktopSessionManager : IDisposable
             ? TimeSpan.FromSeconds(createSessionTimeoutSeconds.Value)
             : TimeSpan.FromMinutes(10);
 
-        return new WincoreDriver(new Uri(serverUrl), driverOptions, timeout);
+        return new WindowsSessionDriver(new Uri(serverUrl), driverOptions, timeout);
     }
 
     /// <summary>
@@ -315,7 +314,7 @@ public class DesktopSessionManager : IDisposable
     /// Returns the window handle already converted to the hex string WinAppDriver's <c>appTopLevelWindow</c>
     /// capability expects (see <see cref="ToAppTopLevelWindowHex"/>), and the root driver (caller must Quit it).
     /// </summary>
-    private (string windowHandle, WincoreDriver rootDriver) FindWindowByTitle(string serverUrl, string driverType, string windowTitle, int retryCount = 10, int retryDelayMs = 2000)
+    private (string windowHandle, WindowsSessionDriver rootDriver) FindWindowByTitle(string serverUrl, string driverType, string windowTitle, int retryCount = 10, int retryDelayMs = 2000)
     {
         var rootOptions = new Dictionary<string, object> { { "app", "Root" } };
         var rootDriver = CreateDriver(serverUrl, driverType, rootOptions);

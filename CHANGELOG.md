@@ -129,8 +129,9 @@ installs with `--add-source` ([docs/INSTALL-PREVIEW.md](docs/INSTALL-PREVIEW.md)
   mobile and web) and the detached local browser driver were ported to the Selenium 4.55 API with the same behaviour.
 
 ### Fixed
-- The three CS0618 warnings of the obsolete `WindowsDriver` in `DesktopSessionManager`: the session uses `WincoreDriver`, the type Appium.WebDriver 9.1.0 names
-  as its replacement (same namespace, same wire requests).
+- The three CS0618 warnings of the obsolete `WindowsDriver` in `DesktopSessionManager`: the session is created through a thin `AppiumDriver`
+  subclass (the pattern `AttachedWindowsDriver` uses) and the new-session request stays exactly as it was. Appium.WebDriver 9.1.0's named replacement,
+  `WincoreDriver`, would add a top-level `appium:automationName: "Wincore"`; a test pins the request.
 
 ## [3.2.0] - 2026-11-25
 
