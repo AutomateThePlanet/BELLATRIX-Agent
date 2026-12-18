@@ -59,7 +59,7 @@ internal static class BellatrixConfig
     /// <summary>The embedded copy of <c>schemas/bellatrix-config.v1.schema.json</c>.</summary>
     public const string SchemaResource = "schemas/bellatrix-config.v1.schema.json";
 
-    public static readonly IReadOnlyList<string> Domains = new[] { "desktop", "web", "mobile" };
+    public static readonly IReadOnlyList<string> Domains = new[] { "desktop", "web", "mobile", "api" };
 
     private static readonly string[] TopKeys = { "$schema", "version", "testCasesDir", "domains" };
     private static readonly string[] DomainKeys = { "project", "testCasesDir" };

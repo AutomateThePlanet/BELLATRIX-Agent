@@ -26,7 +26,8 @@
       "properties": {
         "desktop": { "$ref": "#/$defs/domain" },
         "web": { "$ref": "#/$defs/domain" },
-        "mobile": { "$ref": "#/$defs/domain" }
+        "mobile": { "$ref": "#/$defs/domain" },
+        "api": { "$ref": "#/$defs/domain" }
       }
     }
   },

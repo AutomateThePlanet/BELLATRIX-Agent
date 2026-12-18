@@ -280,10 +280,11 @@ internal static class TemplateCatalog
 
     /// <summary>
     /// Matches one <c>&lt;!-- bellatrix:domain=&lt;d&gt; --&gt;</c> … <c>&lt;!-- /bellatrix:domain --&gt;</c> block
-    /// (plus the blank line after it) in the fragment template.
+    /// (plus the blank line after it) in the fragment template. A block may list several domains
+    /// (<c>domain=desktop,web,mobile</c>); it is kept when any of them is selected.
     /// </summary>
     private static readonly Regex DomainBlock = new(
-        @"<!-- bellatrix:domain=(?<domain>[a-z]+) -->\n(?<content>.*?)<!-- /bellatrix:domain -->\n?\n?",
+        @"<!-- bellatrix:domain=(?<domain>[a-z]+(?:,[a-z]+)*) -->\n(?<content>.*?)<!-- /bellatrix:domain -->\n?\n?",
         RegexOptions.Singleline | RegexOptions.CultureInvariant);
 
     /// <summary>
@@ -300,7 +301,7 @@ internal static class TemplateCatalog
 
         var text = body.Replace("\r\n", "\n");
         var filtered = DomainBlock.Replace(text, m =>
-            domains is null || domains.Contains(m.Groups["domain"].Value)
+            domains is null || m.Groups["domain"].Value.Split(',').Any(domains.Contains)
                 ? m.Groups["content"].Value + "\n"
                 : string.Empty);
 

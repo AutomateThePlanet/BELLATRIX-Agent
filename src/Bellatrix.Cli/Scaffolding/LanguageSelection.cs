@@ -28,6 +28,16 @@ internal static class LanguageSelection
             [("typescript", "mobile")] = TypeScriptWebOnly,
         };
 
+    /// <summary>
+    /// Domains a language has no BELLATRIX module for (the value is the one-line reason). The default domain set skips
+    /// them with a note in the init summary; naming one in <c>--domains</c> is a usage error, so nothing is scaffolded.
+    /// </summary>
+    public static readonly IReadOnlyDictionary<(string Language, string Domain), string> NoModule =
+        new Dictionary<(string, string), string>
+        {
+            [("typescript", "api")] = "BELLATRIX TypeScript has no API module",
+        };
+
     public static string Parse(string raw)
     {
         var language = raw.Trim().ToLowerInvariant() switch

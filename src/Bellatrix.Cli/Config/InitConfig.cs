@@ -48,13 +48,14 @@ internal static class InitConfig
 
     public const string CommitNote = "Commit .bellatrix/config.json: it tells your AI agent (and your team) which test project and test-case folder to use.";
 
-    private static readonly Regex PerDomain = new(@"^\s*(desktop|web|mobile)\s*=", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    private static readonly Regex PerDomain = new(@"^\s*(desktop|web|mobile|api)\s*=", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
     private static readonly Dictionary<string, string[]> DomainWords = new(StringComparer.Ordinal)
     {
         ["desktop"] = new[] { "desktop" },
         ["web"] = new[] { "web" },
         ["mobile"] = new[] { "mobile", "android", "ios" },
+        ["api"] = new[] { "api" },
     };
 
     /// <summary>True when init may ask questions: a real terminal on all three streams, no CI, no opt-out.</summary>
@@ -100,7 +101,7 @@ internal static class InitConfig
             var value = eq > 0 ? part[(eq + 1)..].Trim() : "";
             if (!DomainWords.ContainsKey(domain) || value.Length == 0)
             {
-                throw new CliException("usage", $"--{flag} '{part}': expected <domain>=<value> with domain desktop, web or mobile.", exitCode: 2);
+                throw new CliException("usage", $"--{flag} '{part}': expected <domain>=<value> with domain desktop, web, mobile or api.", exitCode: 2);
             }
 
             if (!domains.Contains(domain))
