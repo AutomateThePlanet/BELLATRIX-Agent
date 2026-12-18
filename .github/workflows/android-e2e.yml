@@ -1,0 +1,127 @@
+name: Android E2E
+
+# Live Android E2E in GitHub Actions: Appium 3 + the uiautomator2 driver, an x86_64 emulator and the public ApiDemos sample
+# app, driving the built bellatrix CLI through tests/Bellatrix.Cli.E2E (MobileE2ETests: start-session, snapshot, find,
+# click, get-text, close-session). It never runs on a normal pull request: only by hand (workflow_dispatch), nightly, and
+# when this workflow or its script change (so a change to either is exercised by its own pull request). Do not make it a
+# required check. Nightly runs are started by GitHub from the default branch only.
+#
+# Nothing here touches a developer machine: Appium, the driver, the emulator and the system image are installed in the runner.
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 2 * * *'
+  pull_request:
+    paths:
+      - '.github/workflows/android-e2e.yml'
+      - 'scripts/android-e2e-ci.sh'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  android-e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      DOTNET_NOLOGO: true
+      DOTNET_CLI_TELEMETRY_OPTOUT: true
+      # Pinned: the last uiautomator2 driver line that supports Appium 3 (its newer lines need Appium 4).
+      APPIUM_VERSION: 3.9.1
+      UIAUTOMATOR2_VERSION: 8.7.3
+      # The public Appium sample app (https://github.com/appium/android-apidemos), pinned by release and checksum.
+      APIDEMOS_URL: https://github.com/appium/android-apidemos/releases/download/v6.0.18/ApiDemos-debug.apk
+      APIDEMOS_SHA256: a9eecf37b26cd084855c530db81c2bb1b91f4c1b095a04f47aa7c20e2791f686
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Build the CLI and the E2E tests
+        run: |
+          dotnet build src/Bellatrix.Cli/Bellatrix.Cli.csproj --configuration Release
+          dotnet build tests/Bellatrix.Cli.E2E/Bellatrix.Cli.E2E.csproj --configuration Release
+
+      # The target framework folder is not hard-coded: exactly one bellatrix executable must exist under the build output.
+      - name: Locate the bellatrix executable
+        id: exe
+        shell: pwsh
+        run: |
+          $found = @(Get-ChildItem -Path "src/Bellatrix.Cli/bin/Release/*/bellatrix" -File)
+          if ($found.Count -ne 1) {
+            throw "Expected exactly one bellatrix under src/Bellatrix.Cli/bin/Release/*/, found $($found.Count): $($found.FullName -join ', ')"
+          }
+          "path=$($found[0].FullName)" >> $env:GITHUB_OUTPUT
+
+      - name: Install Appium and the uiautomator2 driver
+        run: |
+          npm install --global "appium@${APPIUM_VERSION}"
+          appium driver install "uiautomator2@${UIAUTOMATOR2_VERSION}"
+          appium --version
+          appium driver list --installed
+
+      # An absolute path: the CLI runs in a private working directory and the Appium server resolves the path itself.
+      - name: Download ApiDemos
+        run: |
+          mkdir -p "$RUNNER_TEMP/apidemos"
+          curl --fail --location --silent --show-error --output "$RUNNER_TEMP/apidemos/ApiDemos-debug.apk" "$APIDEMOS_URL"
+          echo "$APIDEMOS_SHA256  $RUNNER_TEMP/apidemos/ApiDemos-debug.apk" | sha256sum --check -
+          echo "BELLATRIX_E2E_APK=$RUNNER_TEMP/apidemos/ApiDemos-debug.apk" >> "$GITHUB_ENV"
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      # The BELLATRIX_E2E* variables are set on this step only (the gates of tests/Bellatrix.Cli.E2E/E2EFactAttribute.cs).
+      - name: Android E2E (emulator + Appium)
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          BELLATRIX_E2E: "1"
+          BELLATRIX_E2E_MOBILE: "1"
+          BELLATRIX_E2E_EXE: ${{ steps.exe.outputs.path }}
+        with:
+          api-level: 34
+          # The plain system image: no Google apps, so a lighter launcher (a cold-booted google_apis image showed
+          # "Pixel Launcher isn't responding" on top of the app).
+          target: default
+          arch: x86_64
+          profile: pixel_6
+          cores: 3
+          ram-size: 4096M
+          emulator-boot-timeout: 600
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: bash scripts/android-e2e-ci.sh
+
+      # A driver or server that is not reachable is a SKIP in the tests; in CI that must not look like a pass.
+      - name: Android tests ran (none skipped)
+        if: always()
+        shell: pwsh
+        run: |
+          $trx = "artifacts/test-results/android.trx"
+          if (-not (Test-Path $trx)) { throw "No android.trx: the Android E2E did not run." }
+          [xml]$x = Get-Content $trx
+          $c = $x.TestRun.ResultSummary.Counters
+          Write-Host "total=$($c.total) executed=$($c.executed) passed=$($c.passed) failed=$($c.failed)"
+          if ([int]$c.passed -lt 1 -or [int]$c.executed -ne [int]$c.total) { throw "The Android E2E was skipped or did not run." }
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: android-e2e-results
+          path: |
+            artifacts/test-results/*.trx
+            artifacts/android-e2e/*
