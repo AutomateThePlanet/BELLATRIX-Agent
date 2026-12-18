@@ -55,6 +55,12 @@ internal static class ScaffoldCommand
         await Task.CompletedTask;
         var root = ctx.Opt("out") ?? Directory.GetCurrentDirectory();
 
+        var adopt = ctx.Options.ContainsKey("adopt");
+        if (adopt && ctx.Opt("template-source") is not null)
+        {
+            throw new CliException("usage", "--adopt applies to the built-in BELLATRIX templates, not to --template-source.", exitCode: 2);
+        }
+
         // A caller-supplied template folder renders under its own prefix (the profile); otherwise BELLATRIX's own.
         var profile = CustomTemplateSource.BuiltInProfile;
         string? templateSource = null;
@@ -87,7 +93,9 @@ internal static class ScaffoldCommand
             ? LanguageSelection.Known[0]
             : ctx.Opt("language") is { } rawLanguage
                 ? LanguageSelection.Parse(rawLanguage)
-                : LanguageSelection.Detect(root, ManifestStore.Load(root, profile, AgentSelection.Names).RecordedLanguage(agents));
+                : adopt
+                    ? AdoptPreflight.DetectLanguage(root, ManifestStore.Load(root, profile, AgentSelection.Names).RecordedLanguage(agents))
+                    : LanguageSelection.Detect(root, ManifestStore.Load(root, profile, AgentSelection.Names).RecordedLanguage(agents));
         var regenerate = ctx.Options.ContainsKey("regenerate") || ctx.Options.ContainsKey("force");
         var dryRun = ctx.Options.ContainsKey("dry-run");
 
@@ -105,6 +113,17 @@ internal static class ScaffoldCommand
         // R9: settle .bellatrix/config.json first, so an ambiguous test project fails before anything is written.
         // A custom template folder does not read it, so it is left alone.
         InitConfig.Plan? config = null;
+        if (adopt && !explicitDomains && ctx.Opt("project") is null)
+        {
+            // Adopt the domains that have a test project (found, or already in the config), not all four.
+            var recordedConfig = BellatrixConfig.Load(root);
+            var found = ProjectDiscovery.Find(root, language).Select(c => c.Domain).ToHashSet(StringComparer.Ordinal);
+            domains = new HashSet<string>(
+                DomainsFor(language, domains).Where(d => found.Contains(d.ToLowerInvariant())
+                                                         || (recordedConfig.Valid && BellatrixConfig.ProjectOf(recordedConfig.Document!, d.ToLowerInvariant()) is not null)),
+                StringComparer.OrdinalIgnoreCase);
+        }
+
         if (!CustomTemplateSource.IsCustom(profile))
         {
             var interactive = InitConfig.IsInteractive(ctx.Options.ContainsKey("no-interaction"), dryRun);
@@ -115,8 +134,20 @@ internal static class ScaffoldCommand
             throw new CliException("usage", "--project and --test-cases-dir apply to the built-in BELLATRIX templates, not to --template-source.");
         }
 
+        // --adopt: the test project(s), their test framework and the domains to adopt are settled (or refused) before anything is written.
+        AdoptReport? adopted = null;
+        if (adopt)
+        {
+            (domains, adopted) = AdoptPreflight.Check(root, language, DomainsFor(language, domains), explicitDomains, config!);
+        }
+
         var framework = CustomTemplateSource.IsCustom(profile) ? null : FrameworkDetector.Describe(root, language, config?.Document);
         var result = Scaffold(root, string.Join(",", agents), regenerate, profile, templateSource, domains, dryRun, language, framework: framework);
+        if (adopted is not null)
+        {
+            result = result with { adopt = adopted };
+        }
+
         if (config is not null)
         {
             result = WithConfig(result, config, root, dryRun);
@@ -242,7 +273,8 @@ internal static class ScaffoldCommand
         string[]? conflicts = null,
         string[]? overwritten = null,
         [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? addedDomain = null,
-        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] bool? alreadyInstalled = null);
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] bool? alreadyInstalled = null,
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] AdoptReport? adopt = null);
 
     /// <summary>One row of the plan: what happens to a path and why (<c>plan[]</c> in the result JSON).</summary>
     /// <remarks>

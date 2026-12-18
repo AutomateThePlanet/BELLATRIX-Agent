@@ -219,6 +219,7 @@ internal static class CommandRegistry
         Flags.Switch("regenerate", "Overwrite files you edited and files BELLATRIX did not write (otherwise they are skipped and reported; the latter exit 3). Every overwritten path is listed in overwritten[]."),
         Flags.AliasOf(Flags.Switch("regenerate", ""), "force"),
         Flags.Switch("dry-run", "Report every file init would create, update, record, skip or remove, with the reason (plan[]); change nothing."),
+        Flags.Switch("adopt", "Initialize a repository that already has a BELLATRIX test project, without touching its code: the language, the domains (those with a test project unless --domains names them) and the test framework are detected; refuses (exit 2, nothing written) when a project or a supported test framework cannot be found."),
         Flags.Value("template-source", "<dir>", "Render your own template folder (same layout as the built-in templates) instead of the BELLATRIX templates."),
         Flags.Value("prefix", "<prefix>", "Namespace for --template-source output (skills, agents, fragment, manifests). Default: inferred from the folder."),
         Flags.Value("project", "<path | d=path,...>", "Your BELLATRIX test project file (.csproj, pom.xml, build.gradle, package.json) for every domain, or per domain " +
@@ -226,7 +227,7 @@ internal static class CommandRegistry
         Flags.Value("test-cases-dir", "<dir | d=dir,...>", "Folder of your test-case files ({dir}/{suite}/TC-{id}.md), or per domain. " +
                                                           "Default: spectra.config.json tests.dir, else test-cases; recorded in .bellatrix/config.json."));
 
-    private const string InitOutput = "{agents[], language, domains[], emitted[], skipped[], removed[], registered, mcpRemoved[], perAgent{}, decisions[], unsupported[], warnings[], dryRun, config{path, status, values, commit, warnings[]}, plan[{path, action, reason, agents[]}], conflicts[], overwritten[], ...}";
+    private const string InitOutput = "{agents[], language, domains[], emitted[], skipped[], removed[], registered, mcpRemoved[], perAgent{}, decisions[], unsupported[], warnings[], dryRun, config{path, status, values, commit, warnings[]}, adopt{language, projects[{domain, path, testFramework}], framework[]} (with --adopt), plan[{path, action, reason, agents[]}], conflicts[], overwritten[], ...}";
 
     public static readonly IReadOnlyList<CommandSpec<CommandContext>> TopLevel = new CommandSpec<CommandContext>[]
     {
