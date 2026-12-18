@@ -42,7 +42,7 @@ dotnet tool update -g Bellatrix.Cli --add-source .\artifacts\nuget --version 3.2
 Optional: to scaffold the AI skills and subagents for your AI agent, run this in an empty folder (or your test repo):
 
 ```powershell
-bellatrix init --agent claude --domains desktop,web,mobile --json      # or copilot, cursor, devin, codex, gemini, antigravity, kiro, opencode
+bellatrix init --agent claude --domains desktop,web,mobile,api --json  # or copilot, cursor, devin, codex, gemini, antigravity, kiro, opencode
 bellatrix init --agent claude,cursor --dry-run --json                  # several agents; preview only
 ```
 
@@ -58,6 +58,11 @@ scaffolded, or detects the single agent present (`.claude/`, `.cursor/`, `.githu
 bellatrix init --agent claude --language java --domains desktop,web,mobile --json
 bellatrix init --agent claude --language typescript --domains web --json
 ```
+
+**API domain.** `api` (API tests as code with the BELLATRIX API module: C# `Bellatrix.API`, Java `bellatrix.api`) is part of
+the default `--domains`, which is all four. It has no `bellatrix api` command and no live session: `init` writes 9 skills
+and one generator subagent, and the agent writes the tests and builds them. For TypeScript, which has no API module, the
+default skips `api` and prints one line saying so; `--domains api --language typescript` exits 2 and writes nothing.
 
 Without `--language`, `init` uses the language recorded in `.bellatrix/manifest.<agent>.json`, else detects it from the
 repo root (`*.csproj`/`*.sln` → csharp, `pom.xml`/`build.gradle*` → java, `package.json` + `tsconfig.json` →

@@ -98,6 +98,12 @@ Content is provider-neutral (`src/Bellatrix.Cli/Templates/`):
 - `lang/<language>/<domain>/…` — the language part (framework API, code, build command), included at
   `{{> lang}}` / `{{> lang:<section>}}` markers.
 
+The `api` domain (API tests as code, C# and Java only) is different from the three UI domains: it has no CLI verb group, no
+snapshot and no locator specialist, so it ships 9 skills and one generator subagent and nothing else. A language without an
+API module (TypeScript) has no `lang/<language>/api` files; `LanguageSelection.NoModule` makes the default skip the domain with one
+line and an explicit `--domains api` fail. The fragment's UI paragraphs sit in a `desktop,web,mobile` block, so an api-only
+selection does not tell the agent to drive a UI.
+
 Placement is per agent: one `AgentEmitter` subclass per agent in
 `src/Bellatrix.Cli/Scaffolding/Emitters/ProviderEmitters.cs`, registered in `AgentSelection.All`. An emitter decides
 only **where** each piece goes and **which frontmatter** the agent's loader expects:
