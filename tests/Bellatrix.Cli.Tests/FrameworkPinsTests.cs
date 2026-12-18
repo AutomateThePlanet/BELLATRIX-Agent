@@ -66,7 +66,10 @@ public class FrameworkPinsTests
     public void Rules_CoverTheSameLanguagesAndDomains_AsTheTemplates()
     {
         var rules = Rules.LoadEmbedded();
-        Assert.All(rules.Languages.Values, l => Assert.Equal(new[] { "desktop", "mobile", "web" }, l.Domains.Keys.OrderBy(k => k, StringComparer.Ordinal)));
+        // api only where the framework has an API module (C# Bellatrix.Api, Java bellatrix.api; TypeScript has none).
+        Assert.Equal(new[] { "api", "desktop", "mobile", "web" }, rules.Languages["csharp"].Domains.Keys.OrderBy(k => k, StringComparer.Ordinal));
+        Assert.Equal(new[] { "api", "desktop", "mobile", "web" }, rules.Languages["java"].Domains.Keys.OrderBy(k => k, StringComparer.Ordinal));
+        Assert.Equal(new[] { "desktop", "mobile", "web" }, rules.Languages["typescript"].Domains.Keys.OrderBy(k => k, StringComparer.Ordinal));
         Assert.All(rules.Languages.Values, l => Assert.NotEmpty(l.Families));
         JsonDocument.Parse(File.ReadAllText(Path.Combine(RepoRoot(), "framework-pins.json"))).Dispose();
     }

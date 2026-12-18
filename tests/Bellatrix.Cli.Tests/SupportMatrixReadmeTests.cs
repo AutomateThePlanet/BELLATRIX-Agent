@@ -31,7 +31,7 @@ public class SupportMatrixReadmeTests
 
         Assert.Equal(AgentSelection.Names, Ids(m, "agents"));
         Assert.Equal(LanguageSelection.Known, Ids(m, "languages"));
-        Assert.Equal(new[] { "desktop", "web", "mobile" }, Ids(m, "domains"));
+        Assert.Equal(new[] { "desktop", "web", "mobile", "api" }, Ids(m, "domains"));
     }
 
     [Fact]
@@ -46,7 +46,13 @@ public class SupportMatrixReadmeTests
         Assert.Equal(keys.Count, keys.Distinct().Count());
         foreach (var s in support)
         {
-            var expected = languages[s.GetProperty("language").GetString()!].Contains(s.GetProperty("domain").GetString());
+            var language = s.GetProperty("language").GetString()!;
+            var domain = s.GetProperty("domain").GetString()!;
+
+            // The conformance harness drives the UI domains; api is supported wherever the framework has an API module.
+            var expected = domain == "api"
+                ? !LanguageSelection.NoModule.ContainsKey((language, domain))
+                : languages[language].Contains(domain);
             Assert.Equal(expected, s.GetProperty("supported").GetBoolean());
         }
     }

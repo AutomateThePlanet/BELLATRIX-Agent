@@ -16,6 +16,16 @@ public class TemplateApiCheckExtractionTests
         => string.Join(",", refs.Where(r => r.Shape == shape).Select(r => r.Name).Distinct().OrderBy(n => n, StringComparer.Ordinal));
 
     [Fact]
+    public void CSharp_AssertFamily_IsCheckedInTheApiDomainOnly()
+    {
+        var rules = Embedded.Languages["csharp"];
+        Assert.True(rules.IsFamily("AssertStatusCode", "api"));
+        Assert.False(rules.IsFamily("AssertStatusCode", "web"));
+        Assert.False(rules.IsFamily("AssertStatusCode"));
+        Assert.True(rules.IsFamily("ValidateTextIs", "api")); // the language-wide families apply everywhere
+    }
+
+    [Fact]
     public void CSharp_ExtractsTheCheckedShapes_AndIgnoresTheRest()
     {
         var refs = Extract("csharp", """
