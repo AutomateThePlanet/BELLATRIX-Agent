@@ -17,6 +17,10 @@ newGenre.setName(app().getFaker().music().genre() + " " + java.util.UUID.randomU
 JUnit 5 (needs `org.junit.jupiter:junit-jupiter-params`, which does not arrive transitively: add it with test scope only if the project does not have it):
 
 ```java
+import static org.hamcrest.Matchers.equalTo;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+
 @ParameterizedTest
 @CsvSource({"10, Audioslave", "11, Revelations"})
 public void getAlbum_ReturnsRequestedTitle(int id, String title) {

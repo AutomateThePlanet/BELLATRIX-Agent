@@ -45,6 +45,12 @@ Two extension points, both registered in `TestsArrange` (run once per class) thr
 - **Assertion event handlers**: derive from `AssertExtensionsEventHandlers` and override the `AssertXxxEventHandler` methods (one per assertion, argument `ApiAssertEventArgs`); register with `App.AddAssertionsEventHandler<THandlers>()`, remove with `App.RemoveAssertionsEventHandler<THandlers>()`.
 
 ```csharp
+using Bellatrix;
+using Bellatrix.Api.Events;
+using Bellatrix.Api.Extensions;
+using Bellatrix.API.MSTest;                      // or Bellatrix.API.NUnit
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+
 public class LogRequestTimeApiClientExecutionPlugin : ApiClientExecutionPlugin
 {
     protected override void OnRequestMade(object sender, ResponseEventArgs client)
@@ -53,7 +59,11 @@ public class LogRequestTimeApiClientExecutionPlugin : ApiClientExecutionPlugin
     }
 }
 
-public override void TestsArrange() => App.AddApiClientExecutionPlugin<LogRequestTimeApiClientExecutionPlugin>();
+[TestClass]
+public class AlbumTests : APITest
+{
+    public override void TestsArrange() => App.AddApiClientExecutionPlugin<LogRequestTimeApiClientExecutionPlugin>();
+}
 ```
 
 Use hooks for cross-cutting needs (timing, request IDs, a debug log); do not put test logic in them.
