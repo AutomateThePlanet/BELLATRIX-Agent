@@ -55,8 +55,8 @@ public class CliRunnerTests
     [Fact]
     public void KnownVerbs_CoverThe18CoreVerbsPlusAdditive()
     {
-        // 18 desktop tools + query-snapshot + scaffold + snapshot + find = 22.
-        Assert.Equal(22, CliRunner.KnownVerbs.Count);
+        // 18 desktop tools + query-snapshot + scaffold + snapshot + find + locator = 23.
+        Assert.Equal(23, CliRunner.KnownVerbs.Count);
         foreach (var verb in new[]
                  {
                      "start-session", "list-apps", "attach-window", "reattach-session", "close-session",

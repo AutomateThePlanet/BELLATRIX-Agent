@@ -109,6 +109,10 @@ namespace Bellatrix.Execution
 
         #endregion
 
+        /// <summary>A probe over the session's window, for checking locator candidates live.</summary>
+        public Snapshots.Locators.ILocatorProbe CreateLocatorProbe(string sessionId)
+            => new DesktopLocatorProbe(_sessionManager.GetDriver(sessionId));
+
         #region Element Interaction
 
         /// <summary>

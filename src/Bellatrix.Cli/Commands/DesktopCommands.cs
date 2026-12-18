@@ -52,6 +52,8 @@ internal static class DesktopCommands
                 Flags.Value("automation-id", "<id>", "Lines whose (non-generated) AutomationId contains the value."),
                 Flags.Value("control-type", "<type>", "Lines whose ControlType equals the value, ignoring case (e.g. Button)."),
                 Flags.DesktopFindText, Flags.DesktopFindGrep, Flags.DesktopFindInteractive, Flags.WebMax, Flags.WebKeep, Flags.DesktopIncludeBrittle) with { Aliases = new[] { "query-snapshot" } },
+            Verb("locator", "Build up to 3 ranked XPath candidates for one snapshot ref and validate each live in the window.", Locator, Flags.DesktopLocatorOutput,
+                session, Flags.WebLocatorRef, Flags.WebLocatorSnapshot, Flags.DesktopAllowBrittle),
             Verb("take-screenshot", "Screenshot the current window.", TakeScreenshot, Flags.ScreenshotOutput, session, Flags.Out, Flags.ScreenshotInline, Flags.AllowLarge),
             Verb("click", "Click an element.", Click, "{success}", session, locator),
             Verb("type-text", "Type text into an element.", TypeText, "{success}", session, locator,
@@ -359,6 +361,43 @@ internal static class DesktopCommands
             query = new { mode = QueryModeName(mode), value },
             snapshot = snapshotPath,
         });
+    }
+
+    /// <summary>
+    /// <c>bellatrix desktop locator --ref nK</c>: builds up to three XPath candidates for one line of a saved snapshot and
+    /// keeps those that pass every check on the live window (unique, on target, non-volatile, non-positional, no state).
+    /// Needs the session's window; a window whose title changed since the snapshot is <c>snapshot_stale</c>.
+    /// </summary>
+    public static async Task<int> Locator(CommandContext ctx)
+    {
+        var refText = ctx.RequireOpt("ref");
+        var match = System.Text.RegularExpressions.Regex.Match(refText, @"^[nN](\d+)$");
+        if (!match.Success)
+        {
+            throw new CliException("usage", $"--ref must be a ref printed by snapshot or find, like n17 (got '{refText}').");
+        }
+
+        var number = int.Parse(match.Groups[1].Value);
+        var allowBrittle = ctx.Options.ContainsKey("allow-brittle");
+
+        var (manager, service) = ctx.BuildEngine();
+        var realId = ctx.MountSession(manager);
+        var store = new DesktopSnapshotStore();
+        var path = ctx.Opt("snapshot") ?? store.Newest(realId)
+            ?? throw new CliException("snapshot_not_found", $"No snapshot of session '{ctx.SessionName}' yet. Take one with: bellatrix desktop snapshot --session {ctx.SessionName}");
+
+        var snapshot = LoadSaved(store, path, ctx.SessionName);
+        var target = snapshot.Records.FirstOrDefault(r => r.Ref == number)
+            ?? throw new CliException("ref_not_found", $"The snapshot has no line n{number}. Refs belong to one snapshot; list lines with: bellatrix desktop find --snapshot <path> ...");
+
+        var currentTitle = SafeTitle(manager.GetDriver(realId));
+        if (snapshot.Window is not null && currentTitle is not null && !string.Equals(snapshot.Window, currentTitle, StringComparison.Ordinal))
+        {
+            throw new CliException("snapshot_stale", $"The window is now '{currentTitle}' but the snapshot was taken at '{snapshot.Window}'. Take a new snapshot and use its refs.");
+        }
+
+        var result = DesktopLocatorResolver.Resolve(target, snapshot.Records, allowBrittle, service.CreateLocatorProbe(realId));
+        return JsonOutput.SuccessReadable(LocatorReply.Build("desktop", number, result));
     }
 
     // Loads a saved pair or fails with snapshot_not_found (a missing file, an old JSON snapshot, a web pair).

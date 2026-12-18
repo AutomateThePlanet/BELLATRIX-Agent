@@ -1,4 +1,4 @@
-b516b7cc9613c9e2  .bellatrix/bellatrix.instructions.md
+febb038afaf5e3ea  .bellatrix/bellatrix.instructions.md
 23c11e52ac2379ff  .claude/agents/bellatrix-api-system-tests-generator.md
 72efa9ba97ba9fe8  .claude/agents/bellatrix-desktop-locator-specialist.md
 7da54265053b9274  .claude/agents/bellatrix-desktop-system-tests-generator.md

@@ -69,16 +69,19 @@ isolated **locator-specialist** subagent (`bellatrix-<domain>-locator-specialist
 
 Drives Windows apps over WinAppDriver/NovaWindows (default driver
 `http://127.0.0.1:4723`). Locator specialist: **`bellatrix-desktop-locator-specialist`**.
-Narrow query: `bellatrix desktop find --session <s> --snapshot <path> --name "Login" --json`
-(also `--automation-id`, `--control-type`, `--grep <regex>`, `--interactive-only`).
+Narrow query: `bellatrix desktop find --session <s> --snapshot <path> --name "Login" --max 5 --json`
+(also `--automation-id`, `--control-type`, `--text`, `--grep <regex>`, `--interactive-only`; at most `--max` lines, default 10).
+`snapshot` saves a `.lines.txt` + `.records.json` pair and returns `{ path, lineCount, totalLines, approxTokens, truncated, summary }`;
+a line reads `n21 Button AutomationId=num7Button Name=Seven` (a ref is a handle, not a locator). The main agent never reads
+those files (no Read, no `cat`, never `snapshot --inline`); only the locator specialist does.
 
 ### Canonical flow
 
 1. `bellatrix desktop list-apps --json`
 2. `bellatrix desktop start-session --app <name> --session <s> --json` → real sessionId
 3. (splash?) `bellatrix desktop reattach-session --session <s> --window-title "<main>" --json`
-4. `bellatrix desktop snapshot --session <s> --json` → `{ path, elementCount, summary }`
-5. resolve the XPath via the locator specialist and use `candidates[0]`
+4. `bellatrix desktop snapshot --session <s> --json` → `{ path, lineCount, totalLines, approxTokens, truncated, summary }`
+5. resolve the XPath via the locator specialist and use `candidates[0]` (it comes from `locator --ref` and is verified on the live window)
 6. interact: `click` / `type-text` / `clear` / `get-text` / `get-attribute` / `is-visible` / `is-enabled`
    (all take `--session <s> --locator "<xpath>"`, legacy `--xpath` also works; `type-text` also `--text "…"`;
    `get-attribute` also `--attribute <name>`)
@@ -88,6 +91,7 @@ Narrow query: `bellatrix desktop find --session <s> --snapshot <path> --name "Lo
 
 `start-session`, `list-apps`, `attach-window`, `reattach-session`, `close-session`,
 `list-sessions`, `get-title`, `maximize`, `get-page-source` (guarded, never for the main agent), `snapshot`, `find`,
+`locator --ref <nK>` (up to 3 XPath candidates for a snapshot ref, each verified on the live window; the specialist runs it),
 `take-screenshot`, `click`, `type-text`, `clear`, `get-text`, `get-attribute`,
 `is-visible`, `is-enabled`.
 (`get-view-snapshot`→`snapshot` and `query-snapshot`→`find` remain as aliases.)
@@ -96,12 +100,14 @@ Every verb's flags and output: `bellatrix desktop help --json`.
 
 ### Locator hierarchy (desktop PascalCase UIA)
 
+What `locator --ref` builds, best first, each verified on the live window (unique, on the target):
+
 1. `//*[@AutomationId='loginBtn']` (most stable)
 2. `//Button[@Name='Login']`
-3. `//<ControlType>[@Name='…']` using the `ControlType` snapshot key
-4. `//<Tag>[@ClassName='…']` (last resort)
+3. `//<ControlType>[@ClassName='…']`
+4. an XPath scoped under a stable ancestor AutomationId (last resort)
 
-Never use dynamic AutomationIds or generated ClassNames.
+Never use dynamic AutomationIds or generated ClassNames. An element with no stable signal comes back `lacked`.
 
 ### Skills & agents
 
@@ -111,7 +117,7 @@ Never use dynamic AutomationIds or generated ClassNames.
   bridges (automate-spectra-test, execute-spectra-test).
 - Agent `bellatrix-desktop-system-tests-generator` — end-to-end desktop test
   generation with SPECTRA TC-ID traceability.
-- Subagent `bellatrix-desktop-locator-specialist` — isolated resolver; returns up to 3 XPath candidates.
+- Subagent `bellatrix-desktop-locator-specialist` — isolated resolver; returns up to 3 verified XPath candidates (`locator --ref`).
 <!-- /bellatrix:domain -->
 
 <!-- bellatrix:domain=web -->

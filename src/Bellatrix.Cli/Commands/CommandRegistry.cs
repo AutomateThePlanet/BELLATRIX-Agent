@@ -172,6 +172,12 @@ internal static class Flags
     public static readonly FlagSpec DesktopSnapshotFileFlag = Value("snapshot", "<path>",
         "Query a saved snapshot (its .lines.txt or .records.json) instead of the live window (no driver needed). From `bellatrix desktop snapshot`.");
 
+    public const string DesktopLocatorOutput =
+        "{ref, domain, candidates[{kind: xpath, value, stability: stable|brittle, signal: automation-id|name|class|control-type, checks{unique, matches, onTarget, nonVolatile, nonPositional, noState}}] (at most 3, best first), lacked, rejected, note}";
+
+    public static readonly FlagSpec DesktopAllowBrittle = Switch("allow-brittle",
+        "Also offer a locator built on a generated AutomationId or ClassName (marked stability \"brittle\") when no stable one passes.");
+
     public static readonly FlagSpec DesktopFindGrep = Value("grep", "<regex>", "Lines whose printed fields (control type, AutomationId, Name, ClassName) match the regex.");
     public static readonly FlagSpec DesktopFindInteractive = Switch("interactive-only", "Only interactive lines.");
     public static readonly FlagSpec DesktopFindText = Value("text", "<text>", "Lines whose Name contains the value.");

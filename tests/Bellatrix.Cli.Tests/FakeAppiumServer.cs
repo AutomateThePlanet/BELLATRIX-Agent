@@ -37,6 +37,14 @@ public sealed class FakeAppiumServer : IDisposable
     /// <summary>The window title (<c>GET /title</c>) the server returns.</summary>
     public volatile string Title = "FakeWindowTitle";
 
+    /// <summary>
+    /// When true, <c>POST /elements</c> evaluates the XPath over <see cref="PageSource"/> (real, case-sensitive XML) and the
+    /// attribute endpoint reads the matched element's XML attributes, so a locator can be checked over real HTTP.
+    /// </summary>
+    public volatile bool EvaluateXPath;
+
+    private volatile List<System.Xml.Linq.XElement> _matched = new();
+
     public FakeAppiumServer()
     {
         var port = GetFreeTcpPort();
@@ -104,6 +112,25 @@ public sealed class FakeAppiumServer : IDisposable
             status = 404;
             json = "{\"value\":{\"error\":\"no such element\",\"message\":\"no such element: Unable to locate element\",\"stacktrace\":\"\"}}";
         }
+        else if (EvaluateXPath && method == "POST" && path.EndsWith("/elements", StringComparison.Ordinal))
+        {
+            string xpath;
+            using (var reader = new StreamReader(ctx.Request.InputStream, Encoding.UTF8))
+            {
+                xpath = System.Text.Json.JsonDocument.Parse(reader.ReadToEnd()).RootElement.GetProperty("value").GetString()!;
+            }
+
+            try
+            {
+                _matched = System.Xml.XPath.Extensions.XPathSelectElements(System.Xml.Linq.XDocument.Parse(PageSource), xpath).ToList();
+                json = "{\"value\":[" + string.Join(",", _matched.Select((_, i) => "{\"element-6066-11e4-a52e-4f735466cecf\":\"e" + i + "\"}")) + "]}";
+            }
+            catch (System.Xml.XPath.XPathException)
+            {
+                status = 400;
+                json = "{\"value\":{\"error\":\"invalid selector\",\"message\":\"invalid selector: bad xpath\",\"stacktrace\":\"\"}}";
+            }
+        }
         else if (path.EndsWith("/click", StringComparison.Ordinal))
         {
             ClickReceived = true;
@@ -122,6 +149,14 @@ public sealed class FakeAppiumServer : IDisposable
         else if (path.EndsWith("/text", StringComparison.Ordinal))
         {
             json = "{\"value\":\"FakeElementText\"}";
+        }
+        else if (EvaluateXPath && path.Contains("/attribute/", StringComparison.Ordinal))
+        {
+            var segments = path.Split('/');
+            var index = int.Parse(segments[Array.IndexOf(segments, "element") + 1][1..]);
+            var element = _matched[index];
+            var attribute = (string?)element.Attribute(segments[^1]);
+            json = "{\"value\":" + (attribute is null ? "null" : System.Text.Json.JsonSerializer.Serialize(attribute)) + "}";
         }
         else if (path.Contains("/attribute/", StringComparison.Ordinal))
         {

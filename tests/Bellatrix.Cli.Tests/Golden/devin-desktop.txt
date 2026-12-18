@@ -63,7 +63,7 @@ trigger: always_on
 Drive UI automation with the **`bellatrix <domain> <verb>`** CLI. It runs no model and
 holds no credentials — all inference is yours. The driver, browser server, or device
 is the user's to run; never start, stop, or probe it (if a command returns a
-# sha256: e6b104bc2471b2e3
+# sha256: 19bdd1e18775d991
 # file: .devin/skills/bellatrix-desktop-components/SKILL.md
 ---
 name: bellatrix-desktop-components

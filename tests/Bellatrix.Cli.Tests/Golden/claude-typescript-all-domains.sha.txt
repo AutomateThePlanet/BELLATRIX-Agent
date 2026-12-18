@@ -1,4 +1,4 @@
-5315a54d21f58aaf  .bellatrix/bellatrix.instructions.md
+620574add34bea5e  .bellatrix/bellatrix.instructions.md
 72efa9ba97ba9fe8  .claude/agents/bellatrix-desktop-locator-specialist.md
 534d8222f955f7bf  .claude/agents/bellatrix-mobile-locator-specialist.md
 588c46ab090b2cbd  .claude/agents/bellatrix-web-locator-specialist.md
