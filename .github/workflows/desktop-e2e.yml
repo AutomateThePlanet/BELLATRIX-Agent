@@ -1,0 +1,96 @@
+name: Desktop E2E
+
+# Live Windows desktop E2E in GitHub Actions: WinAppDriver and the BELLATRIX demo apps (WPF and WinForms), driving the built
+# bellatrix CLI through tests/Bellatrix.Cli.E2E (DesktopLocatorE2ETests: start-session, snapshot, find, locator --ref, each
+# candidate checked again on the live window, close-session). It never runs on a normal pull request: only by hand
+# (workflow_dispatch), nightly, and when this workflow, its script or its test change (so a change to any of them is exercised
+# by its own pull request). Do not make it a required check. Nightly runs are started by GitHub from the default branch only.
+#
+# The driver is WinAppDriver (the windows-latest image ships it and enables Developer Mode; scripts/desktop-e2e-ci.ps1 verifies
+# both and installs the pinned v1.2.1 MSI only when missing). If neither works the job stops: it does not switch drivers.
+# The sample apps come from the Bellatrix.Desktop.DemoApps NuGet package (BELLATRIX EULA), downloaded at run time with a pinned
+# SHA-512 and never committed.
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '47 3 * * *'
+  pull_request:
+    paths:
+      - '.github/workflows/desktop-e2e.yml'
+      - 'scripts/desktop-e2e-ci.ps1'
+      - 'tests/Bellatrix.Cli.E2E/DesktopLocatorE2ETests.cs'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  desktop-e2e:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    env:
+      DOTNET_NOLOGO: true
+      DOTNET_CLI_TELEMETRY_OPTOUT: true
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Build the CLI and the E2E tests
+        run: |
+          dotnet build src/Bellatrix.Cli/Bellatrix.Cli.csproj --configuration Release
+          dotnet build tests/Bellatrix.Cli.E2E/Bellatrix.Cli.E2E.csproj --configuration Release
+
+      # The target framework folder is not hard-coded: exactly one bellatrix.exe must exist under the build output.
+      - name: Locate the bellatrix executable
+        id: exe
+        shell: pwsh
+        run: |
+          $found = @(Get-ChildItem -Path "src/Bellatrix.Cli/bin/Release/*/bellatrix.exe" -File)
+          if ($found.Count -ne 1) {
+            throw "Expected exactly one bellatrix.exe under src/Bellatrix.Cli/bin/Release/*/, found $($found.Count): $($found.FullName -join ', ')"
+          }
+          "path=$($found[0].FullName)" >> $env:GITHUB_OUTPUT
+
+      - name: Prepare WinAppDriver and Developer Mode
+        shell: pwsh
+        run: ./scripts/desktop-e2e-ci.ps1 -Action Prepare
+
+      - name: Download the BELLATRIX demo apps
+        shell: pwsh
+        run: ./scripts/desktop-e2e-ci.ps1 -Action Apps
+
+      # The BELLATRIX_E2E* variables are set on this step only (the gates of tests/Bellatrix.Cli.E2E/E2EFactAttribute.cs).
+      - name: Desktop E2E (WinAppDriver + demo apps)
+        shell: pwsh
+        env:
+          BELLATRIX_E2E: "1"
+          BELLATRIX_E2E_DESKTOP: "1"
+          BELLATRIX_E2E_EXE: ${{ steps.exe.outputs.path }}
+        run: ./scripts/desktop-e2e-ci.ps1 -Action Run
+
+      # A driver that is not reachable is a SKIP in the tests; in CI that must not look like a pass.
+      - name: Desktop tests ran (none skipped)
+        if: always()
+        shell: pwsh
+        run: |
+          $trx = "artifacts/test-results/desktop.trx"
+          if (-not (Test-Path $trx)) { throw "No desktop.trx: the desktop E2E did not run." }
+          [xml]$x = Get-Content $trx
+          $c = $x.TestRun.ResultSummary.Counters
+          Write-Host "total=$($c.total) executed=$($c.executed) passed=$($c.passed) failed=$($c.failed)"
+          if ([int]$c.passed -lt 2 -or [int]$c.executed -ne [int]$c.total) { throw "The desktop E2E was skipped or did not run (expected both sample apps to pass)." }
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: desktop-e2e-results
+          path: |
+            artifacts/test-results/*.trx
+            artifacts/desktop-e2e/**
