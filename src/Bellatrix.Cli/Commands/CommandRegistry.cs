@@ -238,6 +238,10 @@ internal static class CommandRegistry
         {
             Flags = AddDomainCommand.AddDomainFlags, Output = AddDomainCommand.Output,
         },
+        new(null, "verify", "Check that an initialized project is consistent: manifests, config, files, installed domains and the BELLATRIX framework version (read-only, offline).", VerifyCommand.Run)
+        {
+            Flags = VerifyCommand.VerifyFlags, Output = VerifyCommand.Output,
+        },
         new(null, "sessions", "List the persisted sessions of every domain, or prune stale ones.", SessionsCommand.Run)
         {
             Flags = Flags.Of(
@@ -270,7 +274,7 @@ internal static class CommandRegistry
     public static IReadOnlySet<string> RoutedNames(string? domain)
         => new HashSet<string>(For(domain).SelectMany(s => s.RoutedNames), StringComparer.OrdinalIgnoreCase);
 
-    public const string Usage = "bellatrix <init|add-domain|sessions|version|help> [--flag value] | bellatrix config <show|validate> | bellatrix <desktop|web|mobile> <verb> [--flag value] | bellatrix <domain> help";
+    public const string Usage = "bellatrix <init|add-domain|verify|sessions|version|help> [--flag value] | bellatrix config <show|validate> | bellatrix <desktop|web|mobile> <verb> [--flag value] | bellatrix <domain> help";
 
     /// <summary>The usage line of one command: <c>bellatrix [&lt;domain&gt;] &lt;name&gt; [--flag value]</c>.</summary>
     public static string UsageOf(CommandSpec spec)

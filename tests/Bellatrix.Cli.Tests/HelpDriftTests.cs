@@ -25,7 +25,7 @@ public class HelpDriftTests
     [Fact]
     public void Registry_PinsTheSurface_PerDomain()
     {
-        Assert.Equal(new[] { "init", "add-domain", "sessions", "version", "help" }, CommandRegistry.For(null).Select(s => s.Name));
+        Assert.Equal(new[] { "init", "add-domain", "verify", "sessions", "version", "help" }, CommandRegistry.For(null).Select(s => s.Name));
         Assert.Equal(new[] { "show", "validate" }, CommandRegistry.For("config").Select(s => s.Name));
         Assert.Equal(20, CommandRegistry.For("desktop").Count()); // 19 verbs + deprecated scaffold
         Assert.Equal(25, CommandRegistry.For("web").Count());
@@ -205,6 +205,7 @@ public class HelpDriftTests
         {
             CommandSpec<CommandContext> when spec.HandlerName == "Run" && name is "init" or "scaffold" => ("Commands/ScaffoldCommand.cs", "CommandContext"),
             CommandSpec<CommandContext> when name == "add-domain" => ("Commands/AddDomainCommand.cs", "CommandContext"),
+            CommandSpec<CommandContext> when name == "verify" => ("Commands/VerifyCommand.cs", "CommandContext"),
             CommandSpec<CommandContext> when name == "sessions" => ("Commands/SessionsCommand.cs", "CommandContext"),
             CommandSpec<CommandContext> when domain == "config" => ("Commands/ConfigCommand.cs", "CommandContext"),
             CommandSpec<CommandContext> when domain == "" => ("Commands/CommandRegistry.cs", "CommandContext"),
@@ -238,7 +239,7 @@ public class HelpDriftTests
     // ---------- 3. templates use only routed verbs and declared flags ----------
 
     private static readonly Regex CommandUse = new(
-        @"bellatrix\s+(?:(?<domain>desktop|web|mobile|config)\s+(?<verb>[a-z][a-z-]*)|(?<verb>init|update-skills|add-domain|sessions|version|help))\b(?<rest>[^`\n]*)",
+        @"bellatrix\s+(?:(?<domain>desktop|web|mobile|config)\s+(?<verb>[a-z][a-z-]*)|(?<verb>init|update-skills|add-domain|verify|sessions|version|help))\b(?<rest>[^`\n]*)",
         RegexOptions.Compiled);
 
     public static TheoryData<string> ScannedFiles()
