@@ -83,6 +83,17 @@ jobs:
         shell: pwsh
         run: ./scripts/template-api-check.ps1 -RequireTags
 
+      # Code written from the api skills builds against the pinned frameworks (scripts/api-compile-smoke.ps1;
+      # BELLATRIX-Java needs JDK 19). Builds only: no test is run.
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '19'
+
+      - name: API compile smoke (C# and Java)
+        shell: pwsh
+        run: ./scripts/api-compile-smoke.ps1 -Language all
+
       - name: Pack
         shell: pwsh
         run: dotnet pack src/Bellatrix.Cli/Bellatrix.Cli.csproj --configuration Release --no-build --output artifacts/nuget "-p:Version=$env:VERSION" "-p:PackageVersion=$env:VERSION"
