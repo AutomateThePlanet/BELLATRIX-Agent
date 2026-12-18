@@ -127,23 +127,31 @@ public class FrameworkDetectorTests
     }
 
     [Theory]
-    [InlineData("submodule", Sha, "", Sha, "match")]
-    [InlineData("submodule", OtherSha, "", Sha, "differs")]
-    [InlineData("submodule", Sha, "4.7.1.0", "4.7.1.0", "match")]
-    [InlineData("submodule", Sha, "v0.1.0", "0.1.0", "match")]
-    [InlineData("submodule", Sha, "4.6.0.0", "4.7.1.0", "differs")]
-    [InlineData("submodule", Sha, "", "4.7.1.0", "unknown")] // a tag pin and no readable tag: cannot tell, never "differs"
-    [InlineData("package", "", "1.0", "4.7.1.0", "unknown")] // Java artifact 1.0 is not a release tag
-    [InlineData("package", "", "4.7.1.0", "4.7.1.0", "match")]
-    [InlineData("package", "", "4.6.0.0", Sha, "unknown")]
-    [InlineData("unknown", "", "", Sha, "unknown")]
-    public void Status_ComparesWithThePin(string kind, string sha, string tagOrVersion, string pin, string expected)
+    [InlineData("submodule", Sha, "", Sha, "", "match")] // a commit pin is compared as it is
+    [InlineData("submodule", OtherSha, "", Sha, "", "differs")]
+    [InlineData("submodule", Sha, "", "4.7.1.0", Sha, "match")] // a tag pin: the commit the tag names in the clone
+    [InlineData("submodule", Sha, "", "v0.1.0", Sha, "match")]
+    [InlineData("submodule", Sha, "", "4.7.1.0", OtherSha, "differs")]
+    [InlineData("submodule", Sha, "", "4.7.1.0", "", "unknown")] // git missing or the tag absent: cannot tell, never "differs"
+    [InlineData("package", "", "1.0", "4.7.1.0", "", "unknown")] // Java artifact 1.0 is not a release tag
+    [InlineData("package", "", "4.7.1.0", "4.7.1.0", "", "match")]
+    [InlineData("package", "", "4.6.0.0", Sha, "", "unknown")]
+    [InlineData("unknown", "", "", Sha, "", "unknown")]
+    public void Status_ComparesWithThePin(string kind, string sha, string version, string pin, string resolvedCommit, string expected)
     {
         var detection = kind == "submodule"
-            ? new FrameworkDetection(kind, "x", sha, tagOrVersion.Length > 0 ? new[] { tagOrVersion } : Array.Empty<string>(), null)
-            : new FrameworkDetection(kind, "x", null, Array.Empty<string>(), tagOrVersion.Length > 0 ? tagOrVersion : null);
+            ? new FrameworkDetection(kind, "x", sha, Array.Empty<string>(), null, "clone")
+            : new FrameworkDetection(kind, "x", null, Array.Empty<string>(), version.Length > 0 ? version : null);
 
-        Assert.Equal(expected, FrameworkDetector.Status(detection, pin));
+        Assert.Equal(expected, FrameworkDetector.Status(detection, pin, (_, _) => resolvedCommit.Length > 0 ? resolvedCommit : null));
+    }
+
+    [Fact]
+    public void Status_ACommitPin_NeverAsksGit()
+    {
+        var detection = new FrameworkDetection("submodule", "x", Sha, Array.Empty<string>(), null, "clone");
+
+        Assert.Equal("match", FrameworkDetector.Status(detection, Sha, (_, _) => throw new InvalidOperationException("git must not run for a commit pin")));
     }
 
     [Fact]

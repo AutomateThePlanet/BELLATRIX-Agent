@@ -29,6 +29,24 @@ public class AddDomainTests
 
     private static string[] Strings(JsonElement array) => array.EnumerateArray().Select(e => e.GetString()!).ToArray();
 
+    [Theory]
+    [InlineData("banana")]
+    [InlineData("web,banana")]
+    public void Init_WithAnUnknownDomain_IsAUsageError_Exit2_AndWritesNothing(string domains)
+    {
+        using var repo = new TempRepo();
+
+        foreach (var extra in new[] { Array.Empty<string>(), new[] { "--dry-run" } }) // the same answer as add-domain gives
+        {
+            var (exit, result, _) = Run(repo, Init(repo.Root, "claude", domains, extra));
+
+            Assert.Equal(2, exit);
+            Assert.Equal("usage", result.GetProperty("error").GetProperty("code").GetString());
+            Assert.Contains("banana", result.GetProperty("error").GetProperty("message").GetString());
+            Assert.Empty(Tree(repo));
+        }
+    }
+
     [Fact]
     public void AddDomain_AfterInit_GivesExactlyWhatInitWithBothDomainsGives()
     {

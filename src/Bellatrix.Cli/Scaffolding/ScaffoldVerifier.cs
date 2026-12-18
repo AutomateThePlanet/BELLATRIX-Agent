@@ -276,7 +276,7 @@ internal static class ScaffoldVerifier
                 else if (row.status == "unknown")
                 {
                     Add(warnings, "framework-unknown", row.project, null,
-                        $"{where}: the BELLATRIX version is {row.detected}; the templates were checked against {row.templatePin}, which this cannot be compared with offline.");
+                        $"{where}: the BELLATRIX version is {row.detected}; the templates were checked against {row.templatePin}, which this could not compare it with (a package version is not a release tag, or git could not resolve the pin in the clone).");
                 }
             }
         }

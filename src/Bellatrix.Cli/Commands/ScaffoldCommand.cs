@@ -201,7 +201,7 @@ internal static class ScaffoldCommand
         {
             if (Array.IndexOf(KnownDomains, token.ToLowerInvariant()) < 0)
             {
-                throw new CliException("usage", $"Unknown --domains entry '{token}'. One of: {string.Join(", ", KnownDomains)}.");
+                throw new CliException("usage", $"Unknown --domains entry '{token}'. One of: {string.Join(", ", KnownDomains)}.", exitCode: 2);
             }
 
             set.Add(token);

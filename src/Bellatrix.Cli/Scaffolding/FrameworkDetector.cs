@@ -9,26 +9,27 @@ namespace Bellatrix.Cli.Scaffolding;
 /// The BELLATRIX framework a test project builds against. <see cref="Detected"/> is one of
 /// <c>submodule@&lt;sha&gt;[+&lt;tag&gt;]</c> (a git submodule or a nested clone), <c>package:&lt;id&gt;@&lt;version&gt;</c> or <c>unknown</c>.
 /// </summary>
-internal sealed record FrameworkDetection(string Kind, string Detected, string? Sha, IReadOnlyList<string> Tags, string? Version);
+internal sealed record FrameworkDetection(string Kind, string Detected, string? Sha, IReadOnlyList<string> Tags, string? Version, string? CloneDir = null);
 
 /// <summary>One project's framework compared with the pin of its language (a row of <c>bellatrix verify</c>).</summary>
 internal sealed record FrameworkRow(string[] domains, string project, string detected, string templatePin, string status);
 
 /// <summary>
-/// Finds out, offline and from files only (no network, no <c>git</c> process), which BELLATRIX framework a test project
-/// uses, and compares it with the ref in <c>framework-pins.json</c> that the templates were checked against:
+/// Finds out, offline (no network), which BELLATRIX framework a test project uses, and compares it with the ref in
+/// <c>framework-pins.json</c> that the templates were checked against:
 /// <list type="number">
 /// <item>a git submodule (<c>.gitmodules</c> naming the BELLATRIX repository of the language) or a nested clone that a
-/// C# <c>ProjectReference</c> to <c>Bellatrix.*.csproj</c> points into: the checked-out commit and the tags at it are read from
-/// the git directory (<c>HEAD</c>, <c>refs/</c>, <c>packed-refs</c>);</item>
+/// C# <c>ProjectReference</c> to <c>Bellatrix.*.csproj</c> points into: the checked-out commit and the tags at it (for display)
+/// are read from the git directory (<c>HEAD</c>, <c>refs/</c>, <c>packed-refs</c>);</item>
 /// <item>a package reference: C# <c>PackageReference Bellatrix.*</c>, Java <c>solutions.bellatrix</c> dependency, npm
 /// <c>@bellatrix/*</c> dependency;</item>
 /// <item>otherwise <c>unknown</c>.</item>
 /// </list>
-/// A checked-out commit decides (<c>match</c> / <c>differs</c>); a package version is not a release tag (the Java artifact
-/// of BELLATRIX-Java 4.7.1.0 is <c>1.0</c>), so it is only a <c>match</c> when it equals the pin and is otherwise <c>unknown</c>.
-/// Annotated tags kept as loose refs cannot be read without the object database: such a commit has no readable tag, and a
-/// tag pin then compares as <c>unknown</c>, never as <c>differs</c>.
+/// A checked-out commit decides (<c>match</c> / <c>differs</c>). A commit pin is compared as it is. A tag pin (lightweight or
+/// annotated, loose or packed) is resolved to its commit with <c>git rev-parse &lt;pin&gt;^{commit}</c> in the clone (a read-only
+/// local command, see <see cref="GitCommitResolver"/>); when <c>git</c> is not on the PATH or the clone has no such ref the status
+/// is <c>unknown</c>, never <c>differs</c>. A package version is not a release tag (the Java artifact of BELLATRIX-Java 4.7.1.0
+/// is <c>1.0</c>), so it is only a <c>match</c> when it equals the pin and is otherwise <c>unknown</c>.
 /// </summary>
 internal static class FrameworkDetector
 {
@@ -62,7 +63,7 @@ internal static class FrameworkDetector
     }
 
     /// <summary>One row per distinct test project: the config's projects, else the discovered ones.</summary>
-    public static IReadOnlyList<FrameworkRow> Rows(string root, string language, JsonObject? configDocument)
+    public static IReadOnlyList<FrameworkRow> Rows(string root, string language, JsonObject? configDocument, CommitResolver? resolve = null)
     {
         var projects = new List<(List<string> Domains, ProjectSettings Project)>();
         void Add(string domain, ProjectSettings project)
@@ -103,7 +104,7 @@ internal static class FrameworkDetector
             var projectLanguage = LanguageOf(project.Path) ?? language;
             var pin = FrameworkPins.RefFor(projectLanguage) ?? "";
             var detection = Detect(root, projectLanguage, project.Path);
-            rows.Add(new FrameworkRow(domains.ToArray(), project.Path, detection.Detected, pin, Status(detection, pin)));
+            rows.Add(new FrameworkRow(domains.ToArray(), project.Path, detection.Detected, pin, Status(detection, pin, resolve)));
         }
 
         return rows;
@@ -120,7 +121,10 @@ internal static class FrameworkDetector
         };
     }
 
-    public static string Status(FrameworkDetection detection, string? pin)
+    /// <summary>Resolves a ref of a clone to the commit it points at (annotated tags peeled), or null.</summary>
+    internal delegate string? CommitResolver(string cloneDir, string reference);
+
+    public static string Status(FrameworkDetection detection, string? pin, CommitResolver? resolve = null)
     {
         if (string.IsNullOrEmpty(pin))
         {
@@ -136,12 +140,12 @@ internal static class FrameworkDetector
                         : string.Equals(detection.Sha, pin, StringComparison.OrdinalIgnoreCase) ? "match" : "differs";
                 }
 
-                if (detection.Tags.Any(t => SameTag(t, pin)))
-                {
-                    return "match";
-                }
-
-                return detection.Tags.Count > 0 ? "differs" : "unknown";
+                // A tag pin: the commit it names in the clone, not the tag names read from files.
+                var commit = detection.CloneDir is null || detection.Sha is null
+                    ? null
+                    : (resolve ?? GitCommitResolver.Resolve)(detection.CloneDir, pin);
+                return commit is null ? "unknown"
+                    : string.Equals(commit, detection.Sha, StringComparison.OrdinalIgnoreCase) ? "match" : "differs";
             case "package":
                 return detection.Version is not null && !IsSha(pin) && SameTag(detection.Version, pin) ? "match" : "unknown";
             default:
@@ -159,7 +163,7 @@ internal static class FrameworkDetector
             if (ReadGit(dir) is { } git)
             {
                 var detected = "submodule@" + git.Sha + (git.Tags.Length > 0 ? "+" + string.Join("+", git.Tags) : "");
-                return new FrameworkDetection("submodule", detected, git.Sha, git.Tags, null);
+                return new FrameworkDetection("submodule", detected, git.Sha, git.Tags, null, dir);
             }
         }
 
