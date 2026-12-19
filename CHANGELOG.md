@@ -129,6 +129,9 @@ installs with `--add-source` ([docs/INSTALL-PREVIEW.md](docs/INSTALL-PREVIEW.md)
   mobile and web) and the detached local browser driver were ported to the Selenium 4.55 API with the same behaviour.
 
 ### Fixed
+- `bellatrix desktop start-session` (also `attach-window` and `reattach-session`) with WinAppDriver 1.2 failed with "Bad capabilities. Specify either app or
+  appTopLevelWindow": the new-session request nested the capabilities under `appium:options`, which WinAppDriver does not read. For
+  `DriverType = WinAppDriver` they are now sent flat (`appium:app`, `appium:appTopLevelWindow`, `appium:automationName`, `ms:waitForAppLaunch`, …); NovaWindows requests are unchanged.
 - The three CS0618 warnings of the obsolete `WindowsDriver` in `DesktopSessionManager`: the session is created through a thin `AppiumDriver`
   subclass (the pattern `AttachedWindowsDriver` uses) and the new-session request stays exactly as it was. Appium.WebDriver 9.1.0's named replacement,
   `WincoreDriver`, would add a top-level `appium:automationName: "Wincore"`; a test pins the request.

@@ -69,8 +69,8 @@ public class SessionStartCapabilitiesTests
         Assert.Equal("emulator-5554", caps.GetProperty("appium:udid").GetString());
     }
 
+    // NovaWindows takes the capabilities nested; WinAppDriver 1.2 takes them flat (see DesktopNewSessionWireTests).
     [Theory]
-    [InlineData("WinAppDriver", "Windows")]
     [InlineData("NovaWindows", "NovaWindows")]
     public void DesktopStartSession_SendsTheAppUnderAppiumOptions_AndTheAutomationName(string driverType, string automationName)
     {
@@ -90,7 +90,6 @@ public class SessionStartCapabilitiesTests
     // The CS0618 fix must not change the request: Appium's replacement type WincoreDriver adds a top-level
     // "appium:automationName": "Wincore", which neither WinAppDriver nor NovaWindows was sent before.
     [Theory]
-    [InlineData("WinAppDriver")]
     [InlineData("NovaWindows")]
     public void DesktopStartSession_SendsOnlyPlatformNameAndAppiumOptions(string driverType)
     {

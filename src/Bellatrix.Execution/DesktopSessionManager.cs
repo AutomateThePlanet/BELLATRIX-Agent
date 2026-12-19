@@ -132,7 +132,7 @@ public class DesktopSessionManager : IDisposable
 
     /// <summary>
     /// Creates a WindowsSessionDriver using the same pattern as BELLATRIX WrappedWebDriverCreateService.
-    /// Nests capabilities under "appium:options" which works with both WinAppDriver and NovaWindows.
+    /// NovaWindows gets the capabilities nested under "appium:options"; WinAppDriver gets them flat (it ignores the nesting).
     /// </summary>
     private static WindowsSessionDriver CreateDriver(string serverUrl, string driverType, Dictionary<string, object> appiumOptions, int? createSessionTimeoutSeconds = null)
     {
@@ -142,7 +142,30 @@ public class DesktopSessionManager : IDisposable
 
         var driverOptions = new AppiumOptions();
         driverOptions.PlatformName = "Windows";
-        driverOptions.AddAdditionalAppiumOption("appium:options", appiumOptions);
+        if (isNovaWindows)
+        {
+            driverOptions.AddAdditionalAppiumOption("appium:options", appiumOptions);
+        }
+        else
+        {
+            // WinAppDriver 1.2 does not read "appium:options": it answers "Bad capabilities. Specify either app or
+            // appTopLevelWindow". It takes the same keys flat in the capabilities ("appium:app", "appium:appTopLevelWindow", ...).
+            foreach (var (key, value) in appiumOptions)
+            {
+                if (key == "app")
+                {
+                    driverOptions.App = (string)value;
+                }
+                else if (key == "automationName")
+                {
+                    driverOptions.AutomationName = (string)value;
+                }
+                else
+                {
+                    driverOptions.AddAdditionalAppiumOption(key, value);
+                }
+            }
+        }
 
         var timeout = createSessionTimeoutSeconds.HasValue
             ? TimeSpan.FromSeconds(createSessionTimeoutSeconds.Value)

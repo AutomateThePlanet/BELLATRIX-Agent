@@ -27,6 +27,9 @@ public sealed class FakeAppiumServer : IDisposable
     /// <summary>The JSON body of the last NewSession (<c>POST /session</c>) request, so a test can check the capabilities sent.</summary>
     public string? LastNewSessionBody;
 
+    /// <summary>Every new-session request body, oldest first.</summary>
+    public readonly System.Collections.Concurrent.ConcurrentQueue<string> NewSessionBodies = new();
+
     /// <summary>When true, every element-lookup POST responds with a W3C "no such element" 404 —
     /// used to exercise <c>DesktopSessionManager</c>'s window-lookup retry-exhaustion path.</summary>
     public bool AlwaysFailFindElement { get; set; }
@@ -103,6 +106,7 @@ public sealed class FakeAppiumServer : IDisposable
             using (var reader = new StreamReader(ctx.Request.InputStream, Encoding.UTF8))
             {
                 LastNewSessionBody = reader.ReadToEnd();
+                NewSessionBodies.Enqueue(LastNewSessionBody);
             }
 
             json = "{\"value\":{\"sessionId\":\"unexpected-real-session\",\"capabilities\":{}}}";
@@ -129,6 +133,25 @@ public sealed class FakeAppiumServer : IDisposable
             {
                 status = 400;
                 json = "{\"value\":{\"error\":\"invalid selector\",\"message\":\"invalid selector: bad xpath\",\"stacktrace\":\"\"}}";
+            }
+        }
+        else if (EvaluateXPath && method == "POST" && path.EndsWith("/element", StringComparison.Ordinal))
+        {
+            string xpath;
+            using (var reader = new StreamReader(ctx.Request.InputStream, Encoding.UTF8))
+            {
+                xpath = System.Text.Json.JsonDocument.Parse(reader.ReadToEnd()).RootElement.GetProperty("value").GetString()!;
+            }
+
+            _matched = System.Xml.XPath.Extensions.XPathSelectElements(System.Xml.Linq.XDocument.Parse(PageSource), xpath).ToList();
+            if (_matched.Count == 0)
+            {
+                status = 404;
+                json = "{\"value\":{\"error\":\"no such element\",\"message\":\"no such element: Unable to locate element\",\"stacktrace\":\"\"}}";
+            }
+            else
+            {
+                json = "{\"value\":{\"element-6066-11e4-a52e-4f735466cecf\":\"e0\"}}";
             }
         }
         else if (path.EndsWith("/click", StringComparison.Ordinal))
