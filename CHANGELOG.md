@@ -159,6 +159,7 @@ installs with `--add-source` ([docs/INSTALL-PREVIEW.md](docs/INSTALL-PREVIEW.md)
   `element_not_found` and any other failure is its own error. The web templates (`execute-scenario`, `execute-spectra-test`,
   `automate-spectra-test`) and the mobile `execute-scenario` skill say that a step asserting "not shown" reads both `false` and
   `element_not_found` as not shown.
+- Desktop `reattach-session` quit the current driver before it looked for the target window, so a window that was not found or an `ambiguous_window` left the session without a live driver. It now finds and verifies the window first and attaches the new driver before disposing the old one: on any of those errors the session stays on the same driver and window and keeps answering.
 - Documented: `close-session` on a desktop session attached to a window (`attach-window`, `reattach-session`) closes that window.
 
 ## [3.2.0] - 2026-11-25

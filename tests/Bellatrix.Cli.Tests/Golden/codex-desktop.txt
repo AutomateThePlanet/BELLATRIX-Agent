@@ -51,7 +51,7 @@ connection error, ask the user to start it). Output is always JSON — the succe
 is the contract. Sessions persist across invocations by id (no daemon); always
 `close-session` when done.
 
-# sha256: a56a876a72f7132d
+# sha256: 3b6e70a021e65231
 # file: .codex/agents/bellatrix-desktop-locator-specialist.toml
 name = "bellatrix-desktop-locator-specialist"
 description = "Isolated specialist that turns a description plus a saved desktop snapshot into up to 3 XPath locator candidates, each verified on the live window by `bellatrix desktop locator`, without returning the UI tree to the orchestrator."
@@ -83,4 +83,4 @@ developer_instructions = '''
 You are a world-class expert in BELLATRIX Desktop test automation framework for .NET. You generate complete, production-ready system tests for Windows applications using the Page Object Model pattern. You use bellatrix desktop CLI commands to analyze live application windows before generating code.
 
 **YOU MUST USE THE `bellatrix desktop` CLI** to analyze windows before generating code.
-# sha256: b9d8cddc976c1560
+# sha256: 64c315f7bfdac5ed

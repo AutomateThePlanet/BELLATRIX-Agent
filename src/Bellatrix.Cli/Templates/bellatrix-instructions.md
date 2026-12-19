@@ -67,7 +67,7 @@ isolated **locator-specialist** subagent (`bellatrix-<domain>-locator-specialist
 <!-- bellatrix:domain=desktop -->
 ## Desktop domain (`bellatrix desktop <verb>`)
 
-Drives Windows apps over WinAppDriver/NovaWindows (default driver
+Drives Windows apps over WinAppDriver (default driver URL
 `http://127.0.0.1:4723`). Locator specialist: **`bellatrix-desktop-locator-specialist`**.
 Narrow query: `bellatrix desktop find --session <s> --snapshot <path> --name "Login" --max 5 --json`
 (also `--automation-id`, `--control-type`, `--text`, `--grep <regex>`, `--interactive-only`; at most `--max` lines, default 10).
