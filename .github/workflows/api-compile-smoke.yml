@@ -71,7 +71,7 @@ jobs:
           java-version: '19'
 
       # The script keeps the framework build and the project's dependencies in its own Maven repository.
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: artifacts/api-compile-smoke/m2
           key: api-smoke-m2-${{ hashFiles('framework-pins.json') }}
