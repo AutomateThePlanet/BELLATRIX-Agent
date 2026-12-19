@@ -9,7 +9,8 @@ name: Desktop E2E
 # The driver is WinAppDriver (the windows-latest image ships it and enables Developer Mode; scripts/desktop-e2e-ci.ps1 verifies
 # both and installs the pinned v1.2.1 MSI only when missing). If neither works the job stops: it does not switch drivers.
 # The sample apps come from the Bellatrix.Desktop.DemoApps NuGet package (BELLATRIX EULA), downloaded at run time with a pinned
-# SHA-512 and never committed.
+# SHA-512 and never committed. A third, tiny WPF window (tests/fixtures/desktop-sample-app) is built from the repository for the
+# locator cases the demo apps do not have.
 
 on:
   workflow_dispatch:
@@ -20,6 +21,7 @@ on:
       - '.github/workflows/desktop-e2e.yml'
       - 'scripts/desktop-e2e-ci.ps1'
       - 'tests/Bellatrix.Cli.E2E/DesktopLocatorE2ETests.cs'
+      - 'tests/fixtures/desktop-sample-app/**'
 
 permissions:
   contents: read
@@ -62,7 +64,7 @@ jobs:
         shell: pwsh
         run: ./scripts/desktop-e2e-ci.ps1 -Action Prepare
 
-      - name: Download the BELLATRIX demo apps
+      - name: Download the BELLATRIX demo apps and build the in-repo sample
         shell: pwsh
         run: ./scripts/desktop-e2e-ci.ps1 -Action Apps
 
@@ -85,7 +87,7 @@ jobs:
           [xml]$x = Get-Content $trx
           $c = $x.TestRun.ResultSummary.Counters
           Write-Host "total=$($c.total) executed=$($c.executed) passed=$($c.passed) failed=$($c.failed)"
-          if ([int]$c.passed -lt 2 -or [int]$c.executed -ne [int]$c.total) { throw "The desktop E2E was skipped or did not run (expected both sample apps to pass)." }
+          if ([int]$c.passed -lt 3 -or [int]$c.executed -ne [int]$c.total) { throw "The desktop E2E was skipped or did not run (expected both demo apps and the in-repo sample to pass)." }
 
       - uses: actions/upload-artifact@v4
         if: always()

@@ -26,6 +26,86 @@ public class DesktopLocatorE2ETests
     [E2EFact(Gates = "DESKTOP")]
     public void WinFormsSampleApp_Snapshot_Find_Locator() => Run("winforms", "BELLATRIX_E2E_WINFORMS_APP");
 
+    /// <summary>
+    /// The three rungs the demo apps never reach (tests/fixtures/desktop-sample-app): a ClassName-only element, an element
+    /// with nothing but a scoped control type, and one whose only handle is a generated AutomationId (brittle on request).
+    /// </summary>
+    [E2EFact(Gates = "DESKTOP")]
+    public void SampleApp_ClassRung_ScopedControlType_And_BrittleRung()
+    {
+        var exe = Environment.GetEnvironmentVariable("BELLATRIX_E2E_SAMPLE_APP");
+        Skip.IfNot(!string.IsNullOrEmpty(exe) && File.Exists(exe), "Sample app not found: set BELLATRIX_E2E_SAMPLE_APP (scripts/desktop-e2e-ci.ps1 -Action Apps builds it).");
+
+        using var cli = new CliProcess("desktop-sample");
+        cli.Env["McpSettings__Apps__0__Name"] = "sample";
+        cli.Env["McpSettings__Apps__0__Path"] = exe!;
+        var artifacts = Path.Combine(Environment.GetEnvironmentVariable("BELLATRIX_E2E_ARTIFACTS") is { Length: > 0 } a ? a : Path.Combine(Path.GetTempPath(), "bellatrix-e2e-artifacts"), "sample");
+        Directory.CreateDirectory(artifacts);
+
+        var start = cli.Run("desktop", "start-session", "--app", "sample", "--session", "d", "--json");
+        CliProcess.SkipIfUnreachable(start, "WinAppDriver");
+        _ = start.Ok;
+        Thread.Sleep(2000);
+
+        File.WriteAllText(Path.Combine(artifacts, "sample.page-source.xml"),
+            cli.Run("desktop", "get-page-source", "--session", "d", "--allow-large", "--json").Ok.GetProperty("pageSource").GetString()!);
+        var path = Rooted(cli, cli.Run("desktop", "snapshot", "--session", "d", "--json").Ok.GetProperty("path").GetString()!);
+        File.Copy(path, Path.Combine(artifacts, "sample.lines.txt"), true);
+        var lines = File.ReadAllLines(path);
+        var results = new List<object>();
+
+        string OneRef(string pattern)
+        {
+            var hits = lines.Where(l => Regex.IsMatch(l, pattern)).ToList();
+            Assert.True(hits.Count == 1, $"expected one line like /{pattern}/, found {hits.Count}: {string.Join(" | ", hits)}");
+            return "n" + Line.Match(hits[0]).Groups["ref"].Value;
+        }
+
+        System.Text.Json.JsonElement Locator(string refName, bool brittle)
+            => (brittle
+                ? cli.Run("desktop", "locator", "--session", "d", "--ref", refName, "--snapshot", path, "--allow-brittle", "--json")
+                : cli.Run("desktop", "locator", "--session", "d", "--ref", refName, "--snapshot", path, "--json")).Ok;
+
+        void Proven(System.Text.Json.JsonElement candidate)
+        {
+            Assert.Equal("xpath", candidate.GetProperty("kind").GetString());
+            Assert.True(candidate.GetProperty("checks").GetProperty("unique").GetBoolean() && candidate.GetProperty("checks").GetProperty("onTarget").GetBoolean());
+        }
+
+        // 1. No AutomationId, no Name: the ClassName with the control type is the stable handle.
+        var textBox = OneRef(@"^n\d+ Edit ClassName=TextBox$");
+        var classReply = Locator(textBox, false);
+        var classFirst = classReply.GetProperty("candidates")[0];
+        Assert.Equal("class", classFirst.GetProperty("signal").GetString());
+        Assert.Equal("//Edit[@ClassName='TextBox']", classFirst.GetProperty("value").GetString());
+        Assert.Equal("stable", classFirst.GetProperty("stability").GetString());
+        Proven(classFirst);
+        results.Add(new { rung = "class", @ref = textBox, value = classFirst.GetProperty("value").GetString(), signal = "class" });
+
+        // 2. Nothing of its own, but inside a group with a stable AutomationId: the scoped control-type XPath.
+        var checkBox = OneRef(@"^n\d+ CheckBox$");
+        var scopedReply = Locator(checkBox, false);
+        var scoped = scopedReply.GetProperty("candidates").EnumerateArray().First(c => c.GetProperty("signal").GetString() == "control-type");
+        Assert.Equal("//Group[@AutomationId='OptionsGroup']//CheckBox", scoped.GetProperty("value").GetString());
+        Proven(scoped);
+        results.Add(new { rung = "control-type", @ref = checkBox, value = scoped.GetProperty("value").GetString(), signal = "control-type" });
+
+        // 3. Only a generated AutomationId: no stable candidate, a brittle one only when asked.
+        var comboBox = OneRef(@"^n\d+ ComboBox$");
+        var lacked = Locator(comboBox, false);
+        Assert.True(lacked.GetProperty("lacked").GetBoolean(), "a generated AutomationId must not be offered as stable");
+        Assert.Empty(lacked.GetProperty("candidates").EnumerateArray());
+        Assert.False(string.IsNullOrWhiteSpace(lacked.GetProperty("note").GetString()));
+        var brittleFirst = Locator(comboBox, true).GetProperty("candidates")[0];
+        Assert.Equal("brittle", brittleFirst.GetProperty("stability").GetString());
+        Assert.Equal("//*[@AutomationId='0b9f3c1e-4a5b-4c6d-8e7f-1a2b3c4d5e6f']", brittleFirst.GetProperty("value").GetString());
+        Proven(brittleFirst);
+        results.Add(new { rung = "brittle", @ref = comboBox, value = brittleFirst.GetProperty("value").GetString(), signal = "automation-id" });
+
+        File.WriteAllText(Path.Combine(artifacts, "sample.locator-results.json"), JsonSerializer.Serialize(results, new JsonSerializerOptions { WriteIndented = true }));
+        _ = cli.Run("desktop", "close-session", "--session", "d", "--json").Ok;
+    }
+
     private static void Run(string app, string exeVariable)
     {
         var exe = Environment.GetEnvironmentVariable(exeVariable);

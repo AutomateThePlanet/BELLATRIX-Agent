@@ -9,7 +9,8 @@
                    either is still unusable: it never falls back to another driver.
   -Action Apps     Downloads the Bellatrix.Desktop.DemoApps NuGet package (BELLATRIX EULA; downloaded at run time, never committed),
                    verifies its SHA-512, extracts the two sample .exe files and exports BELLATRIX_E2E_WPF_APP /
-                   BELLATRIX_E2E_WINFORMS_APP. The apps are started by WinAppDriver from the test, not here.
+                   BELLATRIX_E2E_WINFORMS_APP. Also builds tests/fixtures/desktop-sample-app (BELLATRIX_E2E_SAMPLE_APP).
+                   The apps are started by WinAppDriver from the test, not here.
   -Action Run      Starts WinAppDriver on 127.0.0.1:4723, waits for /status, runs DesktopLocatorE2ETests, stops the driver.
   Needs BELLATRIX_E2E_EXE (the built bellatrix.exe) for -Action Run.
 #>
@@ -79,6 +80,13 @@ switch ($Action) {
         "BELLATRIX_E2E_WPF_APP=$(Join-Path $dest 'WPFSampleApp.exe')" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
         "BELLATRIX_E2E_WINFORMS_APP=$(Join-Path $dest 'WindowsFormsSampleApp.exe')" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
         Write-Host "Sample apps extracted to $dest"
+
+        # The in-repo sample: the locator cases (class only, scoped control type, generated id) the demo apps do not have.
+        $sample = Join-Path $dest "sample"
+        & dotnet build (Join-Path $repo "tests/fixtures/desktop-sample-app/BellatrixSampleApp.csproj") --configuration Release --output $sample
+        if ($LASTEXITCODE -ne 0) { throw "The in-repo sample app did not build." }
+        "BELLATRIX_E2E_SAMPLE_APP=$(Join-Path $sample 'BellatrixSampleApp.exe')" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
+        Write-Host "Sample app built to $sample"
     }
 
     "Run" {
@@ -89,36 +97,6 @@ switch ($Action) {
                 try { Invoke-RestMethod -Uri "http://127.0.0.1:4723/status" -TimeoutSec 2 | ConvertTo-Json -Depth 5 | Out-File (Join-Path $out "wad-status.json"); $ready = $true; break } catch { Start-Sleep -Seconds 2 }
             }
             if (-not $ready) { throw "WinAppDriver did not answer /status on 127.0.0.1:4723 within 60 s" }
-
-            # Which new-session shapes this WinAppDriver accepts, tried straight against the driver (diagnostic, never fails the job):
-            # the answers go to capability-probe.json in the artifact.
-            try {
-                $app = $env:BELLATRIX_E2E_WPF_APP
-                $shapes = [ordered]@{
-                    "alwaysMatch appium:app"                 = @{ capabilities = @{ alwaysMatch = @{ platformName = "Windows"; "appium:app" = $app } } }
-                    "alwaysMatch appium:app + automationName" = @{ capabilities = @{ alwaysMatch = @{ platformName = "Windows"; "appium:app" = $app; "appium:automationName" = "Windows" } } }
-                    "firstMatch appium:app"                  = @{ capabilities = @{ firstMatch = @(@{ platformName = "Windows"; "appium:app" = $app }) } }
-                    "alwaysMatch app (unprefixed)"           = @{ capabilities = @{ alwaysMatch = @{ platformName = "Windows"; app = $app } } }
-                    "alwaysMatch appium:options"             = @{ capabilities = @{ alwaysMatch = @{ platformName = "Windows"; "appium:options" = @{ app = $app } } } }
-                    "desiredCapabilities"                    = @{ desiredCapabilities = @{ platformName = "Windows"; app = $app } }
-                    "desiredCapabilities + capabilities"     = @{ desiredCapabilities = @{ platformName = "Windows"; app = $app }; capabilities = @{ alwaysMatch = @{ platformName = "Windows"; "appium:app" = $app } } }
-                }
-                $probe = @()
-                foreach ($name in $shapes.Keys) {
-                    $body = $shapes[$name] | ConvertTo-Json -Depth 6 -Compress
-                    $r = Invoke-WebRequest -Uri "http://127.0.0.1:4723/session" -Method Post -ContentType "application/json" -Body $body -SkipHttpErrorCheck -TimeoutSec 60
-                    $text = [string]$r.Content
-                    $probe += [ordered]@{ shape = $name; request = $body; status = [int]$r.StatusCode; response = $text.Substring(0, [Math]::Min(500, $text.Length)) }
-                    try {
-                        $json = $text | ConvertFrom-Json
-                        $sid = if ($json.sessionId) { $json.sessionId } elseif ($json.value.sessionId) { $json.value.sessionId } else { $null }
-                        if ($sid) { Invoke-WebRequest -Uri "http://127.0.0.1:4723/session/$sid" -Method Delete -SkipHttpErrorCheck -TimeoutSec 30 | Out-Null; Start-Sleep -Seconds 2 }
-                    } catch { }
-                }
-                $probe | ConvertTo-Json -Depth 6 | Out-File (Join-Path $out "capability-probe.json") -Encoding utf8
-                $probe | ForEach-Object { Write-Host "probe: $($_.shape) -> $($_.status) $($_.response.Substring(0, [Math]::Min(120, $_.response.Length)))" }
-            } catch { Write-Host "capability probe failed: $_" }
-            Get-Process -Name WPFSampleApp -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
 
             $env:BELLATRIX_E2E_ARTIFACTS = Join-Path $out "recordings"
             & dotnet test (Join-Path $repo "tests/Bellatrix.Cli.E2E") --configuration Release --no-build `
