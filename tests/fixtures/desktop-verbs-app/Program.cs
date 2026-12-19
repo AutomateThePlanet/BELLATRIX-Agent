@@ -54,8 +54,15 @@ internal static class Program
             }
         };
 
+        // Exists in the UI Automation tree but is scrolled out of view (IsOffscreen = true): is-visible answers false for it. A collapsed
+        // control (HiddenButton) is not in the tree at all, so for that one is-visible is element_not_found.
+        var offscreenPanel = new StackPanel();
+        offscreenPanel.Children.Add(new Border { Height = 200 });
+        offscreenPanel.Children.Add(Button("OffscreenButton", "Scrolled out of view"));
+        var offscreen = new ScrollViewer { Height = 30, VerticalScrollBarVisibility = ScrollBarVisibility.Disabled, Content = offscreenPanel };
+
         var main = new StackPanel { Margin = new Thickness(12) };
-        foreach (var child in new UIElement[] { status, greeting, click, input, disabled, hidden, open, openFoo })
+        foreach (var child in new UIElement[] { status, greeting, click, input, disabled, hidden, open, openFoo, offscreen })
         {
             main.Children.Add(child);
         }

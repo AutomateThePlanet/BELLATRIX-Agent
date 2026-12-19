@@ -147,7 +147,8 @@ installs with `--add-source` ([docs/INSTALL-PREVIEW.md](docs/INSTALL-PREVIEW.md)
   `WincoreDriver`, would add a top-level `appium:automationName: "Wincore"`; a test pins the request.
 - Desktop `is-visible` and `is-enabled` answered `false` for any failure, so a missing element (or a driver error) looked like a hidden or
   disabled one. They now answer `false` only for an element that exists and is hidden or disabled; a missing element is
-  `element_not_found` and a driver failure is an error with its message. Every desktop element verb also reported any lookup failure
+  `element_not_found` and a driver failure is an error with its message. A collapsed control is not in the UI Automation tree, so
+  for it `is-visible` is now `element_not_found` instead of `false`; a control that is only scrolled out of view still answers `false`. Every desktop element verb also reported any lookup failure
   (not only "no such element") as "Element not found".
 - Desktop `attach-window` / `reattach-session` with a title that contains an apostrophe built a broken XPath; the title is now quoted as an
   XPath string literal.

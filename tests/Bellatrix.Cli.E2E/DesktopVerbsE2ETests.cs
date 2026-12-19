@@ -116,10 +116,14 @@ public class DesktopVerbsE2ETests
         Verb("is-visible", () =>
         {
             var shown = Ok("desktop", "is-visible", "--session", "v", "--locator", By("ClickButton")).GetProperty("visible").GetBoolean();
-            var hidden = Ok("desktop", "is-visible", "--session", "v", "--locator", By("HiddenButton")).GetProperty("visible").GetBoolean();
+            // Exists but is scrolled out of view: UI Automation reports IsOffscreen, so the answer is false.
+            var offscreen = Ok("desktop", "is-visible", "--session", "v", "--locator", By("OffscreenButton")).GetProperty("visible").GetBoolean();
+            // A collapsed control is not in the UI Automation tree at all: it does not exist for the driver, so this is an error, never false.
+            var collapsed = cli.Run("desktop", "is-visible", "--session", "v", "--locator", By("HiddenButton"), "--json");
             Assert.True(shown, "the visible button was reported not visible");
-            Assert.False(hidden, "the collapsed button was reported visible");
-            return $"visible={shown}; collapsed={hidden}";
+            Assert.False(offscreen, "the scrolled-out button was reported visible");
+            Assert.True(collapsed.ExitCode != 0 && collapsed.ErrorCode == "element_not_found", $"expected element_not_found for the collapsed button, got exit {collapsed.ExitCode}: {collapsed.Stdout}");
+            return $"visible={shown}; offscreen={offscreen}; collapsed={collapsed.ErrorCode}";
         });
         Verb("is-enabled", () =>
         {
@@ -232,8 +236,7 @@ public class DesktopVerbsE2ETests
             Equal("foo window", Text("foo", "WindowLabel"), "label of the window attached as 'Foo'");
             Ok("desktop", "attach-window", "--session", "settings", "--window-title", "Foo Settings");
             Equal("foo settings window", Text("settings", "WindowLabel"), "label of the window attached as 'Foo Settings'");
-            Ok("desktop", "close-session", "--session", "settings");
-            Ok("desktop", "close-session", "--session", "foo");
+            // The sessions stay open: closing one closes its window, and the next verbs still need both windows.
             return "Foo -> 'foo window', Foo Settings -> 'foo settings window'";
         });
         Verb("attach-window (several windows contain the title, none equals it: ambiguous_window)", () =>
@@ -253,6 +256,9 @@ public class DesktopVerbsE2ETests
             var title = Ok("desktop", "get-title", "--session", "w").GetProperty("title").GetString()!;
             Equal("Foo", title, "title after reattaching to 'Foo'");
             Equal("foo window", Text("w", "WindowLabel"), "label after reattaching to 'Foo'");
+            // Closing a session closes its window: both Foo windows go, and "w" is reattached to the main window next.
+            Ok("desktop", "close-session", "--session", "settings");
+            Ok("desktop", "close-session", "--session", "foo");
             return title;
         });
         Verb("reattach-session", () =>
