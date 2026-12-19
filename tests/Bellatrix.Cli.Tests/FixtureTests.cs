@@ -79,6 +79,7 @@ public class FixtureTests
     [InlineData("desktop-volatile")]
     [InlineData("desktop-wpf-sample")]
     [InlineData("desktop-winforms-sample")]
+    [InlineData("desktop-sample-app")]
     public void SyntheticDesktopFixture_PairEqualsProductionOutput(string fixture)
     {
         // Synthetic or recorded, the pair is always derived from the committed page source by the production code.

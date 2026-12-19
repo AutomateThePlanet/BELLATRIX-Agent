@@ -14,7 +14,7 @@ namespace Bellatrix.Cli.Tests;
 /// </summary>
 public class DesktopLocatorFixtureTests
 {
-    public static readonly string[] Fixtures = { "desktop-calculator", "desktop-volatile", "desktop-wpf-sample", "desktop-winforms-sample" };
+    public static readonly string[] Fixtures = { "desktop-calculator", "desktop-volatile", "desktop-wpf-sample", "desktop-winforms-sample", "desktop-sample-app" };
 
     public static TheoryData<string, string, bool> Goldens()
     {
@@ -25,6 +25,8 @@ public class DesktopLocatorFixtureTests
         data.Add("desktop-wpf-sample", "desktop-wpf-sample.brittle.lines.txt", true);
         data.Add("desktop-winforms-sample", "desktop-winforms-sample.lines.txt", false);
         data.Add("desktop-winforms-sample", "desktop-winforms-sample.brittle.lines.txt", true);
+        data.Add("desktop-sample-app", "desktop-sample-app.lines.txt", false);
+        data.Add("desktop-sample-app", "desktop-sample-app.brittle.lines.txt", true);
         return data;
     }
 
@@ -150,6 +152,7 @@ public class DesktopLocatorFixtureTests
     [InlineData("desktop-volatile")]
     [InlineData("desktop-wpf-sample")]
     [InlineData("desktop-winforms-sample")]
+    [InlineData("desktop-sample-app")]
     public void NoLine_EverPrints_AGeneratedToken_ARuntimeId_OrAStateAttribute(string fixture)
     {
         var records = Records(fixture);
