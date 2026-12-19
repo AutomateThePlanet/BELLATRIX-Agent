@@ -18,7 +18,7 @@ f58489ae2109b320  .claude/skills/bellatrix-api-recipes/SKILL.md
 81567b9727fc76af  .claude/skills/bellatrix-desktop-app-services/SKILL.md
 081f7ea6fdf6a42c  .claude/skills/bellatrix-desktop-automate-spectra-test/SKILL.md
 71ac36495309084c  .claude/skills/bellatrix-desktop-components/SKILL.md
-e78046af0f84c9e4  .claude/skills/bellatrix-desktop-execute-scenario/SKILL.md
+0d1129b51d2325cd  .claude/skills/bellatrix-desktop-execute-scenario/SKILL.md
 85ade904f9342ccc  .claude/skills/bellatrix-desktop-execute-spectra-test/SKILL.md
 8d220e01831b8db0  .claude/skills/bellatrix-desktop-generate-code/SKILL.md
 fba245221825f5af  .claude/skills/bellatrix-desktop-locators-and-waits/SKILL.md

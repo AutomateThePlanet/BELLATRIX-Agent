@@ -156,7 +156,7 @@ bellatrix desktop is-visible --session calc --locator "//Text[@AutomationId='lbl
 bellatrix desktop is-enabled --session calc --locator "//Button[@AutomationId='btnNext']" --json
 ```
 
-`false` means the element exists and is hidden (for example scrolled out of view) or disabled. An element that is not there is the error `element_not_found` (as for `click`, `type-text`, `clear`, `get-text` and `get-attribute`), never `false`. A collapsed or removed control is not in the UI Automation tree at all, so for it `is-visible` is `element_not_found`: that means "not shown"; for any other reason, re-snapshot and resolve the locator again.
+`false` means the element exists and the driver reports it as not displayed, or as disabled. An element that is not there is the error `element_not_found` (as for `click`, `type-text`, `clear`, `get-text` and `get-attribute`), never `false`. A collapsed or removed control is not in the UI Automation tree at all, so for it `is-visible` is `element_not_found`: that means "not shown"; for any other reason, re-snapshot and resolve the locator again.
 
 ### IMPORTANT: Re-snapshot After Navigation
 

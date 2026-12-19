@@ -19,7 +19,7 @@ The codes you will meet most often:
 | `usage` | A missing or invalid flag. |
 | `session_not_found` | No session of that name (never started, closed, or pruned). |
 | `driver_unreachable` | The driver, Selenium server or browser is not running: start it yourself. |
-| `element_not_found` | Desktop and web: the element the verb should act on does not exist (`click`, `type-text`, `clear`, `get-text`, `get-attribute`, and on desktop also `is-visible` and `is-enabled`). Desktop `is-visible` / `is-enabled` answer `false` only for an element that exists and is hidden (for example scrolled out of view) or disabled; a collapsed control is not in the UI Automation tree, so for it `is-visible` is `element_not_found`. |
+| `element_not_found` | Desktop and web: the element the verb should act on does not exist (`click`, `type-text`, `clear`, `get-text`, `get-attribute`, and on desktop also `is-visible` and `is-enabled`). Desktop `is-visible` / `is-enabled` answer `false` only for an element that exists and the driver reports as not displayed, or as disabled; a collapsed control is not in the UI Automation tree, so for it `is-visible` is `element_not_found`. |
 | `ambiguous_window` | Desktop `attach-window` / `reattach-session`: several windows contain the title and none equals it. `error.details.candidates` lists their full titles; repeat with one of them. An exact title always wins over a longer title that contains it. |
 | `snapshot_not_found`, `ref_not_found`, `snapshot_stale` | A snapshot or a ref the `locator` verb needs is missing or out of date ([snapshot-lines-v1.md](snapshot-lines-v1.md)). |
 | `context_guard` | Whole-page output without `--allow-large` (humans only). |
