@@ -1,5 +1,5 @@
-using Bellatrix.Execution;
 using Bellatrix.Execution.Mobile;
+using Bellatrix.Execution.Snapshots.Desktop;
 using Xunit;
 
 namespace Bellatrix.Cli.Tests;
@@ -27,11 +27,9 @@ public class PageSourceParsingTests
             </Window>
             """;
 
-        var nodes = DesktopService.ParsePageSource(xml);
-        var types = nodes.Select(n => n["ControlType"].ToString()).ToList();
+        var records = DesktopPageSourceParser.Parse(xml);
 
-        Assert.Equal(new[] { "Window", "List", "ListItem", "CheckBox", "ComboBox", "TabItem" }, types);
-        Assert.All(nodes, n => Assert.Equal(n["Tag"].ToString(), n["ControlType"].ToString()));
+        Assert.Equal(new[] { "Window", "List", "ListItem", "CheckBox", "ComboBox", "TabItem" }, records.Select(r => r.Tag));
     }
 
     [Fact]

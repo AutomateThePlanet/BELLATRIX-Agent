@@ -244,7 +244,7 @@ foreach ($ag in @($plan | ForEach-Object { $_.agent } | Group-Object id | ForEac
 
 $discoveryPrompt = "List every skill and every subagent or custom agent available to you in this project whose name starts with bellatrix-. Do not run any commands. Reply with one JSON object only, with two arrays named skills and agents."
 function Get-SnapshotName($dom) {
-    # The file the agent is pointed at: the domain's own "snapshot" (web: the lines v1 .lines.txt) or <fixture>.json.
+    # The file the agent is pointed at: the domain's own "snapshot" (web and desktop: the lines v1 .lines.txt) or <fixture>.json.
     if ($dom.snapshot) { return $dom.snapshot }
     return "$($dom.fixture).json"
 }

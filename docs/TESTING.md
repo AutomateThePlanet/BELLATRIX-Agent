@@ -93,8 +93,11 @@ $env:McpSettings__Apps__0__Path = "Microsoft.WindowsCalculator_8wekyb3d8bbwe!App
 bellatrix desktop list-apps --json
 bellatrix desktop start-session --app calculator --session calc --json
 bellatrix desktop snapshot --session calc --json
-#   → {"path":".bellatrix\\snapshots\\…json","elementCount":…,"summary":…}
-bellatrix desktop find --session calc --snapshot <path-from-above> --automation-id num7Button --json
+#   → {"path":".bellatrix\\snapshots\\…lines.txt","lineCount":…,"totalLines":…,"approxTokens":…,"truncated":false,"summary":…}
+bellatrix desktop find --session calc --snapshot <path-from-above> --automation-id num7Button --max 5 --json
+#   → {"lines":["n21 Button AutomationId=num7Button Name=Seven"],"count":1,"total":1,"truncated":false,…}
+bellatrix desktop locator --session calc --ref n21 --snapshot <path-from-above> --json
+#   → up to 3 verified XPath candidates, e.g. "//*[@AutomationId='num7Button']"
 bellatrix desktop click --session calc --locator "//*[@AutomationId='num7Button']" --json
 bellatrix desktop get-text --session calc --locator "//*[@AutomationId='CalculatorResults']" --json
 #   → e.g. {"text":"Display is 7"}
@@ -103,6 +106,10 @@ bellatrix desktop close-session --session calc --json
 ```
 
 You can also start an app without configuring it first: `start-session --app-path <exe or AUMID>`.
+
+**CI.** The `Desktop E2E` workflow (`.github/workflows/desktop-e2e.yml`, by hand, nightly and on changes to its own files; not a
+required check) runs the same verbs against the BELLATRIX WPF and WinForms demo apps on a `windows-latest` runner with WinAppDriver
+(`tests/Bellatrix.Cli.E2E/DesktopLocatorE2ETests.cs`, `scripts/desktop-e2e-ci.ps1`). Calculator stays a local check.
 
 ---
 

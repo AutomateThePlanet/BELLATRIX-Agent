@@ -1,0 +1,97 @@
+{
+  "fixture": "desktop-sample-app.lines.txt",
+  "domain": "desktop",
+  "synthetic": false,
+  "source": "desktop-sample-app.page-source.xml",
+  "parser": "Bellatrix.Execution.Snapshots.Desktop.DesktopPageSourceParser + DesktopSnapshotStore.Save (production code; regenerate: BELLATRIX_UPDATE_FIXTURES=1)",
+  "window": "Bellatrix Sample",
+  "recordedWith": "bellatrix desktop get-page-source / snapshot / locator (Bellatrix.Cli 3.3.0 branch build), WinAppDriver 1.2.2009.02003 on a GitHub windows-latest runner, 2026-12-19, Desktop E2E run 50459477317",
+  "note": "Live recording of the in-repo WPF sample (tests/fixtures/desktop-sample-app): one unnamed TextBox (class rung), one unnamed CheckBox in a group with a stable AutomationId (scoped control-type rung) and one ComboBox whose AutomationId is a GUID (brittle only). The first candidate of each target was returned and proven unique and on target on the live window by the Desktop E2E job; the offline replay must give the same candidates.",
+  "targets": [
+    {
+      "id": "textbox-class-only",
+      "description": "an unnamed TextBox: only its ClassName is stable",
+      "ref": "n7",
+      "line": "n7 Edit ClassName=TextBox",
+      "locator": {
+        "default": {
+          "candidates": [
+            {
+              "value": "//Edit[@ClassName='TextBox']",
+              "signal": "class",
+              "stability": "stable"
+            }
+          ],
+          "lacked": false,
+          "rejected": 0
+        },
+        "allowBrittle": {
+          "candidates": [
+            {
+              "value": "//Edit[@ClassName='TextBox']",
+              "signal": "class",
+              "stability": "stable"
+            }
+          ],
+          "lacked": false,
+          "rejected": 0
+        }
+      }
+    },
+    {
+      "id": "checkbox-scoped-control-type",
+      "description": "an unnamed CheckBox in a group with a stable AutomationId",
+      "ref": "n9",
+      "line": "n9 CheckBox",
+      "locator": {
+        "default": {
+          "candidates": [
+            {
+              "value": "//Group[@AutomationId='OptionsGroup']//CheckBox",
+              "signal": "control-type",
+              "stability": "stable"
+            }
+          ],
+          "lacked": false,
+          "rejected": 0
+        },
+        "allowBrittle": {
+          "candidates": [
+            {
+              "value": "//Group[@AutomationId='OptionsGroup']//CheckBox",
+              "signal": "control-type",
+              "stability": "stable"
+            }
+          ],
+          "lacked": false,
+          "rejected": 0
+        }
+      }
+    },
+    {
+      "id": "combobox-generated-id-only",
+      "description": "a ComboBox whose only handle is a GUID AutomationId: brittle on request",
+      "ref": "n10",
+      "line": "n10 ComboBox",
+      "locator": {
+        "default": {
+          "candidates": [],
+          "lacked": true,
+          "rejected": 0
+        },
+        "allowBrittle": {
+          "candidates": [
+            {
+              "value": "//*[@AutomationId='0b9f3c1e-4a5b-4c6d-8e7f-1a2b3c4d5e6f']",
+              "signal": "automation-id",
+              "stability": "brittle"
+            }
+          ],
+          "lacked": false,
+          "rejected": 0,
+          "noteContains": "Brittle: built on a generated token."
+        }
+      }
+    }
+  ]
+}

@@ -59,6 +59,21 @@ public static class LocatorResolver
             hostPath.Add(chosen);
         }
 
+        return Verify(plan, target, hostPath, allowBrittle, probe, CandidateChecks.Evaluate, ElementIdentity.Matches, NoSignalNote);
+    }
+
+    private const string NoSignalNote = "No stable signal on this element (no test id, id, aria-label, name, placeholder, readable class or text).";
+
+    /// <summary>
+    /// The live half of resolving, shared by every domain: keeps the first <see cref="MaxCandidates"/> candidates of the
+    /// plan that pass the static checks, match exactly one element, and whose match is the target. The domain supplies
+    /// how a candidate's text is checked statically, how a live record is compared with the saved one, and the note for
+    /// an element that has no candidate at all.
+    /// </summary>
+    internal static LocatorResult Verify(LocatorPlan plan, RawElementRecord target, IReadOnlyList<string> hostPath, bool allowBrittle,
+        ILocatorProbe probe, Func<string, string, CandidateStaticChecks> evaluate, Func<RawElementRecord, RawElementRecord, bool> sameElement,
+        string noSignalNote)
+    {
         var accepted = new List<VerifiedCandidate>();
         int notUnique = 0, offTarget = 0, failedStatic = 0, errored = 0;
         foreach (var candidate in plan.Candidates)
@@ -68,7 +83,7 @@ public static class LocatorResolver
                 break;
             }
 
-            var checks = CandidateChecks.Evaluate(candidate.Kind, candidate.Value);
+            var checks = evaluate(candidate.Kind, candidate.Value);
             if (!checks.NoState || !checks.NonPositional || (!checks.NonVolatile && !candidate.IsBrittle))
             {
                 failedStatic++;
@@ -84,7 +99,7 @@ public static class LocatorResolver
             {
                 notUnique++;
             }
-            else if (!ElementIdentity.Matches(found.Only, target))
+            else if (!sameElement(found.Only, target))
             {
                 offTarget++;
             }
@@ -99,7 +114,7 @@ public static class LocatorResolver
         {
             Candidates = accepted,
             Rejected = rejected,
-            Note = BuildNote(plan, accepted, allowBrittle, rejected, notUnique, offTarget, failedStatic, errored),
+            Note = BuildNote(plan, accepted, allowBrittle, rejected, notUnique, offTarget, failedStatic, errored, noSignalNote),
         };
     }
 
@@ -117,7 +132,7 @@ public static class LocatorResolver
     }
 
     private static string BuildNote(LocatorPlan plan, IReadOnlyList<VerifiedCandidate> accepted, bool allowBrittle, int rejected,
-        int notUnique, int offTarget, int failedStatic, int errored)
+        int notUnique, int offTarget, int failedStatic, int errored, string noSignalNote)
     {
         var parts = new List<string>();
         if (accepted.Count > 0)
@@ -142,7 +157,7 @@ public static class LocatorResolver
 
         if (plan.Candidates.Count == 0)
         {
-            parts.Add("No stable signal on this element (no test id, id, aria-label, name, placeholder, readable class or text).");
+            parts.Add(noSignalNote);
         }
         else
         {

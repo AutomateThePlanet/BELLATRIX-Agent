@@ -1,0 +1,45 @@
+n1 Window Name=Calculator ClassName=ApplicationFrameWindow
+n2 Pane AutomationId=TitleBar
+n3 Button AutomationId=Minimize Name="Minimize Calculator"
+n4 Button AutomationId=Maximize Name="Maximize Calculator"
+n5 Button AutomationId=Close Name="Close Calculator"
+n6 Window Name=Calculator ClassName=Windows.UI.Core.CoreWindow
+n7 Button AutomationId=TogglePaneButton Name="Open Navigation"
+n8 Text AutomationId=Header Name="Standard Calculator mode" ClassName=TextBlock
+n9 Button AutomationId=NormalAlwaysOnTopButton Name="Keep on top"
+n10 Text AutomationId=CalculatorExpression Name="Expression is" ClassName=TextBlock
+n11 Text AutomationId=CalculatorResults Name="Display is 0" ClassName=TextBlock
+n12 Group AutomationId=MemoryPanel Name="Memory controls" ClassName=NamedContainerAutomationPeer
+n13 Button AutomationId=ClearMemoryButton Name="Clear all memory"
+n14 Button AutomationId=MemRecall Name="Memory recall"
+n15 Button AutomationId=MemPlus Name="Memory add"
+n16 Button AutomationId=MemMinus Name="Memory subtract"
+n17 Button AutomationId=memButton Name="Memory store"
+n18 Group AutomationId=DisplayControls Name="Display controls" ClassName=NamedContainerAutomationPeer
+n19 Button AutomationId=percentButton Name=Percent
+n20 Button AutomationId=clearEntryButton Name="Clear entry"
+n21 Button AutomationId=clearButton Name=Clear
+n22 Button AutomationId=backSpaceButton Name=Backspace
+n23 Group AutomationId=StandardFunctions Name="Standard functions" ClassName=NamedContainerAutomationPeer
+n24 Button AutomationId=invertButton Name=Reciprocal
+n25 Button AutomationId=xpower2Button Name=Square
+n26 Button AutomationId=squareRootButton Name="Square root"
+n27 Group AutomationId=StandardOperators Name="Standard operators" ClassName=NamedContainerAutomationPeer
+n28 Button AutomationId=divideButton Name="Divide by"
+n29 Button AutomationId=multiplyButton Name="Multiply by"
+n30 Button AutomationId=minusButton Name=Minus
+n31 Button AutomationId=plusButton Name=Plus
+n32 Button AutomationId=equalButton Name=Equals
+n33 Group AutomationId=NumberPad Name="Number pad" ClassName=NamedContainerAutomationPeer
+n34 Button AutomationId=num0Button Name=Zero
+n35 Button AutomationId=num1Button Name=One
+n36 Button AutomationId=num2Button Name=Two
+n37 Button AutomationId=num3Button Name=Three
+n38 Button AutomationId=num4Button Name=Four
+n39 Button AutomationId=num5Button Name=Five
+n40 Button AutomationId=num6Button Name=Six
+n41 Button AutomationId=num7Button Name=Seven
+n42 Button AutomationId=num8Button Name=Eight
+n43 Button AutomationId=num9Button Name=Nine
+n44 Button AutomationId=decimalSeparatorButton Name="Decimal separator"
+n45 Button AutomationId=negateButton Name="Positive negative"

@@ -36,6 +36,12 @@ public static class CandidateChecks
         "aria-disabled", "aria-current", "aria-busy", "aria-hidden",
     };
 
+    /// <summary>The text with every quoted literal replaced by <c>''</c>, so syntax checks never look inside a label.</summary>
+    internal static string WithoutQuoted(string value) => Quoted.Replace(value, "''");
+
+    /// <summary>True when selector text (quoted literals already removed) has a positional piece: an index, <c>position()</c>, <c>last()</c>, <c>:nth-*</c>.</summary>
+    internal static bool IsPositional(string selectorWithoutQuoted) => Positional.IsMatch(selectorWithoutQuoted);
+
     /// <summary>True for a class token that names a state (<c>is-active</c>, <c>selected</c>, <c>Mui-focused</c>, ...).</summary>
     public static bool IsStateClass(string token) => StateClass.IsMatch(token);
 

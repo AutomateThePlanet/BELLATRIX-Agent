@@ -1,0 +1,10 @@
+n1 Window Name="Bellatrix Sample"
+n2 MenuBar AutomationId=MenuBar Name=System
+n3 MenuItem Name=System
+n4 Button Name=Minimize
+n5 Button Name=Maximize
+n6 Button Name=Close
+n7 Edit ClassName=TextBox
+n8 Group AutomationId=OptionsGroup ClassName=GroupBox
+n9 CheckBox
+n10 ComboBox ~AutomationId=0b9f3c1e-4a5b-4c6d-8e7f-1a2b3c4d5e6f

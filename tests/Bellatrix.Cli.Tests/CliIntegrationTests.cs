@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Bellatrix.Cli;
 using Bellatrix.Execution.Snapshots;
+using Bellatrix.Execution.Snapshots.Desktop;
 using Xunit;
 
 namespace Bellatrix.Cli.Tests;
@@ -67,19 +68,16 @@ public class CliIntegrationTests
         var dir = Path.Combine(Path.GetTempPath(), $"bellatrix-q-{Guid.NewGuid():N}");
         try
         {
-            var store = new SnapshotStore(dir);
-            var reference = store.Save("s1", new List<Dictionary<string, object>>
-            {
-                new() { ["Tag"] = "Button", ["ControlType"] = "Button", ["Name"] = "OK", ["AutomationId"] = "ok" },
-                new() { ["Tag"] = "Text", ["ControlType"] = "Text", ["Name"] = "hello" },
-            });
+            var store = new DesktopSnapshotStore(dir);
+            var (reference, _) = store.Save("s1", DesktopPageSourceParser.Parse(
+                "<Window Name=\"App\"><Button AutomationId=\"ok\" Name=\"OK\" /><Text Name=\"hello\" /></Window>").ToList());
 
             var output = Capture(out var exit, "desktop", "find", "--snapshot", reference.Path, "--interactive-only");
             Assert.Equal(0, exit);
 
             using var doc = JsonDocument.Parse(output);
             Assert.Equal(1, doc.RootElement.GetProperty("count").GetInt32());
-            Assert.Equal("ok", doc.RootElement.GetProperty("nodes")[0].GetProperty("AutomationId").GetString());
+            Assert.Equal("n2 Button AutomationId=ok Name=OK", doc.RootElement.GetProperty("lines")[0].GetString());
         }
         finally
         {

@@ -10,8 +10,8 @@
     mobile   `bellatrix mobile start-session --platform android --app <apk>` -> `get-page-source` -> android-apidemos.page-source.xml
     web      `bellatrix web start-session --headless` -> navigate the demo shop -> `snapshot` -> web-demo-shop.lines.txt + web-demo-shop.records.json
 
-  Then, for desktop/mobile, the fixture JSON is regenerated from the new XML by the production parser
-  (`BELLATRIX_UPDATE_FIXTURES=1 dotnet test --filter FixtureTests`), the answer key is marked "synthetic": false with
+  Then, for desktop/mobile, the fixture files (desktop: the .lines.txt + .records.json pair; mobile: the JSON) are regenerated
+  from the new XML by the production code (`BELLATRIX_UPDATE_FIXTURES=1 dotnet test --filter FixtureTests`), the answer key is marked "synthetic": false with
   "recordedWith", and the answer-key tests run again WITHOUT the update flag. Any target that no longer resolves to
   exactly one node is listed: fix its findArgs/expected in the .answers.json (the live app may differ from the
   synthetic page source), then re-run `dotnet test --filter FixtureTests`.
@@ -130,7 +130,7 @@ $tests = Join-Path $repo "tests\Bellatrix.Cli.Tests"
 if ($recorded | Where-Object { $_ -ne "web" }) {
     Write-Host "Regenerating fixture JSON from the recorded page source (production parser)..."
     $env:BELLATRIX_UPDATE_FIXTURES = "1"
-    try { & dotnet test $tests --nologo -v q --filter "FullyQualifiedName~FixtureTests.SyntheticFixture" | Out-Null } finally { Remove-Item Env:\BELLATRIX_UPDATE_FIXTURES }
+    try { & dotnet test $tests --nologo -v q --filter "FullyQualifiedName~FixtureTests.Synthetic" | Out-Null } finally { Remove-Item Env:\BELLATRIX_UPDATE_FIXTURES }
 }
 Write-Host "Re-running the answer-key tests..."
 $log = & dotnet test $tests --nologo --filter "FullyQualifiedName~FixtureTests" --logger "console;verbosity=normal" 2>&1 | ForEach-Object { [string]$_ }

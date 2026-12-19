@@ -2,7 +2,6 @@ using Bellatrix.Execution.SessionMounting;
 using Microsoft.Extensions.Logging;
 using OpenQA.Selenium;
 using OpenQA.Selenium.Appium;
-using OpenQA.Selenium.Appium.Windows;
 using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Globalization;
@@ -132,24 +131,31 @@ public class DesktopSessionManager : IDisposable
     }
 
     /// <summary>
-    /// Creates a WindowsDriver using the same pattern as BELLATRIX WrappedWebDriverCreateService.
-    /// Nests capabilities under "appium:options" which works with both WinAppDriver and NovaWindows.
+    /// Creates the desktop session driver using the same pattern as BELLATRIX WrappedWebDriverCreateService.
+    /// NovaWindows gets the capabilities nested under "appium:options". WinAppDriver 1.2 only reads the legacy
+    /// "desiredCapabilities" form of the new-session request (it answers every W3C "capabilities" shape with "Bad
+    /// capabilities. Specify either app or appTopLevelWindow"), so it is created by <see cref="WinAppDriverSession"/>.
     /// </summary>
-    private static WindowsDriver CreateDriver(string serverUrl, string driverType, Dictionary<string, object> appiumOptions, int? createSessionTimeoutSeconds = null)
+    private static AppiumDriver CreateDriver(string serverUrl, string driverType, Dictionary<string, object> appiumOptions, int? createSessionTimeoutSeconds = null)
     {
-        // Appium 2.0 always requires automationName
+        var timeout = createSessionTimeoutSeconds.HasValue
+            ? TimeSpan.FromSeconds(createSessionTimeoutSeconds.Value)
+            : TimeSpan.FromMinutes(10);
+
         var isNovaWindows = driverType.Equals("NovaWindows", StringComparison.OrdinalIgnoreCase);
-        appiumOptions["automationName"] = isNovaWindows ? "NovaWindows" : "Windows";
+        if (!isNovaWindows)
+        {
+            return WinAppDriverSession.Create(new Uri(serverUrl), appiumOptions, timeout);
+        }
+
+        // Appium 2.0 always requires automationName
+        appiumOptions["automationName"] = "NovaWindows";
 
         var driverOptions = new AppiumOptions();
         driverOptions.PlatformName = "Windows";
         driverOptions.AddAdditionalAppiumOption("appium:options", appiumOptions);
 
-        var timeout = createSessionTimeoutSeconds.HasValue
-            ? TimeSpan.FromSeconds(createSessionTimeoutSeconds.Value)
-            : TimeSpan.FromMinutes(10);
-
-        return new WindowsDriver(new Uri(serverUrl), driverOptions, timeout);
+        return new WindowsSessionDriver(new Uri(serverUrl), driverOptions, timeout);
     }
 
     /// <summary>
@@ -315,7 +321,7 @@ public class DesktopSessionManager : IDisposable
     /// Returns the window handle already converted to the hex string WinAppDriver's <c>appTopLevelWindow</c>
     /// capability expects (see <see cref="ToAppTopLevelWindowHex"/>), and the root driver (caller must Quit it).
     /// </summary>
-    private (string windowHandle, WindowsDriver rootDriver) FindWindowByTitle(string serverUrl, string driverType, string windowTitle, int retryCount = 10, int retryDelayMs = 2000)
+    private (string windowHandle, AppiumDriver rootDriver) FindWindowByTitle(string serverUrl, string driverType, string windowTitle, int retryCount = 10, int retryDelayMs = 2000)
     {
         var rootOptions = new Dictionary<string, object> { { "app", "Root" } };
         var rootDriver = CreateDriver(serverUrl, driverType, rootOptions);

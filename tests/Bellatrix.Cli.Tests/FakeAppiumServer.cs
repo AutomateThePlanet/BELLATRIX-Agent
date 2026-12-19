@@ -27,9 +27,37 @@ public sealed class FakeAppiumServer : IDisposable
     /// <summary>The JSON body of the last NewSession (<c>POST /session</c>) request, so a test can check the capabilities sent.</summary>
     public string? LastNewSessionBody;
 
+    /// <summary>When set, the answer to the new-session request (with <see cref="NewSessionStatus"/>), instead of a W3C success.</summary>
+    public volatile string? NewSessionResponse;
+
+    /// <summary>Answers element lookups the way WinAppDriver 1.2 does (JSON Wire: <c>{"ELEMENT": id}</c>, no W3C element key).</summary>
+    public volatile bool LegacyElementKey;
+
+    private string ElementKey => LegacyElementKey ? "ELEMENT" : "element-6066-11e4-a52e-4f735466cecf";
+
+    /// <summary>The HTTP status of the new-session answer.</summary>
+    public volatile int NewSessionStatus = 200;
+
+    /// <summary>Every new-session request body, oldest first.</summary>
+    public readonly System.Collections.Concurrent.ConcurrentQueue<string> NewSessionBodies = new();
+
     /// <summary>When true, every element-lookup POST responds with a W3C "no such element" 404 —
     /// used to exercise <c>DesktopSessionManager</c>'s window-lookup retry-exhaustion path.</summary>
     public bool AlwaysFailFindElement { get; set; }
+
+    /// <summary>The page source (<c>GET /source</c>) the server returns; default an empty window.</summary>
+    public volatile string PageSource = "<Window/>";
+
+    /// <summary>The window title (<c>GET /title</c>) the server returns.</summary>
+    public volatile string Title = "FakeWindowTitle";
+
+    /// <summary>
+    /// When true, <c>POST /elements</c> evaluates the XPath over <see cref="PageSource"/> (real, case-sensitive XML) and the
+    /// attribute endpoint reads the matched element's XML attributes, so a locator can be checked over real HTTP.
+    /// </summary>
+    public volatile bool EvaluateXPath;
+
+    private volatile List<System.Xml.Linq.XElement> _matched = new();
 
     public FakeAppiumServer()
     {
@@ -89,14 +117,54 @@ public sealed class FakeAppiumServer : IDisposable
             using (var reader = new StreamReader(ctx.Request.InputStream, Encoding.UTF8))
             {
                 LastNewSessionBody = reader.ReadToEnd();
+                NewSessionBodies.Enqueue(LastNewSessionBody);
             }
 
-            json = "{\"value\":{\"sessionId\":\"unexpected-real-session\",\"capabilities\":{}}}";
+            json = NewSessionResponse ?? "{\"value\":{\"sessionId\":\"unexpected-real-session\",\"capabilities\":{}}}";
+            status = NewSessionStatus;
         }
         else if (AlwaysFailFindElement && method == "POST" && path.EndsWith("/element", StringComparison.Ordinal))
         {
             status = 404;
             json = "{\"value\":{\"error\":\"no such element\",\"message\":\"no such element: Unable to locate element\",\"stacktrace\":\"\"}}";
+        }
+        else if (EvaluateXPath && method == "POST" && path.EndsWith("/elements", StringComparison.Ordinal))
+        {
+            string xpath;
+            using (var reader = new StreamReader(ctx.Request.InputStream, Encoding.UTF8))
+            {
+                xpath = System.Text.Json.JsonDocument.Parse(reader.ReadToEnd()).RootElement.GetProperty("value").GetString()!;
+            }
+
+            try
+            {
+                _matched = System.Xml.XPath.Extensions.XPathSelectElements(System.Xml.Linq.XDocument.Parse(PageSource), xpath).ToList();
+                json = "{\"value\":[" + string.Join(",", _matched.Select((_, i) => "{\"" + ElementKey + "\":\"e" + i + "\"}")) + "]}";
+            }
+            catch (System.Xml.XPath.XPathException)
+            {
+                status = 400;
+                json = "{\"value\":{\"error\":\"invalid selector\",\"message\":\"invalid selector: bad xpath\",\"stacktrace\":\"\"}}";
+            }
+        }
+        else if (EvaluateXPath && method == "POST" && path.EndsWith("/element", StringComparison.Ordinal))
+        {
+            string xpath;
+            using (var reader = new StreamReader(ctx.Request.InputStream, Encoding.UTF8))
+            {
+                xpath = System.Text.Json.JsonDocument.Parse(reader.ReadToEnd()).RootElement.GetProperty("value").GetString()!;
+            }
+
+            _matched = System.Xml.XPath.Extensions.XPathSelectElements(System.Xml.Linq.XDocument.Parse(PageSource), xpath).ToList();
+            if (_matched.Count == 0)
+            {
+                status = 404;
+                json = "{\"value\":{\"error\":\"no such element\",\"message\":\"no such element: Unable to locate element\",\"stacktrace\":\"\"}}";
+            }
+            else
+            {
+                json = "{\"value\":{\"" + ElementKey + "\":\"e0\"}}";
+            }
         }
         else if (path.EndsWith("/click", StringComparison.Ordinal))
         {
@@ -117,6 +185,14 @@ public sealed class FakeAppiumServer : IDisposable
         {
             json = "{\"value\":\"FakeElementText\"}";
         }
+        else if (EvaluateXPath && path.Contains("/attribute/", StringComparison.Ordinal))
+        {
+            var segments = path.Split('/');
+            var index = int.Parse(segments[Array.IndexOf(segments, "element") + 1][1..]);
+            var element = _matched[index];
+            var attribute = (string?)element.Attribute(segments[^1]);
+            json = "{\"value\":" + (attribute is null ? "null" : System.Text.Json.JsonSerializer.Serialize(attribute)) + "}";
+        }
         else if (path.Contains("/attribute/", StringComparison.Ordinal))
         {
             json = "{\"value\":\"FakeAttributeValue\"}";
@@ -131,11 +207,11 @@ public sealed class FakeAppiumServer : IDisposable
         }
         else if (path.EndsWith("/title", StringComparison.Ordinal))
         {
-            json = "{\"value\":\"FakeWindowTitle\"}";
+            json = "{\"value\":" + System.Text.Json.JsonSerializer.Serialize(Title) + "}";
         }
         else if (path.EndsWith("/source", StringComparison.Ordinal))
         {
-            json = "{\"value\":\"<Window/>\"}";
+            json = "{\"value\":" + System.Text.Json.JsonSerializer.Serialize(PageSource) + "}";
         }
         else if (path.EndsWith("/screenshot", StringComparison.Ordinal))
         {

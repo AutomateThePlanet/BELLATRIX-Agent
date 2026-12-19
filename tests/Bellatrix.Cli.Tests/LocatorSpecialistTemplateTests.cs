@@ -47,6 +47,42 @@ public class LocatorSpecialistTemplateTests
         }
     }
 
+    [Fact]
+    public void DesktopSpecialist_BuildsNothingItself_AndVerifiesThroughTheLocatorVerb()
+    {
+        using var repo = new TempRepo();
+        ScaffoldCommand.Scaffold(repo.Root, "claude", regenerate: false);
+
+        var text = repo.Read(".claude/agents/bellatrix-desktop-locator-specialist.md");
+
+        Assert.Contains("bellatrix desktop locator --session", text);
+        Assert.Contains("--ref", text);
+        Assert.Contains("snapshot_stale", text);
+        Assert.Contains("--allow-brittle", text);
+        Assert.Contains("--max 5", text);
+        Assert.DoesNotContain("not checked on the live window", text);
+        Assert.DoesNotContain("There is no `locator` verb", text);
+    }
+
+    [Fact]
+    public void DesktopTemplates_DescribeTheLinesReply_NotTheOldElementCount()
+    {
+        using var repo = new TempRepo();
+        ScaffoldCommand.Scaffold(repo.Root, "claude", regenerate: false);
+
+        var desktopFiles = Directory.EnumerateFiles(repo.Root, "*.md", SearchOption.AllDirectories)
+            .Where(f => f.Replace('\\', '/').Contains("desktop", StringComparison.OrdinalIgnoreCase))
+            .ToList();
+
+        Assert.NotEmpty(desktopFiles);
+        foreach (var file in desktopFiles)
+        {
+            var text = File.ReadAllText(file);
+            Assert.False(text.Contains("elementCount", StringComparison.Ordinal), $"{file} still says elementCount");
+            Assert.False(text.Contains("not checked on the live window", StringComparison.Ordinal), $"{file} still says the candidates are unchecked");
+        }
+    }
+
     /// <summary>The text between the two <c>schema</c> markers every specialist file carries.</summary>
     private static string SchemaBlock(string text)
     {

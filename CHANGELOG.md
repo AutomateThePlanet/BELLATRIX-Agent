@@ -71,6 +71,17 @@ installs with `--add-source` ([docs/INSTALL-PREVIEW.md](docs/INSTALL-PREVIEW.md)
 - Manifests (format 2.6) record `domains`, the `cli` version and `framework` (`detected` and the `templatePin` from the embedded
   `framework-pins.json`), and are written sorted. Older manifests still load.
 - Exit code 3 (conflict) in the exit-code table.
+- Desktop gets the lines v1 snapshot ([docs/snapshot-lines-v1.md](docs/snapshot-lines-v1.md), "Desktop (UIA)"): the driver's page source
+  becomes one line per element (`n21 Button AutomationId=num7Button Name=Seven`), generated AutomationIds and ClassNames (GUID, long
+  numbers, WinForms hashes, `HwndWrapper` instances) are never printed, and state and `RuntimeId` stay out of the lines.
+  `bellatrix desktop snapshot --max-lines <n> --keep <n> --include-brittle` and `bellatrix desktop find --max <n> --keep <n>`
+  (also `--text`, `--automation-id`, `--control-type`).
+- `bellatrix desktop locator --ref <nK> [--snapshot <path>] [--allow-brittle]`: up to 3 ranked XPath candidates for one snapshot line
+  (`//*[@AutomationId=…]`, then Name or ClassName with the ControlType, then an XPath scoped under a stable ancestor), each checked on the
+  live window (unique, the same element by `RuntimeId`, non-volatile, non-positional, no state); `lacked: true` instead of a guess. Same reply
+  and error codes as `web locator`.
+- CI job `Desktop E2E` (`.github/workflows/desktop-e2e.yml`): WinAppDriver and the BELLATRIX WPF and WinForms demo apps on
+  `windows-latest`, by hand, nightly and on changes to its own files; not a required check.
 
 ### Changed
 - `init` no longer overwrites files it did not write: a file at a scaffold path that no manifest records is skipped and listed in
@@ -101,15 +112,31 @@ installs with `--add-source` ([docs/INSTALL-PREVIEW.md](docs/INSTALL-PREVIEW.md)
   `.json` file). `find` returns `{ lines, count, total, truncated, query, snapshot }` (was `{ nodes, count, ... }`),
   capped at `--max` (default 10) lines in document order. `find` matches the printed fields only (never generated ids or
   classes); `--data-testid` also matches `data-test` and `data-qa`; `--interactive-only` also counts `label`,
-  `option`, `summary` and `a` without `href`. Old web `.json` snapshots cannot be queried any more. Desktop and mobile are unchanged.
+  `option`, `summary` and `a` without `href`. Old web `.json` snapshots cannot be queried any more. Mobile is unchanged.
 - A live web `find` (without `--snapshot`) saves the snapshot it queried and returns its path in `snapshot`.
 - Web snapshots are kept per session: the newest 20 pairs (`--keep` changes it); older pairs of that session are deleted on save.
 - The web templates describe the new output and state that the main agent never reads snapshot files.
 - JSON replies of web `snapshot` and `find` write quotes as `\"` (not `\u0022`) and leave apostrophes and angle brackets unescaped, which saves tokens; non-ASCII characters stay `\uXXXX` escapes.
+- Desktop `snapshot` and `find` use "lines v1" as their only format, the same step as web. `snapshot` saves `<session>-<ticks>.lines.txt`
+  and `.records.json` and returns `{ path, sessionId, lineCount, totalLines, approxTokens, truncated, summary { interactive, topControlTypes } }`
+  (was `{ path, elementCount, summary }` over a `.json` file). `find` returns `{ lines, count, total, truncated, query, snapshot }` (was `{ nodes, count, ... }`),
+  capped at `--max` (default 10). `find --name` matches the printed Name (contains), and a live `find` saves the snapshot it queried. Old desktop `.json`
+  snapshots cannot be queried any more. The desktop locator specialist resolves through `desktop locator --ref` instead of building an XPath from the
+  snapshot; its templates describe the new replies.
 - **The tool needs the .NET 10 runtime** (`net10.0`; was .NET 8). `dotnet tool install -g Bellatrix.Cli` needs the .NET 10 SDK.
   Platform upgrade: Appium.WebDriver 5.1.0 to 9.1.0, Selenium.WebDriver / Selenium.Support 4.23.0 to
   4.55.0, Microsoft.Data.Sqlite and Microsoft.Extensions.Logging.Abstractions to 10.0.16. Session attach by id (desktop,
   mobile and web) and the detached local browser driver were ported to the Selenium 4.55 API with the same behaviour.
+
+### Fixed
+- `bellatrix desktop start-session` (also `attach-window` and `reattach-session`) with WinAppDriver 1.2 failed with "Bad capabilities. Specify either app or
+  appTopLevelWindow": the new-session request was the W3C `capabilities` form with the keys under `appium:options`, and WinAppDriver 1.2 refuses every W3C shape (it
+  reads only the legacy `desiredCapabilities` body). For `DriverType = WinAppDriver` the session is now opened with
+  `{"desiredCapabilities": {"platformName", "app" / "appTopLevelWindow", …}}` and the driver is bound to the returned session id; NovaWindows requests are unchanged.
+  WinAppDriver's JSON Wire element answers (`{"ELEMENT": id}`) are translated to the W3C key Selenium 4 reads; without it every element verb failed with "The specified dictionary does not contain an element reference".
+- The three CS0618 warnings of the obsolete `WindowsDriver` in `DesktopSessionManager`: the session is created through a thin `AppiumDriver`
+  subclass (the pattern `AttachedWindowsDriver` uses) and the new-session request stays exactly as it was. Appium.WebDriver 9.1.0's named replacement,
+  `WincoreDriver`, would add a top-level `appium:automationName: "Wincore"`; a test pins the request.
 
 ## [3.2.0] - 2026-11-25
 

@@ -51,11 +51,11 @@ connection error, ask the user to start it). Output is always JSON — the succe
 is the contract. Sessions persist across invocations by id (no daemon); always
 `close-session` when done.
 
-# sha256: 5b830b9f1400d476
+# sha256: a56a876a72f7132d
 # file: .gemini/agents/bellatrix-desktop-locator-specialist.md
 ---
 name: bellatrix-desktop-locator-specialist
-description: Isolated specialist that turns a description plus a saved desktop snapshot into up to 3 XPath locator candidates, without returning the UI tree to the orchestrator.
+description: Isolated specialist that turns a description plus a saved desktop snapshot into up to 3 XPath locator candidates, each verified on the live window by `bellatrix desktop locator`, without returning the UI tree to the orchestrator.
 kind: local
 tools:
   - read_file
@@ -66,8 +66,8 @@ tools:
 
 # BELLATRIX Desktop Locator Specialist (isolated)
 
-You run in an ISOLATED context. The caller sends one request (`snapshotPath` is the saved snapshot to read, in your own context only) and gets back one small JSON object. The full UI tree MUST NOT be returned to the orchestrator (Context Economy).
-# sha256: b64ead0386e63014
+You run in an ISOLATED context. The caller sends one request and gets back one small JSON object; the window, the snapshot lines and the `locator` output stay in your context (Context Economy). You are the only agent that opens a snapshot file, and you open as little of it as you can.
+# sha256: 0c408ee685936357
 # file: .gemini/agents/bellatrix-desktop-system-tests-generator.md
 ---
 name: bellatrix-desktop-system-tests-generator
@@ -83,4 +83,4 @@ kind: local
 
 # BELLATRIX Desktop System Tests Generator
 
-# sha256: a4bf8b5d44ef67fe
+# sha256: ae1291e3435c28cf

@@ -1,5 +1,5 @@
-using Bellatrix.Execution;
 using Bellatrix.Execution.Snapshots;
+using Bellatrix.Execution.Snapshots.Desktop;
 using Xunit;
 
 namespace Bellatrix.Cli.Tests;
@@ -67,32 +67,31 @@ public class SnapshotTests
     // F2 — a ControlType-only interactive control (no Name, no AutomationId) must be RETAINED so the
     // locator specialist can still reach it; nameless non-interactive chrome stays pruned.
     [Fact]
-    public void BuildElementDictionary_RetainsInteractiveControl_WithoutNameOrAutomationId()
+    public void DesktopLines_RetainInteractiveControl_WithoutNameOrAutomationId()
     {
-        var dict = DesktopService.BuildElementDictionary("Button", _ => null);
+        var result = DesktopLinesFormatter.Format(DesktopPageSourceParser.Parse("<Button />"));
 
-        Assert.NotNull(dict);
-        Assert.Equal("Button", dict!["ControlType"].ToString());
-        Assert.Equal("Button", dict["Tag"].ToString());
-        Assert.False(dict.ContainsKey("Name"));
-        Assert.False(dict.ContainsKey("AutomationId"));
+        var entry = Assert.Single(result.Entries);
+        Assert.Equal("Button", entry.Tag);
+        Assert.Equal("n1 Button", entry.Line);
+        Assert.Empty(entry.Keys);
     }
 
     [Fact]
-    public void BuildElementDictionary_DropsNamelessNonInteractiveChrome()
+    public void DesktopLines_DropNamelessNonInteractiveChrome()
     {
-        var dict = DesktopService.BuildElementDictionary("Pane", _ => null);
+        var result = DesktopLinesFormatter.Format(DesktopPageSourceParser.Parse("<Pane />"));
 
-        Assert.Null(dict);
+        Assert.Empty(result.Entries);
     }
 
     [Fact]
-    public void BuildElementDictionary_RetainsNamedElement_Unchanged()
+    public void DesktopLines_RetainNamedElement_Unchanged()
     {
-        var dict = DesktopService.BuildElementDictionary("Edit", attr => attr == "Name" ? "Username" : null);
+        var result = DesktopLinesFormatter.Format(DesktopPageSourceParser.Parse("<Edit Name=\"Username\" />"));
 
-        Assert.NotNull(dict);
-        Assert.Equal("Username", dict!["Name"].ToString());
-        Assert.Equal("Edit", dict["ControlType"].ToString());
+        var entry = Assert.Single(result.Entries);
+        Assert.Equal("Username", entry.Key("Name"));
+        Assert.Equal("Edit", entry.Tag);
     }
 }

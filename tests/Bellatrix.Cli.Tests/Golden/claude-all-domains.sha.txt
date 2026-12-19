@@ -1,7 +1,7 @@
-b516b7cc9613c9e2  .bellatrix/bellatrix.instructions.md
+4c1529afb8452268  .bellatrix/bellatrix.instructions.md
 b72cfc9938705a9b  .claude/agents/bellatrix-api-system-tests-generator.md
-72efa9ba97ba9fe8  .claude/agents/bellatrix-desktop-locator-specialist.md
-ecbcfadd551e7d5f  .claude/agents/bellatrix-desktop-system-tests-generator.md
+953e3e4229c5fbc8  .claude/agents/bellatrix-desktop-locator-specialist.md
+43c2b1da269e51c9  .claude/agents/bellatrix-desktop-system-tests-generator.md
 534d8222f955f7bf  .claude/agents/bellatrix-mobile-locator-specialist.md
 7e3e0e6147ee35d8  .claude/agents/bellatrix-mobile-system-tests-generator.md
 588c46ab090b2cbd  .claude/agents/bellatrix-web-locator-specialist.md
@@ -16,10 +16,10 @@ f58489ae2109b320  .claude/skills/bellatrix-api-recipes/SKILL.md
 84174924a117faf7  .claude/skills/bellatrix-api-requests/SKILL.md
 27d0ad0d023039b0  .claude/skills/bellatrix-api-test-lifecycle/SKILL.md
 81567b9727fc76af  .claude/skills/bellatrix-desktop-app-services/SKILL.md
-31ca32b02f2130b9  .claude/skills/bellatrix-desktop-automate-spectra-test/SKILL.md
+081f7ea6fdf6a42c  .claude/skills/bellatrix-desktop-automate-spectra-test/SKILL.md
 71ac36495309084c  .claude/skills/bellatrix-desktop-components/SKILL.md
-d5e4b616b6fed5a1  .claude/skills/bellatrix-desktop-execute-scenario/SKILL.md
-5705b71cbf2ef18e  .claude/skills/bellatrix-desktop-execute-spectra-test/SKILL.md
+62b66dde23d28edc  .claude/skills/bellatrix-desktop-execute-scenario/SKILL.md
+85ade904f9342ccc  .claude/skills/bellatrix-desktop-execute-spectra-test/SKILL.md
 8d220e01831b8db0  .claude/skills/bellatrix-desktop-generate-code/SKILL.md
 fba245221825f5af  .claude/skills/bellatrix-desktop-locators-and-waits/SKILL.md
 09ad4b337d36de16  .claude/skills/bellatrix-desktop-page-objects-and-patterns/SKILL.md

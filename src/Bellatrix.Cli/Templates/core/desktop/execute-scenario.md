@@ -91,17 +91,17 @@ bellatrix desktop maximize --session calc --json
 bellatrix desktop snapshot --session calc --json
 ```
 
-This returns only a **compact reference** — `{ "path": "<path>", "elementCount": N, "summary": {...} }` — never the full element tree in this context.
+This returns only a **compact reference** — `{ "path": "<path>", "lineCount": N, "totalLines": N, "approxTokens": N, "truncated": false, "summary": {...} }` — never the full element tree in this context.
 
 ### Analyze the Snapshot — via delegation, NEVER inline
 
-**MANDATORY:** Resolve every locator with the **`bellatrix-desktop-locator-specialist`** subagent (send `{ "description", "snapshotPath", "session", "domain": "desktop" }`; it returns up to 3 XPath candidates `{ kind, value, stability, signal }`, built from the snapshot and not checked on the live window). Use `candidates[0].value` as `--locator`. After a live miss, delegate again with `"rejected": ["<the value that failed>"]`; on `"lacked": true` ask the user for a hint (window, region, visible neighbour). Never invent an XPath and never pass `--allow-large`. The specialist reads the tree in its own context. For your own narrow lookups use `find` — never dump the whole tree into this conversation:
+**MANDATORY:** Resolve every locator with the **`bellatrix-desktop-locator-specialist`** subagent (send `{ "description", "snapshotPath", "session", "domain": "desktop" }`; it returns up to 3 XPath candidates `{ kind, value, stability, signal }`, each verified on the live window by `bellatrix desktop locator --ref`). Use `candidates[0].value` as `--locator`. After a live miss, delegate again with `"rejected": ["<the value that failed>"]`; on `"lacked": true` ask the user for a hint (window, region, visible neighbour). Never invent an XPath and never pass `--allow-large`. The specialist reads the tree in its own context. For your own narrow lookups use `find` — never dump the whole tree into this conversation:
 
 ```
-bellatrix desktop find --session calc --snapshot <path> --name "Login" --json
-bellatrix desktop find --session calc --snapshot <path> --interactive-only --json
+bellatrix desktop find --session calc --snapshot <path> --name "Login" --max 5 --json
+bellatrix desktop find --session calc --snapshot <path> --interactive-only --max 10 --json
 ```
-(also `--automation-id`, `--control-type`, `--grep <regex>`)
+(also `--automation-id`, `--control-type`, `--text`, `--grep <regex>`; `find` returns at most `--max` lines and says `total` and `truncated`)
 
 Locator priority (the specialist follows this):
 
@@ -113,9 +113,8 @@ Locator priority (the specialist follows this):
 | 4 (last) | `ClassName` | Fallback only |
 
 Also note:
-- `IsEnabled` — element interactability
-- `IsOffscreen` — element visibility
-- `ControlType` — maps to BELLATRIX component type (see component mapping below)
+- `IsEnabled` / `IsOffscreen` are state and are not printed in snapshot lines — check them live with `is-enabled` / `is-visible`
+- the first word after the ref (`Button`, `Edit`, …) is the `ControlType` — it maps to the BELLATRIX component type (see component mapping below)
 
 ### Optional: Screenshot for Visual Context
 ```

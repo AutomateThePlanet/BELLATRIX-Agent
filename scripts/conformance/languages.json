@@ -1,7 +1,7 @@
 {
-  "$comment": "Language table for scripts/agent-conformance.ps1: the project marker that makes `bellatrix init` auto-detect the language, and the domains it supports (TypeScript = web only). Fixtures: tests/fixtures/snapshots/<fixture>.json + .answers.json; a domain may name its own snapshot file (the one the agent is pointed at) and companions (files copied next to it), e.g. the web lines v1 pair.",
+  "$comment": "Language table for scripts/agent-conformance.ps1: the project marker that makes `bellatrix init` auto-detect the language, and the domains it supports (TypeScript = web only). Fixtures: tests/fixtures/snapshots/<fixture>.json + .answers.json; a domain may name its own snapshot file (the one the agent is pointed at) and companions (files copied next to it), e.g. the web and desktop lines v1 pairs.",
   "domains": [
-    { "id": "desktop", "fixture": "desktop-calculator", "app": "Windows Calculator" },
+    { "id": "desktop", "fixture": "desktop-calculator", "snapshot": "desktop-calculator.lines.txt", "companions": ["desktop-calculator.records.json"], "app": "Windows Calculator" },
     { "id": "web", "fixture": "web-demo-shop", "snapshot": "web-demo-shop.lines.txt", "companions": ["web-demo-shop.records.json"], "app": "the demo shop at https://demos.bellatrix.solutions/" },
     { "id": "mobile", "fixture": "android-apidemos", "app": "the Android ApiDemos app" }
   ],

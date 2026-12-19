@@ -2,6 +2,8 @@ using Bellatrix.Cli.Output;
 using Bellatrix.Execution;
 using Bellatrix.Execution.SessionMounting;
 using Bellatrix.Execution.Snapshots;
+using Bellatrix.Execution.Snapshots.Desktop;
+using Bellatrix.Execution.Snapshots.Lines;
 using OpenQA.Selenium.Appium;
 
 namespace Bellatrix.Cli.Commands;
@@ -42,14 +44,16 @@ internal static class DesktopCommands
             Verb("get-title", "Get the current window title.", GetTitle, "{title}", session),
             Verb("maximize", "Maximize the current window.", Maximize, "{success}", session),
             Verb("get-page-source", "Return the raw UIA page source XML (guarded: needs --allow-large; prefer snapshot + find).", GetPageSource, "{pageSource}", session, Flags.AllowLarge),
-            Verb("snapshot", "Capture the UI tree to a file and return only a compact reference.", Snapshot, Flags.SnapshotOutput,
-                session, Flags.SnapshotCapture) with { Aliases = new[] { "get-view-snapshot" } },
-            Verb("find", "Query a saved snapshot (--snapshot) or the live view for a handful of matching nodes.", Find, Flags.FindOutput,
-                session, Flags.SnapshotFile("desktop"),
-                Flags.Value("name", "<name>", "Nodes whose Name matches."),
-                Flags.Value("automation-id", "<id>", "Nodes whose AutomationId matches."),
-                Flags.Value("control-type", "<type>", "Nodes whose ControlType matches (e.g. Button)."),
-                Flags.FindText, Flags.FindGrep, Flags.FindInteractive) with { Aliases = new[] { "query-snapshot" } },
+            Verb("snapshot", "Capture the UI tree as lines (one per element) to a file pair and return only a compact reference.", Snapshot, Flags.DesktopSnapshotOutput,
+                session, Flags.DesktopSnapshotCapture) with { Aliases = new[] { "get-view-snapshot" } },
+            Verb("find", "Query a saved snapshot (--snapshot) or the live window (which is saved too) for a handful of matching lines.", Find, Flags.DesktopFindOutput,
+                session, Flags.DesktopSnapshotFileFlag,
+                Flags.Value("name", "<name>", "Lines whose Name contains the value."),
+                Flags.Value("automation-id", "<id>", "Lines whose (non-generated) AutomationId contains the value."),
+                Flags.Value("control-type", "<type>", "Lines whose ControlType equals the value, ignoring case (e.g. Button)."),
+                Flags.DesktopFindText, Flags.DesktopFindGrep, Flags.DesktopFindInteractive, Flags.WebMax, Flags.WebKeep, Flags.DesktopIncludeBrittle) with { Aliases = new[] { "query-snapshot" } },
+            Verb("locator", "Build up to 3 ranked XPath candidates for one snapshot ref and validate each live in the window.", Locator, Flags.DesktopLocatorOutput,
+                session, Flags.WebLocatorRef, Flags.WebLocatorSnapshot, Flags.DesktopAllowBrittle),
             Verb("take-screenshot", "Screenshot the current window.", TakeScreenshot, Flags.ScreenshotOutput, session, Flags.Out, Flags.ScreenshotInline, Flags.AllowLarge),
             Verb("click", "Click an element.", Click, "{success}", session, locator),
             Verb("type-text", "Type text into an element.", TypeText, "{success}", session, locator,
@@ -238,79 +242,191 @@ internal static class DesktopCommands
     }
 
     /// <summary>
-    /// `bellatrix desktop snapshot` (alias `get-view-snapshot`). Default: capture the view and save it,
-    /// returning only the compact reference `{path, elementCount, summary}`.
-    /// `--inline` returns the full node array (MCP-shim parity). `--grep <regex>` / `--interactive-only`
-    /// filter the captured nodes IN-PROCESS so only matches enter the model.
+    /// `bellatrix desktop snapshot` (alias `get-view-snapshot`). Captures the window as "lines v1", saves the
+    /// `.lines.txt` + `.records.json` pair (always the whole window) and returns the compact reference.
+    /// `--inline` adds the lines to the reply; `--grep`/`--interactive-only` add the matching lines (`--max`).
     /// </summary>
     public static async Task<int> Snapshot(CommandContext ctx)
     {
-        if (ctx.Options.ContainsKey("inline"))
+        var max = WebCommands.PositiveInt("max", ctx.Opt("max"), 10);
+        var keep = WebCommands.PositiveInt("keep", ctx.Opt("keep"), DesktopSnapshotStore.DefaultKeep);
+        int? maxLines = ctx.Opt("max-lines") is { } cap ? WebCommands.PositiveInt("max-lines", cap, 0) : null;
+        var inline = ctx.Options.ContainsKey("inline");
+        if (inline)
         {
-            ContextGuard.Require(ctx.Options.ContainsKey("allow-large"), "snapshot --inline", "Run snapshot without --inline and query it with find");
+            ContextGuard.Require(ctx.Options.ContainsKey("allow-large"), "snapshot --inline",
+                "Run snapshot without --inline and query it with find or locator --ref");
         }
+
+        var grep = ctx.Opt("grep");
+        var interactiveOnly = ctx.Options.ContainsKey("interactive-only");
 
         var (manager, service) = ctx.BuildEngine();
         var realId = ctx.MountSession(manager);
-        var nodes = await service.GetViewSnapshotAsync(realId);
+        var records = await service.CaptureSnapshotRecordsAsync(realId);
+        var (reference, result) = new DesktopSnapshotStore().Save(
+            realId, records, maxLines, keep, SafeTitle(manager.GetDriver(realId)), ctx.Options.ContainsKey("include-brittle"));
 
-        if (ctx.Options.ContainsKey("inline"))
+        if (inline)
         {
-            return JsonOutput.Success(nodes);
+            return JsonOutput.SuccessReadable(new
+            {
+                path = reference.Path,
+                lines = result.Lines,
+                lineCount = reference.LineCount,
+                totalLines = reference.TotalLines,
+                approxTokens = reference.ApproxTokens,
+                truncated = reference.Truncated,
+            });
         }
 
-        if (ctx.Opt("grep") is { } pattern)
+        if (grep is null && !interactiveOnly)
         {
-            var matches = SnapshotQuery.Run(nodes, SnapshotQueryMode.Grep, pattern);
-            return JsonOutput.Success(new { nodes = matches, count = matches.Count, query = new { mode = "grep", value = pattern } });
+            return JsonOutput.SuccessReadable(reference);
         }
 
-        if (ctx.Options.ContainsKey("interactive-only"))
+        var mode = grep is not null ? SnapshotLinesQueryMode.Grep : SnapshotLinesQueryMode.Interactive;
+        var matches = SnapshotLinesQuery.Run(result.Entries, mode, grep, max);
+        return JsonOutput.SuccessReadable(new
         {
-            var matches = SnapshotQuery.Run(nodes, SnapshotQueryMode.Interactive, null);
-            return JsonOutput.Success(new { nodes = matches, count = matches.Count, query = new { mode = "interactive-only", value = (string?)null } });
-        }
-
-        var reference = new SnapshotStore().Save(realId, nodes);
-        return JsonOutput.Success(reference);
+            path = reference.Path,
+            sessionId = reference.SessionId,
+            lineCount = reference.LineCount,
+            totalLines = reference.TotalLines,
+            approxTokens = reference.ApproxTokens,
+            truncated = reference.Truncated,
+            summary = reference.Summary,
+            matches = new
+            {
+                lines = matches.Lines,
+                count = matches.Count,
+                total = matches.Total,
+                truncated = matches.Truncated,
+                query = new { mode = QueryModeName(mode), value = grep },
+            },
+        });
     }
 
     /// <summary>
-    /// `bellatrix desktop find` (alias `query-snapshot`). Filters by `--name`/`--automation-id`/
-    /// `--control-type` (also `--text`/`--grep`/`--interactive-only`). Queries a persisted artifact when
-    /// `--snapshot &lt;path&gt;` is given (driver-free); otherwise captures the live view first.
+    /// `bellatrix desktop find` (alias `query-snapshot`). Filters by `--name`/`--automation-id`/`--control-type`/
+    /// `--text` (also `--grep`/`--interactive-only`) and returns matching lines, at most `--max`. Queries a saved
+    /// snapshot when `--snapshot <path>` is given (driver-free); otherwise captures the live window and SAVES it like
+    /// `snapshot` does, so every ref the reply prints can be resolved later; the reply names the saved file.
     /// </summary>
     public static async Task<int> Find(CommandContext ctx)
     {
-        List<Dictionary<string, object>> nodes;
-        if (ctx.Opt("snapshot") is { } path)
-        {
-            nodes = new SnapshotStore().Load(path);
-        }
-        else
-        {
-            var (manager, service) = ctx.BuildEngine();
-            var realId = ctx.MountSession(manager);
-            nodes = await service.GetViewSnapshotAsync(realId);
-        }
+        var max = WebCommands.PositiveInt("max", ctx.Opt("max"), 10);
+        var keep = WebCommands.PositiveInt("keep", ctx.Opt("keep"), DesktopSnapshotStore.DefaultKeep);
 
-        SnapshotQueryMode mode;
+        SnapshotLinesQueryMode mode;
         string? value = null;
-        if (ctx.Options.ContainsKey("interactive-only")) { mode = SnapshotQueryMode.Interactive; }
-        else if (ctx.Opt("grep") is { } g) { mode = SnapshotQueryMode.Grep; value = g; }
-        else if (ctx.Opt("text") is { } t) { mode = SnapshotQueryMode.Text; value = t; }
-        else if (ctx.Opt("name") is { } n) { mode = SnapshotQueryMode.Name; value = n; }
-        else if (ctx.Opt("automation-id") is { } a) { mode = SnapshotQueryMode.AutomationId; value = a; }
-        else if (ctx.Opt("control-type") is { } c) { mode = SnapshotQueryMode.ControlType; value = c; }
+        if (ctx.Options.ContainsKey("interactive-only")) { mode = SnapshotLinesQueryMode.Interactive; }
+        else if (ctx.Opt("grep") is { } g) { mode = SnapshotLinesQueryMode.Grep; value = g; }
+        else if (ctx.Opt("text") is { } t) { mode = SnapshotLinesQueryMode.Text; value = t; }
+        else if (ctx.Opt("name") is { } n) { mode = SnapshotLinesQueryMode.Name; value = n; }
+        else if (ctx.Opt("automation-id") is { } a) { mode = SnapshotLinesQueryMode.AutomationId; value = a; }
+        else if (ctx.Opt("control-type") is { } c) { mode = SnapshotLinesQueryMode.ControlType; value = c; }
         else
         {
             throw new CliException("usage",
                 "Provide one of --name, --automation-id, --control-type, --text, --grep, or --interactive-only.");
         }
 
-        var results = SnapshotQuery.Run(nodes, mode, value);
-        return JsonOutput.Success(new { nodes = results, count = results.Count, query = new { mode = mode.ToString(), value } });
+        IReadOnlyList<SnapshotLinesEntry> entries;
+        string snapshotPath;
+        if (ctx.Opt("snapshot") is { } path)
+        {
+            var saved = LoadSaved(new DesktopSnapshotStore(), path, ctx.SessionName); // refs depend on the option the pair was formatted with
+            entries = DesktopSnapshotStore.Format(saved.Records, includeBrittle: saved.IncludeBrittle).Entries;
+            snapshotPath = DesktopSnapshotStore.LinesPathOf(path);
+        }
+        else
+        {
+            var (manager, service) = ctx.BuildEngine();
+            var realId = ctx.MountSession(manager);
+            var records = await service.CaptureSnapshotRecordsAsync(realId);
+            var (reference, result) = new DesktopSnapshotStore().Save(
+                realId, records, keep: keep, window: SafeTitle(manager.GetDriver(realId)), includeBrittle: ctx.Options.ContainsKey("include-brittle"));
+            entries = result.Entries;
+            snapshotPath = reference.Path;
+        }
+
+        var matches = SnapshotLinesQuery.Run(entries, mode, value, max);
+        return JsonOutput.SuccessReadable(new
+        {
+            lines = matches.Lines,
+            count = matches.Count,
+            total = matches.Total,
+            truncated = matches.Truncated,
+            query = new { mode = QueryModeName(mode), value },
+            snapshot = snapshotPath,
+        });
     }
+
+    /// <summary>
+    /// <c>bellatrix desktop locator --ref nK</c>: builds up to three XPath candidates for one line of a saved snapshot and
+    /// keeps those that pass every check on the live window (unique, on target, non-volatile, non-positional, no state).
+    /// Needs the session's window; a window whose title changed since the snapshot is <c>snapshot_stale</c>.
+    /// </summary>
+    public static async Task<int> Locator(CommandContext ctx)
+    {
+        var refText = ctx.RequireOpt("ref");
+        var match = System.Text.RegularExpressions.Regex.Match(refText, @"^[nN](\d+)$");
+        if (!match.Success)
+        {
+            throw new CliException("usage", $"--ref must be a ref printed by snapshot or find, like n17 (got '{refText}').");
+        }
+
+        var number = int.Parse(match.Groups[1].Value);
+        var allowBrittle = ctx.Options.ContainsKey("allow-brittle");
+
+        var (manager, service) = ctx.BuildEngine();
+        var realId = ctx.MountSession(manager);
+        var store = new DesktopSnapshotStore();
+        var path = ctx.Opt("snapshot") ?? store.Newest(realId)
+            ?? throw new CliException("snapshot_not_found", $"No snapshot of session '{ctx.SessionName}' yet. Take one with: bellatrix desktop snapshot --session {ctx.SessionName}");
+
+        var snapshot = LoadSaved(store, path, ctx.SessionName);
+        var target = snapshot.Records.FirstOrDefault(r => r.Ref == number)
+            ?? throw new CliException("ref_not_found", $"The snapshot has no line n{number}. Refs belong to one snapshot; list lines with: bellatrix desktop find --snapshot <path> ...");
+
+        var currentTitle = SafeTitle(manager.GetDriver(realId));
+        if (snapshot.Window is not null && currentTitle is not null && !string.Equals(snapshot.Window, currentTitle, StringComparison.Ordinal))
+        {
+            throw new CliException("snapshot_stale", $"The window is now '{currentTitle}' but the snapshot was taken at '{snapshot.Window}'. Take a new snapshot and use its refs.");
+        }
+
+        var result = DesktopLocatorResolver.Resolve(target, snapshot.Records, allowBrittle, service.CreateLocatorProbe(realId));
+        return JsonOutput.SuccessReadable(LocatorReply.Build("desktop", number, result));
+    }
+
+    // Loads a saved pair or fails with snapshot_not_found (a missing file, an old JSON snapshot, a web pair).
+    internal static DesktopSnapshot LoadSaved(DesktopSnapshotStore store, string path, string sessionName)
+    {
+        try
+        {
+            if (!File.Exists(DesktopSnapshotStore.RecordsPathOf(path)))
+            {
+                throw new CliException("snapshot_not_found", $"No desktop snapshot at '{path}'. Take one with: bellatrix desktop snapshot --session {sessionName}");
+            }
+
+            return store.LoadSnapshot(path);
+        }
+        catch (InvalidDataException)
+        {
+            throw new CliException("snapshot_not_found",
+                $"'{path}' is not a desktop lines snapshot (snapshots saved as .json by older versions cannot be queried). Take a new one with: bellatrix desktop snapshot --session {sessionName}");
+        }
+    }
+
+    // The printed name of a query mode (lowercase, as the flag is spelled).
+    private static string QueryModeName(SnapshotLinesQueryMode mode) => mode switch
+    {
+        SnapshotLinesQueryMode.Interactive => "interactive-only",
+        SnapshotLinesQueryMode.AutomationId => "automation-id",
+        SnapshotLinesQueryMode.ControlType => "control-type",
+        _ => mode.ToString().ToLowerInvariant(),
+    };
 
     public static async Task<int> TakeScreenshot(CommandContext ctx)
     {

@@ -142,6 +142,11 @@ public sealed class WebSnapshotStore
             throw new InvalidDataException($"'{recordsPath}' is not a web snapshot records file.");
         }
 
+        if (doc.RootElement.TryGetProperty("domain", out var domain) && domain.ValueKind == JsonValueKind.String && domain.GetString() != "web")
+        {
+            throw new InvalidDataException($"'{recordsPath}' is a {domain.GetString()} snapshot records file, not a web one.");
+        }
+
         var url = doc.RootElement.TryGetProperty("url", out var u) && u.ValueKind == JsonValueKind.String ? u.GetString() : null;
         var brittle = doc.RootElement.TryGetProperty("includeBrittle", out var b) && b.ValueKind == JsonValueKind.True;
         return new WebSnapshot(RawElementRecord.ParseArray(records.GetRawText()), url, brittle);
@@ -184,7 +189,7 @@ public sealed class WebSnapshotStore
         throw new ArgumentException($"'{path}' is not a web snapshot file (expected {LinesExtension} or {RecordsExtension}).", nameof(path));
     }
 
-    private void DeleteOlder(string prefix, int keep)
+    internal void DeleteOlder(string prefix, int keep)
     {
         var pattern = new Regex("^" + Regex.Escape(prefix) + @"-(?<ticks>\d+)(?:\.lines\.txt|\.records\.json)$", RegexOptions.CultureInvariant);
         var bases = new Dictionary<long, List<string>>();
@@ -253,6 +258,6 @@ public sealed class WebSnapshotStore
         return sb.Append("\n]}\n").ToString();
     }
 
-    private static string Sanitize(string s)
+    internal static string Sanitize(string s)
         => string.Concat(s.Select(c => char.IsLetterOrDigit(c) || c == '-' ? c : '_'));
 }
