@@ -133,6 +133,7 @@ installs with `--add-source` ([docs/INSTALL-PREVIEW.md](docs/INSTALL-PREVIEW.md)
   appTopLevelWindow": the new-session request was the W3C `capabilities` form with the keys under `appium:options`, and WinAppDriver 1.2 refuses every W3C shape (it
   reads only the legacy `desiredCapabilities` body). For `DriverType = WinAppDriver` the session is now opened with
   `{"desiredCapabilities": {"platformName", "app" / "appTopLevelWindow", …}}` and the driver is bound to the returned session id; NovaWindows requests are unchanged.
+  WinAppDriver's JSON Wire element answers (`{"ELEMENT": id}`) are translated to the W3C key Selenium 4 reads; without it every element verb failed with "The specified dictionary does not contain an element reference".
 - The three CS0618 warnings of the obsolete `WindowsDriver` in `DesktopSessionManager`: the session is created through a thin `AppiumDriver`
   subclass (the pattern `AttachedWindowsDriver` uses) and the new-session request stays exactly as it was. Appium.WebDriver 9.1.0's named replacement,
   `WincoreDriver`, would add a top-level `appium:automationName: "Wincore"`; a test pins the request.

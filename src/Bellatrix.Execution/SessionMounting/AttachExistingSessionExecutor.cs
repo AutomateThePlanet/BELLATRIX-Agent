@@ -47,6 +47,49 @@ public sealed class AttachExistingSessionExecutor : HttpCommandExecutor
             _caps is null ? new Dictionary<string, object>() : new Dictionary<string, object>(_caps),
             WebDriverResult.Success);
 
+    /// <summary>
+    /// WinAppDriver 1.2 names an element <c>{"ELEMENT": id}</c> (JSON Wire) where Selenium 4 reads only the W3C key
+    /// <c>element-6066-11e4-a52e-4f735466cecf</c> and throws "The specified dictionary does not contain an element reference".
+    /// Adds the W3C key next to every such reference in a response; a response that already has it (W3C drivers, NovaWindows)
+    /// is left as it is.
+    /// </summary>
+    public static Response WithW3CElementKeys(Response response)
+    {
+        AddW3CElementKey(response.Value);
+        return response;
+    }
+
+    private const string LegacyElementKey = "ELEMENT";
+    private const string W3CElementKey = "element-6066-11e4-a52e-4f735466cecf";
+
+    private static void AddW3CElementKey(object? value)
+    {
+        switch (value)
+        {
+            case Dictionary<string, object?> dictionary:
+                if (dictionary.TryGetValue(LegacyElementKey, out var id) && !dictionary.ContainsKey(W3CElementKey))
+                {
+                    dictionary[W3CElementKey] = id;
+                }
+
+                foreach (var child in dictionary.Values.ToList())
+                {
+                    AddW3CElementKey(child);
+                }
+
+                break;
+            case string:
+                break;
+            case System.Collections.IEnumerable items:
+                foreach (var item in items)
+                {
+                    AddW3CElementKey(item);
+                }
+
+                break;
+        }
+    }
+
     public override Response Execute(Command commandToExecute)
     {
         if (IsNewSessionCommand(commandToExecute.Name))
@@ -54,7 +97,7 @@ public sealed class AttachExistingSessionExecutor : HttpCommandExecutor
             return BuildAttachResponse();
         }
 
-        return base.Execute(commandToExecute);
+        return WithW3CElementKeys(base.Execute(commandToExecute));
     }
 
     /// <summary>
@@ -70,6 +113,9 @@ public sealed class AttachExistingSessionExecutor : HttpCommandExecutor
             return Task.FromResult(BuildAttachResponse());
         }
 
-        return base.ExecuteAsync(commandToExecute);
+        return ExecuteAndNormalizeAsync(commandToExecute);
     }
+
+    private async Task<Response> ExecuteAndNormalizeAsync(Command commandToExecute)
+        => WithW3CElementKeys(await base.ExecuteAsync(commandToExecute).ConfigureAwait(false));
 }

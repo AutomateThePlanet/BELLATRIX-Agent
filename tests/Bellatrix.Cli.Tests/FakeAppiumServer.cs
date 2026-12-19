@@ -30,6 +30,11 @@ public sealed class FakeAppiumServer : IDisposable
     /// <summary>When set, the answer to the new-session request (with <see cref="NewSessionStatus"/>), instead of a W3C success.</summary>
     public volatile string? NewSessionResponse;
 
+    /// <summary>Answers element lookups the way WinAppDriver 1.2 does (JSON Wire: <c>{"ELEMENT": id}</c>, no W3C element key).</summary>
+    public volatile bool LegacyElementKey;
+
+    private string ElementKey => LegacyElementKey ? "ELEMENT" : "element-6066-11e4-a52e-4f735466cecf";
+
     /// <summary>The HTTP status of the new-session answer.</summary>
     public volatile int NewSessionStatus = 200;
 
@@ -134,7 +139,7 @@ public sealed class FakeAppiumServer : IDisposable
             try
             {
                 _matched = System.Xml.XPath.Extensions.XPathSelectElements(System.Xml.Linq.XDocument.Parse(PageSource), xpath).ToList();
-                json = "{\"value\":[" + string.Join(",", _matched.Select((_, i) => "{\"element-6066-11e4-a52e-4f735466cecf\":\"e" + i + "\"}")) + "]}";
+                json = "{\"value\":[" + string.Join(",", _matched.Select((_, i) => "{\"" + ElementKey + "\":\"e" + i + "\"}")) + "]}";
             }
             catch (System.Xml.XPath.XPathException)
             {
@@ -158,7 +163,7 @@ public sealed class FakeAppiumServer : IDisposable
             }
             else
             {
-                json = "{\"value\":{\"element-6066-11e4-a52e-4f735466cecf\":\"e0\"}}";
+                json = "{\"value\":{\"" + ElementKey + "\":\"e0\"}}";
             }
         }
         else if (path.EndsWith("/click", StringComparison.Ordinal))
