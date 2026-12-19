@@ -9,7 +9,8 @@
                    either is still unusable: it never falls back to another driver.
   -Action Apps     Downloads the Bellatrix.Desktop.DemoApps NuGet package (BELLATRIX EULA; downloaded at run time, never committed),
                    verifies its SHA-512, extracts the two sample .exe files and exports BELLATRIX_E2E_WPF_APP /
-                   BELLATRIX_E2E_WINFORMS_APP. Also builds tests/fixtures/desktop-sample-app (BELLATRIX_E2E_SAMPLE_APP).
+                   BELLATRIX_E2E_WINFORMS_APP. Also builds tests/fixtures/desktop-sample-app (BELLATRIX_E2E_SAMPLE_APP, and
+                   tests/fixtures/desktop-verbs-app (BELLATRIX_E2E_VERBS_APP)).
                    The apps are started by WinAppDriver from the test, not here.
   -Action Run      Starts WinAppDriver on 127.0.0.1:4723, waits for /status, runs DesktopLocatorE2ETests, stops the driver.
   Needs BELLATRIX_E2E_EXE (the built bellatrix.exe) for -Action Run.
@@ -87,6 +88,13 @@ switch ($Action) {
         if ($LASTEXITCODE -ne 0) { throw "The in-repo sample app did not build." }
         "BELLATRIX_E2E_SAMPLE_APP=$(Join-Path $sample 'BellatrixSampleApp.exe')" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
         Write-Host "Sample app built to $sample"
+
+        # The verbs window: one control and one visible effect per desktop element verb (DesktopVerbsE2ETests).
+        $verbs = Join-Path $dest "verbs"
+        & dotnet build (Join-Path $repo "tests/fixtures/desktop-verbs-app/BellatrixVerbsApp.csproj") --configuration Release --output $verbs
+        if ($LASTEXITCODE -ne 0) { throw "The in-repo verbs app did not build." }
+        "BELLATRIX_E2E_VERBS_APP=$(Join-Path $verbs 'BellatrixVerbsApp.exe')" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
+        Write-Host "Verbs app built to $verbs"
     }
 
     "Run" {
@@ -100,7 +108,7 @@ switch ($Action) {
 
             $env:BELLATRIX_E2E_ARTIFACTS = Join-Path $out "recordings"
             & dotnet test (Join-Path $repo "tests/Bellatrix.Cli.E2E") --configuration Release --no-build `
-                --filter "FullyQualifiedName~DesktopLocatorE2ETests" `
+                --filter "FullyQualifiedName~DesktopLocatorE2ETests|FullyQualifiedName~DesktopVerbsE2ETests" `
                 --logger "trx;LogFileName=desktop.trx" --results-directory (Join-Path $repo "artifacts/test-results")
             exit $LASTEXITCODE
         } finally {
