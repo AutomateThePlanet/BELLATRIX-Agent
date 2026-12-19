@@ -27,6 +27,12 @@ public sealed class FakeAppiumServer : IDisposable
     /// <summary>The JSON body of the last NewSession (<c>POST /session</c>) request, so a test can check the capabilities sent.</summary>
     public string? LastNewSessionBody;
 
+    /// <summary>When set, the answer to the new-session request (with <see cref="NewSessionStatus"/>), instead of a W3C success.</summary>
+    public volatile string? NewSessionResponse;
+
+    /// <summary>The HTTP status of the new-session answer.</summary>
+    public volatile int NewSessionStatus = 200;
+
     /// <summary>Every new-session request body, oldest first.</summary>
     public readonly System.Collections.Concurrent.ConcurrentQueue<string> NewSessionBodies = new();
 
@@ -109,7 +115,8 @@ public sealed class FakeAppiumServer : IDisposable
                 NewSessionBodies.Enqueue(LastNewSessionBody);
             }
 
-            json = "{\"value\":{\"sessionId\":\"unexpected-real-session\",\"capabilities\":{}}}";
+            json = NewSessionResponse ?? "{\"value\":{\"sessionId\":\"unexpected-real-session\",\"capabilities\":{}}}";
+            status = NewSessionStatus;
         }
         else if (AlwaysFailFindElement && method == "POST" && path.EndsWith("/element", StringComparison.Ordinal))
         {

@@ -5,9 +5,10 @@ using Xunit;
 namespace Bellatrix.Cli.Tests;
 
 /// <summary>
-/// The exact new-session requests the desktop manager sends, on the wire. WinAppDriver 1.2 reads its capabilities flat
-/// ("appium:app", "appium:appTopLevelWindow"); it answers "Bad capabilities. Specify either app or appTopLevelWindow" to the
-/// same keys nested under "appium:options". NovaWindows takes them nested and its requests must not change.
+/// The exact new-session requests the desktop manager sends, on the wire. WinAppDriver 1.2 reads only the legacy
+/// <c>{"desiredCapabilities": {...}}</c> body; every W3C <c>capabilities</c> shape (nested, flat, prefixed or not) gets "Bad
+/// capabilities. Specify either app or appTopLevelWindow" (measured in the Desktop E2E job). NovaWindows takes the W3C request with
+/// the keys under "appium:options", and its requests must not change.
 /// </summary>
 public class DesktopNewSessionWireTests
 {
@@ -18,7 +19,7 @@ public class DesktopNewSessionWireTests
     private static DesktopSessionManager Manager(DesktopMcpSettings settings) => new(NullLogger<DesktopSessionManager>.Instance, settings);
 
     [Fact]
-    public void WinAppDriver_StartSession_SendsTheCapabilitiesFlat()
+    public void WinAppDriver_StartSession_SendsTheLegacyDesiredCapabilities()
     {
         using var server = new FakeAppiumServer();
         var settings = Settings("WinAppDriver");
@@ -29,7 +30,7 @@ public class DesktopNewSessionWireTests
             "WinAppDriver", "s1", server.BaseUrl, settings);
 
         Assert.Equal(
-            "{\"capabilities\":{\"firstMatch\":[{\"platformName\":\"Windows\",\"appium:app\":\"C:\\\\x.exe\",\"appium:automationName\":\"Windows\",\"appium:appWorkingDir\":\"C:\\\\w\",\"appium:appArguments\":\"-v\",\"ms:waitForAppLaunch\":5,\"appium:newCommandTimeout\":600}]}}",
+            "{\"desiredCapabilities\":{\"platformName\":\"Windows\",\"app\":\"C:\\\\x.exe\",\"appWorkingDir\":\"C:\\\\w\",\"appArguments\":\"-v\",\"ms:waitForAppLaunch\":5,\"newCommandTimeout\":600}}",
             server.LastNewSessionBody);
     }
 
@@ -50,7 +51,7 @@ public class DesktopNewSessionWireTests
     }
 
     [Fact]
-    public void WinAppDriver_AttachToWindow_SendsTheRootSessionAndTheWindowSessionFlat()
+    public void WinAppDriver_AttachToWindow_SendsTheRootSessionAndTheWindowSessionAsDesiredCapabilities()
     {
         using var server = new FakeAppiumServer { EvaluateXPath = true, PageSource = Window };
 
@@ -58,8 +59,8 @@ public class DesktopNewSessionWireTests
 
         Assert.Equal(new[]
         {
-            "{\"capabilities\":{\"firstMatch\":[{\"platformName\":\"Windows\",\"appium:app\":\"Root\",\"appium:automationName\":\"Windows\"}]}}",
-            "{\"capabilities\":{\"firstMatch\":[{\"platformName\":\"Windows\",\"appium:automationName\":\"Windows\",\"appium:appTopLevelWindow\":\"ff\"}]}}",
+            "{\"desiredCapabilities\":{\"platformName\":\"Windows\",\"app\":\"Root\"}}",
+            "{\"desiredCapabilities\":{\"platformName\":\"Windows\",\"appTopLevelWindow\":\"ff\"}}",
         }, server.NewSessionBodies);
     }
 
@@ -78,7 +79,7 @@ public class DesktopNewSessionWireTests
     }
 
     [Theory]
-    [InlineData("WinAppDriver", "{\"capabilities\":{\"firstMatch\":[{\"platformName\":\"Windows\",\"appium:automationName\":\"Windows\",\"appium:appTopLevelWindow\":\"ff\"}]}}")]
+    [InlineData("WinAppDriver", "{\"desiredCapabilities\":{\"platformName\":\"Windows\",\"appTopLevelWindow\":\"ff\"}}")]
     [InlineData("NovaWindows", "{\"capabilities\":{\"firstMatch\":[{\"platformName\":\"Windows\",\"appium:options\":{\"appTopLevelWindow\":\"ff\",\"automationName\":\"NovaWindows\"}}]}}")]
     public void ReattachSession_SendsTheWindowSessionInTheDriversShape(string driverType, string expectedLastBody)
     {
@@ -90,5 +91,34 @@ public class DesktopNewSessionWireTests
         manager.ReattachSession("s1", "Target", driverType, server.BaseUrl, settings);
 
         Assert.Equal(expectedLastBody, server.LastNewSessionBody);
+    }
+
+    [Fact]
+    public void WinAppDriver_StartSession_ReadsTheSessionIdOfALegacyAnswer_AndBindsTheDriverToIt()
+    {
+        using var server = new FakeAppiumServer { NewSessionResponse = "{\"sessionId\":\"EDF21F42\",\"status\":0,\"value\":{\"app\":\"C:\\\\x.exe\",\"platformName\":\"Windows\"}}" };
+        var settings = Settings("WinAppDriver");
+        var manager = Manager(settings);
+
+        var id = manager.StartSession(new DesktopAppDefinition { Name = "a", Path = "C:\\x.exe" }, "WinAppDriver", "s1", server.BaseUrl, settings);
+
+        Assert.Equal("s1", id);
+        Assert.Equal("EDF21F42", manager.GetDriver("s1").SessionId.ToString());
+    }
+
+    [Fact]
+    public void WinAppDriver_StartSession_RefusedCapabilities_SurfaceWinAppDriversOwnMessage()
+    {
+        using var server = new FakeAppiumServer
+        {
+            NewSessionStatus = 400,
+            NewSessionResponse = "{\"status\":100,\"value\":{\"error\":\"invalid argument\",\"message\":\"Bad capabilities. Specify either app or appTopLevelWindow to create a session\"}}",
+        };
+        var settings = Settings("WinAppDriver");
+
+        var ex = Assert.Throws<OpenQA.Selenium.WebDriverException>(() =>
+            Manager(settings).StartSession(new DesktopAppDefinition { Name = "a", Path = "C:\\x.exe" }, "WinAppDriver", "s1", server.BaseUrl, settings));
+
+        Assert.Contains("Bad capabilities", ex.Message);
     }
 }
