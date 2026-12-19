@@ -109,9 +109,11 @@ installs with `--add-source` ([docs/INSTALL-PREVIEW.md](docs/INSTALL-PREVIEW.md)
   the verb fails at once with the new error code `ambiguous_window` (the full titles are in `error.details.candidates`) instead of
   attaching one of them by chance. The new-session requests are unchanged; the window lookup sends one more `elements` request (the exact
   match) before the "contains" one.
-- A missing element is the error code `element_not_found` in the desktop and web element verbs (`click`, `type-text`, `clear`,
-  `get-text`, `get-attribute`, and in web `select`; desktop also `is-visible` and `is-enabled`). It was the generic `error`.
-  The error table is in [docs/TESTING.md](docs/TESTING.md); the desktop `execute-scenario` skill describes both codes.
+- A missing element is the error code `element_not_found` in the element verbs of all three domains (`click`, `type-text`, `clear`,
+  `get-text`, `get-attribute`, `is-visible`, `is-enabled`, in web `select`, in mobile `scroll-to-element`). It was the generic `error`.
+  The error table is in [docs/TESTING.md](docs/TESTING.md); the desktop, web and mobile `execute-scenario` skills describe it.
+- Desktop `attach-window` / `reattach-session` also fail with `ambiguous_window` when several windows have exactly the requested title
+  (the first one used to win silently); `error.details.candidates` lists them.
 
 ### Changed (breaking)
 - Web `snapshot` and `find` use "lines v1" as their only format. `snapshot` saves `<session>-<ticks>.lines.txt` and
@@ -152,6 +154,12 @@ installs with `--add-source` ([docs/INSTALL-PREVIEW.md](docs/INSTALL-PREVIEW.md)
   (not only "no such element") as "Element not found".
 - Desktop `attach-window` / `reattach-session` with a title that contains an apostrophe built a broken XPath; the title is now quoted as an
   XPath string literal.
+- Web and mobile `is-visible` and `is-enabled` answered `false` for any failure, so a missing element (or a driver error) looked like a hidden or
+  disabled one, as on desktop. They now answer `false` only for an element that exists and is hidden or disabled; a missing element is
+  `element_not_found` and any other failure is its own error. The web templates (`execute-scenario`, `execute-spectra-test`,
+  `automate-spectra-test`) and the mobile `execute-scenario` skill say that a step asserting "not shown" reads both `false` and
+  `element_not_found` as not shown.
+- Documented: `close-session` on a desktop session attached to a window (`attach-window`, `reattach-session`) closes that window.
 
 ## [3.2.0] - 2026-11-25
 

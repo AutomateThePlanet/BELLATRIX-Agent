@@ -194,6 +194,8 @@ bellatrix mobile is-visible --session shop --strategy id --locator "com.example.
 bellatrix mobile is-enabled --session shop --strategy accessibilityid --locator "Log in" --json
 ```
 
+`false` means the element exists and the driver reports it as hidden / disabled. An element that is not on the screen is the error `element_not_found` (as for every other element verb), never `false`; when a step asserts that something is **not shown**, both mean "not shown".
+
 ### Gestures and Scrolling
 ```
 bellatrix mobile swipe --session shop --start-x 900 --start-y 1400 --end-x 900 --end-y 400 --json

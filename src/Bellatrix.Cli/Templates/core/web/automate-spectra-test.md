@@ -99,6 +99,7 @@ Use `bellatrix-web-execute-scenario` to perform the preconditions and steps agai
 | "Check / tick {checkbox}" | `click` (then `get-attribute --attribute checked` to confirm) |
 | "Verify {text} is shown" | `get-text --session <s> --locator <…>` → compare with the expected text |
 | "Verify {element} is visible / disabled" | `is-visible` / `is-enabled` |
+| "Verify {element} is not shown" | `is-visible`: `false` or the error `element_not_found` both mean not shown |
 | "Wait for {x}" | `wait-for-element --locator <…> [--timeout-ms N]` |
 | "Go back" | `back` |
 

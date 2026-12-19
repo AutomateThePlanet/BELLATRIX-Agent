@@ -45,6 +45,18 @@ public sealed class FakeSeleniumServer : IDisposable
     /// <summary>When set, a script run returns this raw JSON value (e.g. <c>null</c>) instead of <see cref="ExecuteResult"/>.</summary>
     public volatile string? ExecuteRawJson;
 
+    /// <summary>When true, <c>POST .../element</c> answers a W3C "no such element" 404 (the selector matches nothing).</summary>
+    public volatile bool ElementMissing;
+
+    /// <summary>What <c>GET .../displayed</c> answers (an element that exists but is hidden answers false).</summary>
+    public volatile bool DisplayedAnswer = true;
+
+    /// <summary>What <c>GET .../enabled</c> answers (an element that exists but is disabled answers false).</summary>
+    public volatile bool EnabledAnswer = true;
+
+    /// <summary>When true, <c>displayed</c> and <c>enabled</c> answer a W3C "unknown error" 500 instead of a value.</summary>
+    public volatile bool FailElementState;
+
     /// <summary>The page URL the server reports.</summary>
     public volatile string Url = "https://example.test/";
 
@@ -104,6 +116,7 @@ public sealed class FakeSeleniumServer : IDisposable
         Requests.Enqueue($"{method} {path} {body}".TrimEnd());
 
         string json;
+        var status = 200;
         if (method == "POST" && path.TrimEnd('/').EndsWith("/session", StringComparison.Ordinal))
         {
             Interlocked.Increment(ref NewSessionRequestCount);
@@ -121,6 +134,11 @@ public sealed class FakeSeleniumServer : IDisposable
         {
             json = "{\"value\":" + System.Text.Json.JsonSerializer.Serialize(Url) + "}";
         }
+        else if (method == "POST" && path.EndsWith("/element", StringComparison.Ordinal) && ElementMissing)
+        {
+            status = 404;
+            json = "{\"value\":{\"error\":\"no such element\",\"message\":\"no such element: Unable to locate element\",\"stacktrace\":\"\"}}";
+        }
         else if (method == "POST" && path.EndsWith("/element", StringComparison.Ordinal))
         {
             json = "{\"value\":{\"element-6066-11e4-a52e-4f735466cecf\":\"el-1\"}}";
@@ -129,9 +147,18 @@ public sealed class FakeSeleniumServer : IDisposable
         {
             json = "{\"value\":[" + string.Join(",", Enumerable.Range(1, ElementCount).Select(i => "{\"element-6066-11e4-a52e-4f735466cecf\":\"el-" + i + "\"}")) + "]}";
         }
-        else if (path.EndsWith("/displayed", StringComparison.Ordinal) || path.EndsWith("/enabled", StringComparison.Ordinal))
+        else if (FailElementState && (path.EndsWith("/displayed", StringComparison.Ordinal) || path.EndsWith("/enabled", StringComparison.Ordinal)))
         {
-            json = "{\"value\":true}";
+            status = 500;
+            json = "{\"value\":{\"error\":\"unknown error\",\"message\":\"unknown error: the page call failed\",\"stacktrace\":\"\"}}";
+        }
+        else if (path.EndsWith("/displayed", StringComparison.Ordinal))
+        {
+            json = "{\"value\":" + (DisplayedAnswer ? "true" : "false") + "}";
+        }
+        else if (path.EndsWith("/enabled", StringComparison.Ordinal))
+        {
+            json = "{\"value\":" + (EnabledAnswer ? "true" : "false") + "}";
         }
         else if (path.EndsWith("/text", StringComparison.Ordinal))
         {
@@ -145,6 +172,19 @@ public sealed class FakeSeleniumServer : IDisposable
         {
             json = "{\"value\":\"" + Convert.ToBase64String(PngHeader(1280, 720)) + "\"}";
         }
+        else if (path.EndsWith("/execute/sync", StringComparison.Ordinal) && body.Contains("/* is_displayed */", StringComparison.Ordinal))
+        {
+            // Selenium reads Displayed through the is_displayed atom (a script), not the /displayed endpoint.
+            if (FailElementState)
+            {
+                status = 500;
+                json = "{\"value\":{\"error\":\"unknown error\",\"message\":\"unknown error: the page call failed\",\"stacktrace\":\"\"}}";
+            }
+            else
+            {
+                json = "{\"value\":" + (DisplayedAnswer ? "true" : "false") + "}";
+            }
+        }
         else if (path.EndsWith("/execute/sync", StringComparison.Ordinal))
         {
             var withElement = ElementExecuteResult is not null && body.Contains("\"args\":[{", StringComparison.Ordinal);
@@ -156,7 +196,7 @@ public sealed class FakeSeleniumServer : IDisposable
         }
 
         var bytes = Encoding.UTF8.GetBytes(json);
-        ctx.Response.StatusCode = 200;
+        ctx.Response.StatusCode = status;
         ctx.Response.ContentType = "application/json; charset=utf-8";
         ctx.Response.ContentLength64 = bytes.Length;
         ctx.Response.OutputStream.Write(bytes, 0, bytes.Length);

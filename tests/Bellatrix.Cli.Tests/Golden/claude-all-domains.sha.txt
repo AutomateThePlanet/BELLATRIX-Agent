@@ -18,7 +18,7 @@ f58489ae2109b320  .claude/skills/bellatrix-api-recipes/SKILL.md
 81567b9727fc76af  .claude/skills/bellatrix-desktop-app-services/SKILL.md
 081f7ea6fdf6a42c  .claude/skills/bellatrix-desktop-automate-spectra-test/SKILL.md
 71ac36495309084c  .claude/skills/bellatrix-desktop-components/SKILL.md
-0d1129b51d2325cd  .claude/skills/bellatrix-desktop-execute-scenario/SKILL.md
+f367994cd8a9ec0e  .claude/skills/bellatrix-desktop-execute-scenario/SKILL.md
 85ade904f9342ccc  .claude/skills/bellatrix-desktop-execute-spectra-test/SKILL.md
 8d220e01831b8db0  .claude/skills/bellatrix-desktop-generate-code/SKILL.md
 fba245221825f5af  .claude/skills/bellatrix-desktop-locators-and-waits/SKILL.md
@@ -30,7 +30,7 @@ e72c0559e3f0be09  .claude/skills/bellatrix-desktop-validations-and-assertions/SK
 f0e7608f5f5835ed  .claude/skills/bellatrix-mobile-app-services/SKILL.md
 883dc23dc459b049  .claude/skills/bellatrix-mobile-automate-spectra-test/SKILL.md
 b78cdcf208d5e6cf  .claude/skills/bellatrix-mobile-components/SKILL.md
-948c8a5d64cd9f58  .claude/skills/bellatrix-mobile-execute-scenario/SKILL.md
+66860202115d6a94  .claude/skills/bellatrix-mobile-execute-scenario/SKILL.md
 f46a30c41301505f  .claude/skills/bellatrix-mobile-execute-spectra-test/SKILL.md
 8cce0a24620a2b28  .claude/skills/bellatrix-mobile-generate-code/SKILL.md
 b69f6e698dad64cf  .claude/skills/bellatrix-mobile-locators-and-waits/SKILL.md
@@ -41,10 +41,10 @@ de2f68250d7f9b26  .claude/skills/bellatrix-mobile-test-structure-and-lifecycle/S
 a4562cdacc9b7b20  .claude/skills/bellatrix-mobile-validations-and-assertions/SKILL.md
 83858ae9e898520b  .claude/skills/bellatrix-project-scaffolding/SKILL.md
 97d19d210ad85c81  .claude/skills/bellatrix-web-app-services/SKILL.md
-2ed634eb83dcacec  .claude/skills/bellatrix-web-automate-spectra-test/SKILL.md
+44e12d19dabf2091  .claude/skills/bellatrix-web-automate-spectra-test/SKILL.md
 38183edc7f928312  .claude/skills/bellatrix-web-components/SKILL.md
-accf0891fbb13df0  .claude/skills/bellatrix-web-execute-scenario/SKILL.md
-85e1bb3879a6cbf0  .claude/skills/bellatrix-web-execute-spectra-test/SKILL.md
+3ef5462fc4224db7  .claude/skills/bellatrix-web-execute-scenario/SKILL.md
+024a4919931187e7  .claude/skills/bellatrix-web-execute-spectra-test/SKILL.md
 0c27ab8cd22d4cb9  .claude/skills/bellatrix-web-generate-code/SKILL.md
 5e24bc9c78ac516f  .claude/skills/bellatrix-web-locators-and-waits/SKILL.md
 e179a2b648838762  .claude/skills/bellatrix-web-page-objects-and-patterns/SKILL.md

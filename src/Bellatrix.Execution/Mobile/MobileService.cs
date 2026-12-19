@@ -231,6 +231,10 @@ public class MobileService
                 _ => throw new ArgumentException($"Unsupported locator type: {locatorType}")
             };
         }
+        catch (NoSuchElementException ex)
+        {
+            throw new ElementNotFoundException($"Element not found with {locatorType}: {locatorValue}", ex);
+        }
         catch (Exception ex)
         {
             throw new InvalidOperationException($"Element not found with {locatorType}: {locatorValue}", ex);
@@ -281,27 +285,15 @@ public class MobileService
     public async Task<bool> IsElementVisibleAsync(string sessionId, string locatorType, string locatorValue)
     {
         await Task.CompletedTask;
-        try
-        {
-            return FindElement(_sessionManager.GetDriver(sessionId), locatorType, locatorValue).Displayed;
-        }
-        catch
-        {
-            return false;
-        }
+        // False only for an element that exists and is hidden: a missing element throws ElementNotFoundException, any other failure propagates.
+        return FindElement(_sessionManager.GetDriver(sessionId), locatorType, locatorValue).Displayed;
     }
 
     public async Task<bool> IsElementEnabledAsync(string sessionId, string locatorType, string locatorValue)
     {
         await Task.CompletedTask;
-        try
-        {
-            return FindElement(_sessionManager.GetDriver(sessionId), locatorType, locatorValue).Enabled;
-        }
-        catch
-        {
-            return false;
-        }
+        // False only for an element that exists and is disabled: a missing element throws ElementNotFoundException, any other failure propagates.
+        return FindElement(_sessionManager.GetDriver(sessionId), locatorType, locatorValue).Enabled;
     }
 
     #endregion

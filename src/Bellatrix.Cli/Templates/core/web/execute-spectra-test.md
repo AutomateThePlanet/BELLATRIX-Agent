@@ -87,6 +87,7 @@ Interpret each natural-language step and map it to a CLI call. Every element ver
 | "Check / tick {checkbox}" | `click` | `click --session run1 --locator "#terms" --json` |
 | "Verify / check {text} is shown" | `get-text` | `get-text --session run1 --locator "[data-testid='message']" --json` |
 | "Verify {element} is visible / enabled" | `is-visible` / `is-enabled` | `is-enabled --session run1 --locator "#place_order" --json` |
+| "Verify {element} is not shown / is gone" | `is-visible` | `is-visible --session run1 --locator "[data-testid='error']" --json`: `"visible": false` and the error `element_not_found` both mean not shown |
 | "Verify the page / URL / title" | `get-url` / `get-title` | `get-url --session run1 --json` |
 | "Wait for {condition}" | `wait-for-element` | `wait-for-element --session run1 --locator "[data-testid='results']" --timeout-ms 10000 --json` |
 | "Go back / refresh" | `back` / `refresh` | `back --session run1 --json` |
@@ -105,7 +106,7 @@ Interpret each natural-language step and map it to a CLI call. Every element ver
 |------------|---------|
 | Actual matches expected | PASS |
 | Actual differs from expected | FAIL |
-| Element not found | FAIL |
+| Element not found | FAIL (but a step that expects the element **not** to be shown passes on `element_not_found`) |
 | Site down, 5xx page, browser crashed, session lost | BLOCKED |
 | Precondition could not be established (e.g. test account locked) | BLOCKED |
 
