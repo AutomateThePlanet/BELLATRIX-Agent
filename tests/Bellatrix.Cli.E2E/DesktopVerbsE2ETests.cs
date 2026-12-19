@@ -11,7 +11,8 @@ namespace Bellatrix.Cli.E2E;
 public class DesktopVerbsE2ETests
 {
     private const string Main = "Bellatrix Verbs";
-    private const string Dialog = "Bellatrix Verbs Dialog";
+    // Not a substring of Main: attach-window and reattach-session match a title by "contains".
+    private const string Dialog = "Verbs Popup";
 
     [E2EFact(Gates = "DESKTOP")]
     public void VerbsApp_EveryDesktopVerb_HasItsEffect()
@@ -147,6 +148,29 @@ public class DesktopVerbsE2ETests
             var text = Text("v", "Input");
             Equal("hello", text, "text of the edit");
             return text;
+        });
+        Verb("type-text (spaces and punctuation)", () =>
+        {
+            const string typed = "Name: O'Brien & Co. #1, (50%)";
+            Ok("desktop", "type-text", "--session", "v", "--locator", By("Input"), "--text", typed);
+            var status = Text("v", "Status");
+            Equal("text=" + typed, status, "Status after typing punctuation");
+            return status;
+        });
+        Verb("locator flags (--xpath, --strategy xpath)", () =>
+        {
+            var viaXpath = Ok("desktop", "get-text", "--session", "v", "--xpath", By("Greeting")).GetProperty("text").GetString();
+            var viaStrategy = Ok("desktop", "get-text", "--session", "v", "--strategy", "xpath", "--locator", By("Greeting")).GetProperty("text").GetString();
+            Equal("Hello Bellatrix", viaXpath ?? "", "--xpath");
+            Equal("Hello Bellatrix", viaStrategy ?? "", "--strategy xpath");
+            return "both forms read the Greeting";
+        });
+        Verb("click (missing element is an error)", () =>
+        {
+            var started = DateTime.UtcNow;
+            var missing = cli.Run("desktop", "click", "--session", "v", "--locator", By("NoSuchControl"), "--json");
+            Assert.True(missing.ExitCode != 0 && missing.ErrorCode is not null, $"expected an error reply, got exit {missing.ExitCode}: {missing.Stdout}");
+            return $"exit {missing.ExitCode}, code {missing.ErrorCode}, {(DateTime.UtcNow - started).TotalSeconds:F1}s";
         });
         Verb("clear", () =>
         {

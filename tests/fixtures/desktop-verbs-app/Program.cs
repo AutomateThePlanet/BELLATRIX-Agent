@@ -38,7 +38,7 @@ internal static class Program
             var panel = new StackPanel { Margin = new Thickness(12) };
             panel.Children.Add(label);
             panel.Children.Add(ok);
-            new Window { Title = "Bellatrix Verbs Dialog", Width = 260, Height = 160, Content = panel }.Show();
+            new Window { Title = "Verbs Popup", Width = 260, Height = 160, Content = panel }.Show();
         };
 
         var main = new StackPanel { Margin = new Thickness(12) };
