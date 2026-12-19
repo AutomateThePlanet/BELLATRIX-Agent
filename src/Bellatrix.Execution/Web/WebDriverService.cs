@@ -159,27 +159,15 @@ public class WebDriverService
     public async Task<bool> IsElementVisibleAsync(string sessionId, string selector, string strategy = "css", IReadOnlyList<string>? shadowPath = null)
     {
         await Task.CompletedTask;
-        try
-        {
-            return FindElement(_sessionManager.GetDriver(sessionId), selector, strategy, shadowPath).Displayed;
-        }
-        catch
-        {
-            return false;
-        }
+        // False only for an element that exists and is hidden: a missing element throws ElementNotFoundException, any other failure propagates.
+        return FindElement(_sessionManager.GetDriver(sessionId), selector, strategy, shadowPath).Displayed;
     }
 
     public async Task<bool> IsElementEnabledAsync(string sessionId, string selector, string strategy = "css", IReadOnlyList<string>? shadowPath = null)
     {
         await Task.CompletedTask;
-        try
-        {
-            return FindElement(_sessionManager.GetDriver(sessionId), selector, strategy, shadowPath).Enabled;
-        }
-        catch
-        {
-            return false;
-        }
+        // False only for an element that exists and is disabled: a missing element throws ElementNotFoundException, any other failure propagates.
+        return FindElement(_sessionManager.GetDriver(sessionId), selector, strategy, shadowPath).Enabled;
     }
 
     #endregion

@@ -19,8 +19,8 @@ The codes you will meet most often:
 | `usage` | A missing or invalid flag. |
 | `session_not_found` | No session of that name (never started, closed, or pruned). |
 | `driver_unreachable` | The driver, Selenium server or browser is not running: start it yourself. |
-| `element_not_found` | Desktop and web: the element the verb should act on does not exist (`click`, `type-text`, `clear`, `get-text`, `get-attribute`, and on desktop also `is-visible` and `is-enabled`). Desktop `is-visible` / `is-enabled` answer `false` only for an element that exists and the driver reports as not displayed, or as disabled; a collapsed control is not in the UI Automation tree, so for it `is-visible` is `element_not_found`. |
-| `ambiguous_window` | Desktop `attach-window` / `reattach-session`: several windows contain the title and none equals it. `error.details.candidates` lists their full titles; repeat with one of them. An exact title always wins over a longer title that contains it. |
+| `element_not_found` | Web, desktop and mobile: the element the verb should act on does not exist (`click`, `type-text`, `clear`, `get-text`, `get-attribute`, `is-visible`, `is-enabled`, and in web `select`, in mobile `scroll-to-element`). `is-visible` / `is-enabled` answer `false` only for an element that exists and the driver reports as not displayed, or as disabled. In desktop a collapsed control is not in the UI Automation tree, so for it `is-visible` is `element_not_found`. |
+| `ambiguous_window` | Desktop `attach-window` / `reattach-session`: several windows contain the title and none equals it, or several windows have exactly that title. `error.details.candidates` lists their full titles; repeat with a unique one. An exact title that is unique always wins over a longer title that contains it. |
 | `snapshot_not_found`, `ref_not_found`, `snapshot_stale` | A snapshot or a ref the `locator` verb needs is missing or out of date ([snapshot-lines-v1.md](snapshot-lines-v1.md)). |
 | `context_guard` | Whole-page output without `--allow-large` (humans only). |
 | `error` | Any other failure; the message says which. |
@@ -117,6 +117,8 @@ bellatrix desktop get-text --session calc --locator "//*[@AutomationId='Calculat
 bellatrix desktop get-attribute --session calc --locator "//*[@AutomationId='num7Button']" --attribute Name --json
 bellatrix desktop close-session --session calc --json
 ```
+
+`close-session` on a session attached to a window (`attach-window`, `reattach-session`) closes that window: ending the driver session closes the window it was attached to (measured with WinAppDriver 1.2).
 
 You can also start an app without configuring it first: `start-session --app-path <exe or AUMID>`.
 

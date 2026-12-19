@@ -181,6 +181,10 @@ public static class CliRunner
         {
             return JsonOutput.Error(ex.Code, ex.Message, ex.ExitCode);
         }
+        catch (ElementNotFoundException ex)
+        {
+            return JsonOutput.Error("element_not_found", ex.Message);
+        }
         catch (ArgumentException ex)
         {
             return JsonOutput.Error("bad_request", ex.Message);

@@ -188,6 +188,8 @@ bellatrix web is-visible --session shop --locator "[data-testid='error']" --json
 bellatrix web is-enabled --session shop --locator "//button[@type='submit']" --json
 ```
 
+`false` means the element exists and the browser reports it as hidden / disabled. An element that is not in the page is the error `element_not_found` (as for `click`, `type-text`, `clear`, `select`, `get-text` and `get-attribute`), never `false`. When a step asserts that something is **not shown** (an error banner gone, a modal closed), both `false` and `element_not_found` mean "not shown"; in any other step `element_not_found` is a miss: re-snapshot and resolve the locator again.
+
 ### Wait for Asynchronous UI
 ```
 bellatrix web wait-for-element --session shop --locator "[data-testid='results']" --timeout-ms 10000 --json

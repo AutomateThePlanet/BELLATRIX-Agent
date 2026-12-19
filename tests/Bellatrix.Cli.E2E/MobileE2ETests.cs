@@ -28,6 +28,15 @@ public class MobileE2ETests
         var text = cli.Run("mobile", "get-text", "--session", "m1", "--locator", "//android.widget.TextView[@text='Animation']", "--json").Ok;
         Assert.Equal("Animation", text.GetProperty("text").GetString());
 
+        // is-visible / is-enabled answer for an element that exists; a missing element is element_not_found in every element verb, never false.
+        const string missing = "//android.widget.TextView[@text='No Such Label']";
+        Assert.True(cli.Run("mobile", "is-visible", "--session", "m1", "--locator", "//android.widget.TextView[@text='Animation']", "--json").Ok.GetProperty("visible").GetBoolean());
+        foreach (var verb in new[] { "click", "get-text", "is-visible", "is-enabled" })
+        {
+            var miss = cli.Run("mobile", verb, "--session", "m1", "--locator", missing, "--json");
+            Assert.True(miss.ExitCode != 0 && miss.ErrorCode == "element_not_found", $"{verb}: expected element_not_found, got exit {miss.ExitCode}: {miss.Stdout}");
+        }
+
         _ = cli.Run("mobile", "close-session", "--session", "m1", "--json").Ok;
         Assert.Null(cli.Store("mobile").TryGet("m1"));
     }

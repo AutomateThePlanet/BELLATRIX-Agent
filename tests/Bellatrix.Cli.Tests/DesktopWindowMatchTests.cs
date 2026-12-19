@@ -75,6 +75,48 @@ public class DesktopWindowMatchTests
         Assert.Equal(1, server.NewSessionRequestCount); // only the Root session: no window session was created
     }
 
+    private const string Twins = "<Root><Window Name=\"Twin\" NativeWindowHandle=\"1\" /><Window Name=\"Twin\" NativeWindowHandle=\"2\" /><Window Name=\"Twin Settings\" NativeWindowHandle=\"3\" /></Root>";
+
+    [Fact]
+    public void AttachToWindow_SeveralWindowsWithExactlyTheTitle_IsAmbiguous_AtOnce_NotTheFirstOne()
+    {
+        using var server = new FakeAppiumServer { EvaluateXPath = true, PageSource = Twins };
+
+        var ex = Assert.Throws<AmbiguousWindowException>(() =>
+            Manager().AttachToWindow("Twin", "WinAppDriver", null, server.BaseUrl, settings: null, retryCount: 3, retryDelayMs: 60_000));
+
+        Assert.Equal(new[] { "Twin", "Twin" }, ex.Candidates); // the exact matches only, not "Twin Settings"
+        Assert.Contains("2 windows have exactly the title 'Twin'", ex.Message);
+        Assert.Equal(1, server.NewSessionRequestCount); // only the Root session: no window session was created
+    }
+
+    [Fact]
+    public void ReattachSession_SeveralWindowsWithExactlyTheTitle_IsAmbiguous()
+    {
+        using var server = new FakeAppiumServer { EvaluateXPath = true, PageSource = Twins };
+        var settings = new DesktopMcpSettings { SessionTimeoutMinutes = 0 };
+        var manager = new DesktopSessionManager(NullLogger<DesktopSessionManager>.Instance, settings);
+        manager.StartSession(new DesktopAppDefinition { Name = "a", Path = "C:\\x.exe" }, "WinAppDriver", "s1", server.BaseUrl, settings);
+
+        var ex = Assert.Throws<AmbiguousWindowException>(() => manager.ReattachSession("s1", "Twin", "WinAppDriver", server.BaseUrl, settings));
+
+        Assert.Equal(2, ex.Candidates.Count);
+    }
+
+    [Fact]
+    public void AttachToWindow_ASingleExactTitle_StillWinsOverALongerOneThatContainsIt()
+    {
+        using var server = new FakeAppiumServer
+        {
+            EvaluateXPath = true,
+            PageSource = "<Root><Window Name=\"Twin Settings\" NativeWindowHandle=\"3\" /><Window Name=\"Twin\" NativeWindowHandle=\"1\" /></Root>",
+        };
+
+        Manager().AttachToWindow("Twin", "WinAppDriver", null, server.BaseUrl, settings: null, retryCount: 1, retryDelayMs: 1);
+
+        Assert.Equal("1", AttachedHandle(server));
+    }
+
     [Fact]
     public void AttachToWindow_ANoMatchAtAll_StillRetriesAndThenFails_AsBefore()
     {

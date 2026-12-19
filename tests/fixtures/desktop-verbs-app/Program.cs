@@ -54,8 +54,20 @@ internal static class Program
             }
         };
 
+        // Two windows with exactly the same title: no title can tell them apart.
+        var openTwins = Button("OpenTwinsButton", "Open twin windows");
+        openTwins.Click += (_, _) =>
+        {
+            for (var i = 1; i <= 2; i++)
+            {
+                var panel = new StackPanel { Margin = new Thickness(12) };
+                panel.Children.Add(Text("WindowLabel", "twin " + i));
+                new Window { Title = "Twin", Width = 260, Height = 120, Content = panel }.Show();
+            }
+        };
+
         var main = new StackPanel { Margin = new Thickness(12) };
-        foreach (var child in new UIElement[] { status, greeting, click, input, disabled, hidden, open, openFoo })
+        foreach (var child in new UIElement[] { status, greeting, click, input, disabled, hidden, open, openFoo, openTwins })
         {
             main.Children.Add(child);
         }

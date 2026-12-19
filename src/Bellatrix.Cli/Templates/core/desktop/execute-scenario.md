@@ -56,7 +56,7 @@ Or attach to a running window:
 bellatrix desktop attach-window --window-title "<title>" --session calc --json
 ```
 
-`attach-window` and `reattach-session` pick the window whose title **equals** `--window-title`. Only when no window has exactly that title do they take the one window whose title **contains** it. If several windows contain it and none equals it, the call fails with `ambiguous_window` and `error.details.candidates` lists their full titles: repeat it with the full title of the one you mean. Never guess.
+`attach-window` and `reattach-session` pick the window whose title **equals** `--window-title`. Only when no window has exactly that title do they take the one window whose title **contains** it. If several windows contain it and none equals it, or several windows have exactly that title, the call fails with `ambiguous_window` and `error.details.candidates` lists their full titles: repeat it with the full title of the one you mean (several windows with the identical title cannot be told apart: ask the user to close the one they do not mean). Never guess.
 
 The session is addressed by the `--session <name>` you chose, not by the real driver `sessionId` the JSON response also reports. Every later CLI invocation is a **separate process** — no daemon — so pass that same `--session <name>` again; the CLI resolves it back to the live driver session for you. You never need to copy the real `sessionId` around yourself.
 
@@ -180,6 +180,8 @@ Verify the session is closed:
 bellatrix desktop list-sessions --json
 ```
 The closed session should no longer appear in the list. If it does, call `bellatrix desktop close-session` again.
+
+**`close-session` on a session attached to a window (`attach-window`, `reattach-session`) closes that window** (measured with WinAppDriver 1.2: ending the driver session closes the window it was attached to). Close such a session only when you are done with that window, and never close the session of the application's main window until the whole scenario has finished.
 
 **DO NOT proceed to code generation until the session is closed.**
 

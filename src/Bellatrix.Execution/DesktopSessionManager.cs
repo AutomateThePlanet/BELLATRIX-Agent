@@ -318,7 +318,7 @@ public class DesktopSessionManager : IDisposable
     /// <summary>
     /// Finds a top-level window by title using a Root session and retry logic. An exact title match wins; only when no window has
     /// exactly that title does it fall back to "contains", and then the match must be unique: several windows containing the title
-    /// (and none equal to it) fail at once with <see cref="AmbiguousWindowException"/> listing their titles, never a guess.
+    /// (and none equal to it), or several windows with exactly that title, fail at once with <see cref="AmbiguousWindowException"/> listing their titles, never a guess.
     /// Uses XPath instead of By.Name() because NovaWindows driver does not support CSS selectors.
     /// Returns the window handle already converted to the hex string WinAppDriver's <c>appTopLevelWindow</c>
     /// capability expects (see <see cref="ToAppTopLevelWindowHex"/>), and the root driver (caller must Quit it).
@@ -340,9 +340,10 @@ public class DesktopSessionManager : IDisposable
                 var exact = FindWindows(rootDriver, exactXPath);
                 var matches = exact.Count > 0 ? exact : FindWindows(rootDriver, containsXPath);
 
-                if (exact.Count == 0 && matches.Count > 1)
+                if (matches.Count > 1)
                 {
-                    throw new AmbiguousWindowException(windowTitle, matches.Select(w => w.GetAttribute("Name") ?? string.Empty).ToList());
+                    // Several windows contain the title and none equals it, or several have exactly that title: either way it is a guess.
+                    throw new AmbiguousWindowException(windowTitle, matches.Select(w => w.GetAttribute("Name") ?? string.Empty).ToList(), exact.Count > 1);
                 }
 
                 if (matches.Count > 0)

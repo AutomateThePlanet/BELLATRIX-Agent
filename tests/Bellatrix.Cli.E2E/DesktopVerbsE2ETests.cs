@@ -247,6 +247,23 @@ public class DesktopVerbsE2ETests
             Assert.Null(cli.Store("desktop").TryGet("amb"));
             return $"code {ambiguous.ErrorCode}, {(DateTime.UtcNow - started).TotalSeconds:F1}s";
         });
+        Verb("attach-window / reattach-session (two windows with exactly the same title: ambiguous_window)", () =>
+        {
+            Ok("desktop", "click", "--session", "v", "--locator", By("OpenTwinsButton"));
+            Thread.Sleep(1500);
+            var seen = new List<string>();
+            foreach (var args in new[] { new[] { "attach-window", "--session", "twin" }, new[] { "reattach-session", "--session", "w" } })
+            {
+                var twins = cli.Run(new[] { "desktop" }.Concat(args).Concat(new[] { "--window-title", "Twin", "--json" }).ToArray());
+                Assert.True(twins.ExitCode != 0 && twins.ErrorCode == "ambiguous_window", $"{args[0]}: expected ambiguous_window, got exit {twins.ExitCode}: {twins.Stdout}");
+                var candidates = JsonDocument.Parse(twins.Stdout).RootElement.GetProperty("error").GetProperty("details").GetProperty("candidates").EnumerateArray().Select(c => c.GetString()).ToList();
+                Assert.True(candidates.Count == 2 && candidates.All(c => c == "Twin"), $"{args[0]}: expected both 'Twin' windows as candidates, got [{string.Join(", ", candidates)}]");
+                seen.Add($"{args[0]}: {twins.ErrorCode} x{candidates.Count}");
+            }
+
+            Assert.Null(cli.Store("desktop").TryGet("twin"));
+            return string.Join("; ", seen);
+        });
         Verb("reattach-session (an exact title wins)", () =>
         {
             Ok("desktop", "reattach-session", "--session", "w", "--window-title", "Foo");
