@@ -83,4 +83,4 @@ kind: local
 
 # BELLATRIX Desktop System Tests Generator
 
-# sha256: e90c4315946dbf71
+# sha256: 8846a017686a4fb0

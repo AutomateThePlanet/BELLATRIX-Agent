@@ -184,6 +184,55 @@ public class DesktopWindowMatchTests
         Assert.Equal(new[] { "Foo One", "Foo Two" }, ex.Candidates);
     }
 
+    // A failed reattach leaves the session as it was: same driver, same window, still answering.
+    [Theory]
+    [InlineData("Twin", true)]   // two windows with exactly this title
+    [InlineData("Missing", false)] // no window with this title (after the retries)
+    public void ReattachSession_WhenTheTargetIsAmbiguousOrNotFound_TheCurrentSessionStaysAlive(string title, bool ambiguous)
+    {
+        using var server = new FakeAppiumServer { EvaluateXPath = true, TrackSessions = true, PageSource = Twins, Title = "Splash" };
+        var settings = new DesktopMcpSettings { SessionTimeoutMinutes = 0 };
+        var manager = new DesktopSessionManager(NullLogger<DesktopSessionManager>.Instance, settings);
+        manager.StartSession(new DesktopAppDefinition { Name = "a", Path = "C:\\x.exe" }, "WinAppDriver", "s1", server.BaseUrl, settings);
+        var before = manager.GetDriver("s1");
+        var sessionBefore = before.SessionId.ToString();
+
+        var ex = Record.Exception(() => manager.ReattachSession("s1", title, "WinAppDriver", server.BaseUrl, settings, retryCount: 2, retryDelayMs: 1));
+
+        if (ambiguous)
+        {
+            Assert.IsType<AmbiguousWindowException>(ex);
+        }
+        else
+        {
+            Assert.IsType<InvalidOperationException>(ex);
+            Assert.Contains("not found after 2 attempts", ex.Message);
+        }
+
+        Assert.Same(before, manager.GetDriver("s1"));
+        Assert.Equal(sessionBefore, manager.GetDriver("s1").SessionId.ToString());
+        Assert.Equal("Splash", manager.GetDriver("s1").Title); // still answers
+        Assert.DoesNotContain(sessionBefore, server.DeletedSessions); // only the throwaway Root session was ended
+        Assert.Single(server.DeletedSessions);
+    }
+
+    [Fact]
+    public void ReattachSession_WhenTheWindowIsFound_ReplacesTheDriverAndEndsTheStaleSession()
+    {
+        using var server = new FakeAppiumServer { EvaluateXPath = true, TrackSessions = true, PageSource = FooFirst, Title = "Foo" };
+        var settings = new DesktopMcpSettings { SessionTimeoutMinutes = 0 };
+        var manager = new DesktopSessionManager(NullLogger<DesktopSessionManager>.Instance, settings);
+        manager.StartSession(new DesktopAppDefinition { Name = "a", Path = "C:\\x.exe" }, "WinAppDriver", "s1", server.BaseUrl, settings);
+        var sessionBefore = manager.GetDriver("s1").SessionId.ToString();
+
+        manager.ReattachSession("s1", "Foo", "WinAppDriver", server.BaseUrl, settings, retryCount: 1, retryDelayMs: 1);
+
+        Assert.NotEqual(sessionBefore, manager.GetDriver("s1").SessionId.ToString());
+        Assert.Contains(sessionBefore, server.DeletedSessions);
+        Assert.Equal("ff", AttachedHandle(server));
+        Assert.Equal("Foo", manager.GetDriver("s1").Title);
+    }
+
     [Theory]
     [InlineData("Foo", "'Foo'")]
     [InlineData("O'Brien", "\"O'Brien\"")]

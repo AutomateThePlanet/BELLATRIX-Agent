@@ -47,7 +47,7 @@ mainAgent: true
 
 > **Project settings:** run `bellatrix config validate --json` and read `.bellatrix/config.json` before anything else.
 > `{project.*}` below are the values of `domains.desktop.project` there (`{project.dir}` = the folder of
-# sha256: 3848f4ab7a323295
+# sha256: 2aca710e0b39bb1e
 # file: .agents/rules/bellatrix.md
 ---
 trigger: always_on

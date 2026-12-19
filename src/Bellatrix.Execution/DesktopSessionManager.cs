@@ -276,10 +276,12 @@ public class DesktopSessionManager : IDisposable
     /// <summary>
     /// Re-attaches an existing session to a new window by title.
     /// Used when the original window (e.g. splash screen) has closed and a new main window has appeared.
-    /// Disposes the stale driver and replaces it with one attached to the new window.
-    /// Retries finding the window for up to 30 seconds (the main window may not appear immediately after splash closes).
+    /// Finds and verifies the target window first, then attaches a new driver to it, and only then disposes the stale driver and
+    /// swaps it in. When the window is not found or its title is ambiguous (<see cref="AmbiguousWindowException"/>), or the new driver
+    /// cannot be created, the current driver is untouched: the session stays alive on the same window and keeps answering.
+    /// Retries finding the window (15 x 2 s by default: the main window may not appear immediately after splash closes).
     /// </summary>
-    public void ReattachSession(string sessionId, string windowTitle, string driverType = "WinAppDriver", string? serverUrl = null, DesktopMcpSettings? settings = null)
+    public void ReattachSession(string sessionId, string windowTitle, string driverType = "WinAppDriver", string? serverUrl = null, DesktopMcpSettings? settings = null, int retryCount = 15, int retryDelayMs = 2000)
     {
         serverUrl ??= DefaultServerUrl;
 
@@ -290,17 +292,19 @@ public class DesktopSessionManager : IDisposable
 
         try
         {
-            // Dispose the stale driver (ignore errors — the window is already gone)
-            try { staleEntry.Driver.Quit(); }
-            catch (Exception ex) { _logger.LogDebug(ex, "Expected error disposing stale driver for session {SessionId}", sessionId); }
-
-            var (windowHandle, rootDriver) = FindWindowByTitle(serverUrl, driverType, windowTitle, retryCount: 15, retryDelayMs: 2000);
+            // Find and verify the target before touching the current driver: a not-found or ambiguous title throws from here.
+            var (windowHandle, rootDriver) = FindWindowByTitle(serverUrl, driverType, windowTitle, retryCount, retryDelayMs);
             rootDriver.Quit();
 
-            // Create a new session attached to the found window
+            // Create a new session attached to the found window (if this fails, the current driver is still the live one)
             var windowOptions = new Dictionary<string, object> { { "appTopLevelWindow", windowHandle } };
             ApplyIdleTimeout(windowOptions, settings);
             var newDriver = CreateDriver(serverUrl, driverType, windowOptions, settings?.CreateSessionTimeout);
+
+            // Only now dispose the stale driver (ignore errors — its window is usually already gone)
+            var staleDriver = staleEntry.Driver;
+            try { staleDriver.Quit(); }
+            catch (Exception ex) { _logger.LogDebug(ex, "Expected error disposing stale driver for session {SessionId}", sessionId); }
 
             // Replace the driver in the session map and reset activity
             staleEntry.Driver = newDriver;

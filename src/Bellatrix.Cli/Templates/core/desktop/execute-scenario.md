@@ -73,7 +73,7 @@ Applications with splash screens or delayed loading may cause the session to att
 bellatrix desktop reattach-session --session calc --window-title "<main window title>" --json
 ```
 
-This re-derives the same `--session` against the new main window. Continue using the same `--session` name after this call.
+This re-derives the same `--session` against the new main window. Continue using the same `--session` name after this call. The window is found and checked first: if it is not found or `ambiguous_window` is returned, nothing was replaced, and the `--session` is still live on the window it had (so `get-title` still answers); fix the title and call again.
 
 **When to use:** After `bellatrix desktop start-session`, if `bellatrix desktop get-title`, `bellatrix desktop snapshot`, `bellatrix desktop take-screenshot`, or any other call returns a stale-window error, call `bellatrix desktop reattach-session` with the expected main window title and retry the failed operation.
 

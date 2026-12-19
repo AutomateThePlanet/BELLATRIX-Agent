@@ -42,7 +42,7 @@ Applications with splash screens or loading screens require special handling. Wh
 **Tips:**
 - If you don't know the exact main window title, use `bellatrix desktop attach-window` with a known title instead of `bellatrix desktop start-session`
 - The `McpSettings__WaitForAppLaunch` env var controls how long the driver waits for the app to launch before returning — increase it for slow-loading apps. Always set in **seconds**, whichever driver is used.
-- `bellatrix desktop reattach-session` disposes the stale driver session and creates a new one attached to the specified window. The driver `sessionId` changes (the JSON returns the new one); your `--session` name stays the same, so keep using it
+- `bellatrix desktop reattach-session` finds the specified window first (a title that is not found or is `ambiguous_window` leaves the session untouched and usable), then creates a new driver attached to it and disposes the stale one. The driver `sessionId` changes (the JSON returns the new one); your `--session` name stays the same, so keep using it
 
 ---
 
