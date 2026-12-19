@@ -104,6 +104,14 @@ installs with `--add-source` ([docs/INSTALL-PREVIEW.md](docs/INSTALL-PREVIEW.md)
 - Web `find` names its query mode like the flag (`text`, `data-testid`, `id`, `role`, `name`, `grep`, `interactive-only`)
   instead of the enum name. `web locator` leaves out an empty `note`.
 - Lines v1: a shadow host with a non-generated id prints as `tag#id` in `[S:...]` (`[S:div#basicShadowHost]`); hosts without one are unchanged.
+- Desktop `attach-window` and `reattach-session` match the window title exactly first and only then by "contains". Before, the first
+  window containing the title won, so `Foo` could attach `Foo Settings`. If several windows contain the title and none equals it,
+  the verb fails at once with the new error code `ambiguous_window` (the full titles are in `error.details.candidates`) instead of
+  attaching one of them by chance. The new-session requests are unchanged; the window lookup sends one more `elements` request (the exact
+  match) before the "contains" one.
+- A missing element is the error code `element_not_found` in the desktop and web element verbs (`click`, `type-text`, `clear`,
+  `get-text`, `get-attribute`, and in web `select`; desktop also `is-visible` and `is-enabled`). It was the generic `error`.
+  The error table is in [docs/TESTING.md](docs/TESTING.md); the desktop `execute-scenario` skill describes both codes.
 
 ### Changed (breaking)
 - Web `snapshot` and `find` use "lines v1" as their only format. `snapshot` saves `<session>-<ticks>.lines.txt` and
@@ -137,6 +145,12 @@ installs with `--add-source` ([docs/INSTALL-PREVIEW.md](docs/INSTALL-PREVIEW.md)
 - The three CS0618 warnings of the obsolete `WindowsDriver` in `DesktopSessionManager`: the session is created through a thin `AppiumDriver`
   subclass (the pattern `AttachedWindowsDriver` uses) and the new-session request stays exactly as it was. Appium.WebDriver 9.1.0's named replacement,
   `WincoreDriver`, would add a top-level `appium:automationName: "Wincore"`; a test pins the request.
+- Desktop `is-visible` and `is-enabled` answered `false` for any failure, so a missing element (or a driver error) looked like a hidden or
+  disabled one. They now answer `false` only for an element that exists and is hidden or disabled; a missing element is
+  `element_not_found` and a driver failure is an error with its message. Every desktop element verb also reported any lookup failure
+  (not only "no such element") as "Element not found".
+- Desktop `attach-window` / `reattach-session` with a title that contains an apostrophe built a broken XPath; the title is now quoted as an
+  XPath string literal.
 
 ## [3.2.0] - 2026-11-25
 

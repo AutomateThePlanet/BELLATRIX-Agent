@@ -48,6 +48,15 @@ public sealed class FakeAppiumServer : IDisposable
     /// <summary>The page source (<c>GET /source</c>) the server returns; default an empty window.</summary>
     public volatile string PageSource = "<Window/>";
 
+    /// <summary>What <c>GET .../displayed</c> answers (an element that exists but is hidden answers false).</summary>
+    public volatile bool DisplayedAnswer = true;
+
+    /// <summary>What <c>GET .../enabled</c> answers (an element that exists but is disabled answers false).</summary>
+    public volatile bool EnabledAnswer = true;
+
+    /// <summary>When true, <c>displayed</c> and <c>enabled</c> answer a W3C "unknown error" 500 instead of a value, a protocol failure that is not "no such element".</summary>
+    public volatile bool FailElementState;
+
     /// <summary>The window title (<c>GET /title</c>) the server returns.</summary>
     public volatile string Title = "FakeWindowTitle";
 
@@ -197,13 +206,18 @@ public sealed class FakeAppiumServer : IDisposable
         {
             json = "{\"value\":\"FakeAttributeValue\"}";
         }
+        else if (FailElementState && (path.EndsWith("/displayed", StringComparison.Ordinal) || path.EndsWith("/enabled", StringComparison.Ordinal)))
+        {
+            status = 500;
+            json = "{\"value\":{\"error\":\"unknown error\",\"message\":\"unknown error: the UI Automation call failed\",\"stacktrace\":\"\"}}";
+        }
         else if (path.EndsWith("/displayed", StringComparison.Ordinal))
         {
-            json = "{\"value\":true}";
+            json = "{\"value\":" + (DisplayedAnswer ? "true" : "false") + "}";
         }
         else if (path.EndsWith("/enabled", StringComparison.Ordinal))
         {
-            json = "{\"value\":true}";
+            json = "{\"value\":" + (EnabledAnswer ? "true" : "false") + "}";
         }
         else if (path.EndsWith("/title", StringComparison.Ordinal))
         {

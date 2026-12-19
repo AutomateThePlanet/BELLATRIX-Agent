@@ -18,7 +18,7 @@ f47b6d358b8e1f2b  .claude/agents/bellatrix-desktop-system-tests-generator.md
 5f6f95bb0635bed9  .claude/skills/bellatrix-desktop-app-services/SKILL.md
 8c9e0246c1331cc2  .claude/skills/bellatrix-desktop-automate-spectra-test/SKILL.md
 4b3550ea88f27f42  .claude/skills/bellatrix-desktop-components/SKILL.md
-fa7121c84087c778  .claude/skills/bellatrix-desktop-execute-scenario/SKILL.md
+b173f394c6c13eed  .claude/skills/bellatrix-desktop-execute-scenario/SKILL.md
 85ade904f9342ccc  .claude/skills/bellatrix-desktop-execute-spectra-test/SKILL.md
 bfba1b349ac81f6a  .claude/skills/bellatrix-desktop-generate-code/SKILL.md
 778f8df4c74c63f3  .claude/skills/bellatrix-desktop-locators-and-waits/SKILL.md

@@ -37,7 +37,7 @@ public static class ElementResolver
         }
         catch (NoSuchElementException ex)
         {
-            throw new InvalidOperationException(
+            throw new ElementNotFoundException(
                 HasPath(shadowPath)
                     ? $"Element not found with {strategy} selector: {selector} (inside the shadow root of {shadowPath![^1]})"
                     : $"Element not found with {strategy} selector: {selector}",
@@ -86,7 +86,7 @@ public static class ElementResolver
         }
         catch (NoSuchElementException ex)
         {
-            throw new InvalidOperationException($"Shadow host not found: '{hostSelector}' (host {hop + 1} of {hops}).", ex);
+            throw new ElementNotFoundException($"Shadow host not found: '{hostSelector}' (host {hop + 1} of {hops}).", ex);
         }
 
         try

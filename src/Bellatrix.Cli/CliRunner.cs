@@ -1,5 +1,6 @@
 using Bellatrix.Cli.Commands;
 using Bellatrix.Cli.Output;
+using Bellatrix.Execution;
 
 namespace Bellatrix.Cli;
 
@@ -139,6 +140,14 @@ public static class CliRunner
         {
             return JsonOutput.Error(ex.Code, ex.Message, ex.ExitCode);
         }
+        catch (ElementNotFoundException ex)
+        {
+            return JsonOutput.Error("element_not_found", ex.Message);
+        }
+        catch (AmbiguousWindowException ex)
+        {
+            return JsonOutput.Error("ambiguous_window", ex.Message, new { candidates = ex.Candidates });
+        }
         catch (ArgumentException ex)
         {
             return JsonOutput.Error("bad_request", ex.Message);
@@ -202,6 +211,10 @@ public static class CliRunner
         catch (CliException ex)
         {
             return JsonOutput.Error(ex.Code, ex.Message, ex.ExitCode);
+        }
+        catch (ElementNotFoundException ex)
+        {
+            return JsonOutput.Error("element_not_found", ex.Message);
         }
         catch (ArgumentException ex)
         {
