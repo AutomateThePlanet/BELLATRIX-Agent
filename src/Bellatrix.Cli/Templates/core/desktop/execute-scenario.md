@@ -56,6 +56,8 @@ Or attach to a running window:
 bellatrix desktop attach-window --window-title "<title>" --session calc --json
 ```
 
+`attach-window` and `reattach-session` pick the window whose title **equals** `--window-title`. Only when no window has exactly that title do they take the one window whose title **contains** it. If several windows contain it and none equals it, the call fails with `ambiguous_window` and `error.details.candidates` lists their full titles: repeat it with the full title of the one you mean. Never guess.
+
 The session is addressed by the `--session <name>` you chose, not by the real driver `sessionId` the JSON response also reports. Every later CLI invocation is a **separate process** — no daemon — so pass that same `--session <name>` again; the CLI resolves it back to the live driver session for you. You never need to copy the real `sessionId` around yourself.
 
 **Multiple sessions in parallel.** Each `--session` name is one app session. To work with several apps in the same scenario, call `bellatrix desktop start-session --app <name> --session <yourName>` once per app, each under its own `--session` name, and route later calls by that name. There is no "switch app" verb — switching is just routing the next call to the right `--session`.
@@ -153,6 +155,8 @@ bellatrix desktop get-attribute --session calc --locator "//Button[@AutomationId
 bellatrix desktop is-visible --session calc --locator "//Text[@AutomationId='lblError']" --json
 bellatrix desktop is-enabled --session calc --locator "//Button[@AutomationId='btnNext']" --json
 ```
+
+`false` means the element exists and the driver reports it as not displayed, or as disabled. An element that is not there is the error `element_not_found` (as for `click`, `type-text`, `clear`, `get-text` and `get-attribute`), never `false`. A collapsed or removed control is not in the UI Automation tree at all, so for it `is-visible` is `element_not_found`: that means "not shown"; for any other reason, re-snapshot and resolve the locator again.
 
 ### IMPORTANT: Re-snapshot After Navigation
 

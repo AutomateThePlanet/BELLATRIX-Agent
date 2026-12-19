@@ -11,7 +11,7 @@ namespace Bellatrix.Cli.E2E;
 public class DesktopVerbsE2ETests
 {
     private const string Main = "Bellatrix Verbs";
-    // Not a substring of Main: attach-window and reattach-session match a title by "contains".
+    // Not a substring of Main: an exact title wins, but "Verbs" is contained in both Main and Dialog (the ambiguous case).
     private const string Dialog = "Verbs Popup";
 
     [E2EFact(Gates = "DESKTOP")]
@@ -116,10 +116,11 @@ public class DesktopVerbsE2ETests
         Verb("is-visible", () =>
         {
             var shown = Ok("desktop", "is-visible", "--session", "v", "--locator", By("ClickButton")).GetProperty("visible").GetBoolean();
-            var hidden = Ok("desktop", "is-visible", "--session", "v", "--locator", By("HiddenButton")).GetProperty("visible").GetBoolean();
+            // A collapsed control is not in the UI Automation tree at all: it does not exist for the driver, so this is an error, never false.
+            var collapsed = cli.Run("desktop", "is-visible", "--session", "v", "--locator", By("HiddenButton"), "--json");
             Assert.True(shown, "the visible button was reported not visible");
-            Assert.False(hidden, "the collapsed button was reported visible");
-            return $"visible={shown}; collapsed={hidden}";
+            Assert.True(collapsed.ExitCode != 0 && collapsed.ErrorCode == "element_not_found", $"expected element_not_found for the collapsed button, got exit {collapsed.ExitCode}: {collapsed.Stdout}");
+            return $"visible={shown}; collapsed={collapsed.ErrorCode}";
         });
         Verb("is-enabled", () =>
         {
@@ -169,8 +170,22 @@ public class DesktopVerbsE2ETests
         {
             var started = DateTime.UtcNow;
             var missing = cli.Run("desktop", "click", "--session", "v", "--locator", By("NoSuchControl"), "--json");
-            Assert.True(missing.ExitCode != 0 && missing.ErrorCode is not null, $"expected an error reply, got exit {missing.ExitCode}: {missing.Stdout}");
+            Assert.True(missing.ExitCode != 0 && missing.ErrorCode == "element_not_found", $"expected element_not_found, got exit {missing.ExitCode}: {missing.Stdout}");
             return $"exit {missing.ExitCode}, code {missing.ErrorCode}, {(DateTime.UtcNow - started).TotalSeconds:F1}s";
+        });
+        Verb("is-visible / is-enabled (missing element is an error, not false)", () =>
+        {
+            var seen = new List<string>();
+            foreach (var verb in new[] { "is-visible", "is-enabled" })
+            {
+                var missing = cli.Run("desktop", verb, "--session", "v", "--locator", By("NoSuchControl"), "--json");
+                Assert.True(missing.ExitCode != 0 && missing.ErrorCode == "element_not_found", $"{verb}: expected element_not_found, got exit {missing.ExitCode}: {missing.Stdout}");
+                Assert.DoesNotContain("\"visible\"", missing.Stdout);
+                Assert.DoesNotContain("\"enabled\"", missing.Stdout);
+                seen.Add($"{verb}: {missing.ErrorCode}");
+            }
+
+            return string.Join("; ", seen);
         });
         Verb("clear", () =>
         {
@@ -207,6 +222,41 @@ public class DesktopVerbsE2ETests
             var label = Text("w", "DialogLabel");
             Equal("ok pressed", label, "dialog label after OK");
             return $"{attached.GetProperty("sessionId").GetString()}: {label}";
+        });
+        Verb("attach-window (an exact title wins over a longer one that contains it)", () =>
+        {
+            // "Foo" is contained in "Foo Settings", which is on top of "Foo": taking the first "contains" hit would attach the wrong window.
+            Ok("desktop", "click", "--session", "v", "--locator", By("OpenFooButton"));
+            Thread.Sleep(1500);
+            Ok("desktop", "attach-window", "--session", "foo", "--window-title", "Foo");
+            Equal("Foo", Ok("desktop", "get-title", "--session", "foo").GetProperty("title").GetString()!, "title of the window attached as 'Foo'");
+            Equal("foo window", Text("foo", "WindowLabel"), "label of the window attached as 'Foo'");
+            Ok("desktop", "attach-window", "--session", "settings", "--window-title", "Foo Settings");
+            Equal("foo settings window", Text("settings", "WindowLabel"), "label of the window attached as 'Foo Settings'");
+            // The sessions stay open: closing one closes its window, and the next verbs still need both windows.
+            return "Foo -> 'foo window', Foo Settings -> 'foo settings window'";
+        });
+        Verb("attach-window (several windows contain the title, none equals it: ambiguous_window)", () =>
+        {
+            // "Verbs" is part of both the main window ("Bellatrix Verbs") and the popup ("Verbs Popup").
+            var started = DateTime.UtcNow;
+            var ambiguous = cli.Run("desktop", "attach-window", "--session", "amb", "--window-title", "Verbs", "--json");
+            Assert.True(ambiguous.ExitCode != 0 && ambiguous.ErrorCode == "ambiguous_window", $"expected ambiguous_window, got exit {ambiguous.ExitCode}: {ambiguous.Stdout}");
+            Assert.Contains(Main, ambiguous.Stdout);
+            Assert.Contains(Dialog, ambiguous.Stdout);
+            Assert.Null(cli.Store("desktop").TryGet("amb"));
+            return $"code {ambiguous.ErrorCode}, {(DateTime.UtcNow - started).TotalSeconds:F1}s";
+        });
+        Verb("reattach-session (an exact title wins)", () =>
+        {
+            Ok("desktop", "reattach-session", "--session", "w", "--window-title", "Foo");
+            var title = Ok("desktop", "get-title", "--session", "w").GetProperty("title").GetString()!;
+            Equal("Foo", title, "title after reattaching to 'Foo'");
+            Equal("foo window", Text("w", "WindowLabel"), "label after reattaching to 'Foo'");
+            // Closing a session closes its window: both Foo windows go, and "w" is reattached to the main window next.
+            Ok("desktop", "close-session", "--session", "settings");
+            Ok("desktop", "close-session", "--session", "foo");
+            return title;
         });
         Verb("reattach-session", () =>
         {

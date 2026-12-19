@@ -316,7 +316,9 @@ public class DesktopSessionManager : IDisposable
     }
 
     /// <summary>
-    /// Finds a top-level window by title using a Root session with XPath contains() match and retry logic.
+    /// Finds a top-level window by title using a Root session and retry logic. An exact title match wins; only when no window has
+    /// exactly that title does it fall back to "contains", and then the match must be unique: several windows containing the title
+    /// (and none equal to it) fail at once with <see cref="AmbiguousWindowException"/> listing their titles, never a guess.
     /// Uses XPath instead of By.Name() because NovaWindows driver does not support CSS selectors.
     /// Returns the window handle already converted to the hex string WinAppDriver's <c>appTopLevelWindow</c>
     /// capability expects (see <see cref="ToAppTopLevelWindowHex"/>), and the root driver (caller must Quit it).
@@ -326,37 +328,82 @@ public class DesktopSessionManager : IDisposable
         var rootOptions = new Dictionary<string, object> { { "app", "Root" } };
         var rootDriver = CreateDriver(serverUrl, driverType, rootOptions);
 
-        // Use XPath with contains() for partial title matching — By.Name() sends CSS selector which NovaWindows doesn't support
-        var xpath = $"//Window[contains(@Name, '{windowTitle}')]";
+        var literal = ToXPathLiteral(windowTitle);
+        var exactXPath = $"//Window[@Name={literal}]";
+        var containsXPath = $"//Window[contains(@Name, {literal})]";
 
-        for (int attempt = 1; attempt <= retryCount; attempt++)
+        try
         {
-            try
+            for (int attempt = 1; attempt <= retryCount; attempt++)
             {
-                _logger.LogDebug("Finding window with title containing '{WindowTitle}' (attempt {Attempt}/{Max})", windowTitle, attempt, retryCount);
-                var window = rootDriver.FindElement(By.XPath(xpath));
-                var nativeWindowHandle = window.GetAttribute("NativeWindowHandle");
-                var actualName = window.GetAttribute("Name");
-                var windowHandle = ToAppTopLevelWindowHex(nativeWindowHandle);
-                _logger.LogInformation(
-                    "Found window '{ActualName}' (nativeHandle: {NativeHandle}, appTopLevelWindow: {Handle}) matching '{WindowTitle}'",
-                    actualName, nativeWindowHandle, windowHandle, windowTitle);
-                return (windowHandle, rootDriver);
-            }
-            catch (NoSuchElementException)
-            {
-                if (attempt == retryCount)
+                _logger.LogDebug("Finding window with title '{WindowTitle}' (attempt {Attempt}/{Max})", windowTitle, attempt, retryCount);
+                var exact = FindWindows(rootDriver, exactXPath);
+                var matches = exact.Count > 0 ? exact : FindWindows(rootDriver, containsXPath);
+
+                if (exact.Count == 0 && matches.Count > 1)
                 {
-                    break;
+                    throw new AmbiguousWindowException(windowTitle, matches.Select(w => w.GetAttribute("Name") ?? string.Empty).ToList());
                 }
 
-                _logger.LogDebug("Window '{WindowTitle}' not found yet, retrying in {Delay}ms...", windowTitle, retryDelayMs);
-                Thread.Sleep(retryDelayMs);
+                if (matches.Count > 0)
+                {
+                    var window = matches[0];
+                    var nativeWindowHandle = window.GetAttribute("NativeWindowHandle");
+                    var actualName = window.GetAttribute("Name");
+                    var windowHandle = ToAppTopLevelWindowHex(nativeWindowHandle);
+                    _logger.LogInformation(
+                        "Found window '{ActualName}' (nativeHandle: {NativeHandle}, appTopLevelWindow: {Handle}) matching '{WindowTitle}' ({Match})",
+                        actualName, nativeWindowHandle, windowHandle, windowTitle, exact.Count > 0 ? "exact" : "contains");
+                    return (windowHandle, rootDriver);
+                }
+
+                if (attempt < retryCount)
+                {
+                    _logger.LogDebug("Window '{WindowTitle}' not found yet, retrying in {Delay}ms...", windowTitle, retryDelayMs);
+                    Thread.Sleep(retryDelayMs);
+                }
             }
+        }
+        catch
+        {
+            rootDriver.Quit();
+            throw;
         }
 
         rootDriver.Quit();
         throw new InvalidOperationException($"Window containing '{windowTitle}' not found after {retryCount} attempts ({retryCount * retryDelayMs / 1000}s)");
+    }
+
+    // The windows an XPath finds under the Root session; none is an empty list whether the driver answers [] or "no such element".
+    private static IReadOnlyList<AppiumElement> FindWindows(AppiumDriver rootDriver, string xpath)
+    {
+        try
+        {
+            return rootDriver.FindElements(By.XPath(xpath));
+        }
+        catch (NoSuchElementException)
+        {
+            return Array.Empty<AppiumElement>();
+        }
+    }
+
+    /// <summary>
+    /// An XPath 1.0 string literal for <paramref name="value"/>: quoted with ' or ", and a <c>concat()</c> of both when it holds both.
+    /// Public for unit testing.
+    /// </summary>
+    public static string ToXPathLiteral(string value)
+    {
+        if (!value.Contains('\''))
+        {
+            return $"'{value}'";
+        }
+
+        if (!value.Contains('"'))
+        {
+            return $"\"{value}\"";
+        }
+
+        return "concat('" + value.Replace("'", "', \"'\", '") + "')";
     }
 
     /// <summary>

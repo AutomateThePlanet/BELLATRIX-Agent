@@ -41,8 +41,21 @@ internal static class Program
             new Window { Title = "Verbs Popup", Width = 260, Height = 160, Content = panel }.Show();
         };
 
+        // Two windows whose titles overlap: "Foo" is also contained in "Foo Settings". Foo is opened first, so Foo Settings is on top
+        // and comes first among the desktop's windows: a "contains" match that takes the first hit would attach the wrong one.
+        var openFoo = Button("OpenFooButton", "Open Foo windows");
+        openFoo.Click += (_, _) =>
+        {
+            foreach (var (title, label) in new[] { ("Foo", "foo window"), ("Foo Settings", "foo settings window") })
+            {
+                var panel = new StackPanel { Margin = new Thickness(12) };
+                panel.Children.Add(Text("WindowLabel", label));
+                new Window { Title = title, Width = 260, Height = 120, Content = panel }.Show();
+            }
+        };
+
         var main = new StackPanel { Margin = new Thickness(12) };
-        foreach (var child in new UIElement[] { status, greeting, click, input, disabled, hidden, open })
+        foreach (var child in new UIElement[] { status, greeting, click, input, disabled, hidden, open, openFoo })
         {
             main.Children.Add(child);
         }

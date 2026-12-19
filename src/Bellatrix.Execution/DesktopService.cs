@@ -124,9 +124,9 @@ namespace Bellatrix.Execution
             {
                 return driver.FindElement(By.XPath(xpath));
             }
-            catch (Exception ex)
+            catch (NoSuchElementException ex)
             {
-                throw new InvalidOperationException($"Element not found with XPath: {xpath}", ex);
+                throw new ElementNotFoundException($"Element not found with XPath: {xpath}", ex);
             }
         }
 
@@ -143,7 +143,7 @@ namespace Bellatrix.Execution
 
                 return new { success = true };
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not ElementNotFoundException)
             {
                 _logger.LogError(ex, "Failed to click element {XPath}", xpath);
                 throw new InvalidOperationException($"Failed to click element: {ex.Message}", ex);
@@ -164,7 +164,7 @@ namespace Bellatrix.Execution
 
                 return new { success = true };
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not ElementNotFoundException)
             {
                 _logger.LogError(ex, "Failed to type text into element {XPath}", xpath);
                 throw new InvalidOperationException($"Failed to type text: {ex.Message}", ex);
@@ -184,7 +184,7 @@ namespace Bellatrix.Execution
 
                 return new { success = true };
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not ElementNotFoundException)
             {
                 _logger.LogError(ex, "Failed to clear element {XPath}", xpath);
                 throw new InvalidOperationException($"Failed to clear element: {ex.Message}", ex);
@@ -206,7 +206,7 @@ namespace Bellatrix.Execution
                 var element = FindElement(driver, xpath);
                 return element.Text;
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not ElementNotFoundException)
             {
                 _logger.LogError(ex, "Failed to get text from element {XPath}", xpath);
                 throw new InvalidOperationException($"Failed to get element text: {ex.Message}", ex);
@@ -224,7 +224,7 @@ namespace Bellatrix.Execution
                 var element = FindElement(driver, xpath);
                 return element.GetAttribute(attribute);
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not ElementNotFoundException)
             {
                 _logger.LogError(ex, "Failed to get attribute {Attribute} from element {XPath}", attribute, xpath);
                 throw new InvalidOperationException($"Failed to get element attribute: {ex.Message}", ex);
@@ -232,7 +232,8 @@ namespace Bellatrix.Execution
         }
 
         /// <summary>
-        /// Checks if an element is visible/displayed
+        /// Checks if an element is visible/displayed. False only for an element that exists and is hidden: a missing element
+        /// throws <see cref="ElementNotFoundException"/>, any other failure an <see cref="InvalidOperationException"/>.
         /// </summary>
         public async Task<bool> IsElementVisibleAsync(string sessionId, string xpath)
         {
@@ -242,14 +243,16 @@ namespace Bellatrix.Execution
                 var element = FindElement(driver, xpath);
                 return element.Displayed;
             }
-            catch
+            catch (Exception ex) when (ex is not ElementNotFoundException)
             {
-                return false;
+                _logger.LogError(ex, "Failed to check whether element {XPath} is visible", xpath);
+                throw new InvalidOperationException($"Failed to check whether the element is visible: {ex.Message}", ex);
             }
         }
 
         /// <summary>
-        /// Checks if an element is enabled
+        /// Checks if an element is enabled. False only for an element that exists and is disabled: a missing element
+        /// throws <see cref="ElementNotFoundException"/>, any other failure an <see cref="InvalidOperationException"/>.
         /// </summary>
         public async Task<bool> IsElementEnabledAsync(string sessionId, string xpath)
         {
@@ -259,9 +262,10 @@ namespace Bellatrix.Execution
                 var element = FindElement(driver, xpath);
                 return element.Enabled;
             }
-            catch
+            catch (Exception ex) when (ex is not ElementNotFoundException)
             {
-                return false;
+                _logger.LogError(ex, "Failed to check whether element {XPath} is enabled", xpath);
+                throw new InvalidOperationException($"Failed to check whether the element is enabled: {ex.Message}", ex);
             }
         }
 
