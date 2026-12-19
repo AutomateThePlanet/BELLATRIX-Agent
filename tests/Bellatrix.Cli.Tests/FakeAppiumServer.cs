@@ -68,6 +68,19 @@ public sealed class FakeAppiumServer : IDisposable
 
     private volatile List<System.Xml.Linq.XElement> _matched = new();
 
+    /// <summary>
+    /// When true, every new session gets its own id (<c>sess-1</c>, <c>sess-2</c>...), <c>DELETE /session/{id}</c> is recorded in
+    /// <see cref="DeletedSessions"/> and ends that session: later requests on it answer <c>invalid session id</c>. Off by default
+    /// (every session is then <c>unexpected-real-session</c> and a delete is a no-op).
+    /// </summary>
+    public volatile bool TrackSessions;
+
+    /// <summary>The ids of the sessions that were ended with <c>DELETE /session/{id}</c>, in order (see <see cref="TrackSessions"/>).</summary>
+    public readonly System.Collections.Concurrent.ConcurrentQueue<string> DeletedSessions = new();
+
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<string, byte> _dead = new();
+    private int _sessionCounter;
+
     public FakeAppiumServer()
     {
         var port = GetFreeTcpPort();
@@ -120,7 +133,20 @@ public sealed class FakeAppiumServer : IDisposable
         string json;
         var status = 200;
 
-        if (method == "POST" && path.EndsWith("/session", StringComparison.Ordinal))
+        var sessionMatch = TrackSessions ? System.Text.RegularExpressions.Regex.Match(path, "^/session/([^/]+)") : System.Text.RegularExpressions.Match.Empty;
+
+        if (sessionMatch.Success && method == "DELETE" && path.TrimEnd('/') == "/session/" + sessionMatch.Groups[1].Value)
+        {
+            DeletedSessions.Enqueue(sessionMatch.Groups[1].Value);
+            _dead[sessionMatch.Groups[1].Value] = 0;
+            json = "{\"value\":null}";
+        }
+        else if (sessionMatch.Success && _dead.ContainsKey(sessionMatch.Groups[1].Value))
+        {
+            status = 404;
+            json = "{\"value\":{\"error\":\"invalid session id\",\"message\":\"invalid session id: the session was ended\",\"stacktrace\":\"\"}}";
+        }
+        else if (method == "POST" && path.EndsWith("/session", StringComparison.Ordinal))
         {
             Interlocked.Increment(ref NewSessionRequestCount);
             using (var reader = new StreamReader(ctx.Request.InputStream, Encoding.UTF8))
@@ -129,7 +155,8 @@ public sealed class FakeAppiumServer : IDisposable
                 NewSessionBodies.Enqueue(LastNewSessionBody);
             }
 
-            json = NewSessionResponse ?? "{\"value\":{\"sessionId\":\"unexpected-real-session\",\"capabilities\":{}}}";
+            var sessionId = TrackSessions ? "sess-" + Interlocked.Increment(ref _sessionCounter) : "unexpected-real-session";
+            json = NewSessionResponse ?? "{\"value\":{\"sessionId\":\"" + sessionId + "\",\"capabilities\":{}}}";
             status = NewSessionStatus;
         }
         else if (AlwaysFailFindElement && method == "POST" && path.EndsWith("/element", StringComparison.Ordinal))

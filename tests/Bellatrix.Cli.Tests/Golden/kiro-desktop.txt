@@ -47,7 +47,7 @@ resources:
 > `{project.path}`; `{project.rootPath}` = `{project.rootNamespace}` with `/` instead of `.`), and `{testCasesDir}` is
 > `domains.desktop.testCasesDir`, else `testCasesDir`. If the file is missing or invalid, or has no desktop project,
 > **stop and ask the user**, record the answer there and validate again. Never guess a project name or path.
-# sha256: 9f3fc48bdf266655
+# sha256: 63883ed9eaa97664
 # file: .kiro/skills/bellatrix-desktop-components/SKILL.md
 ---
 name: bellatrix-desktop-components
@@ -79,4 +79,4 @@ inclusion: always
 Drive UI automation with the **`bellatrix <domain> <verb>`** CLI. It runs no model and
 holds no credentials — all inference is yours. The driver, browser server, or device
 is the user's to run; never start, stop, or probe it (if a command returns a
-# sha256: 45d24598a0c0fcc6
+# sha256: 16d6d410f0c55d16

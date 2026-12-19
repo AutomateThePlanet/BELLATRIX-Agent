@@ -252,6 +252,9 @@ public class DesktopVerbsE2ETests
             Ok("desktop", "click", "--session", "v", "--locator", By("OpenTwinsButton"));
             Thread.Sleep(1500);
             var seen = new List<string>();
+            // A failed reattach must leave session "w" as it was: same server session, same window, still answering.
+            var wTitle = Ok("desktop", "get-title", "--session", "w").GetProperty("title").GetString()!;
+            var wSession = cli.Store("desktop").TryGet("w")!.SessionId;
             foreach (var args in new[] { new[] { "attach-window", "--session", "twin" }, new[] { "reattach-session", "--session", "w" } })
             {
                 var twins = cli.Run(new[] { "desktop" }.Concat(args).Concat(new[] { "--window-title", "Twin", "--json" }).ToArray());
@@ -262,6 +265,9 @@ public class DesktopVerbsE2ETests
             }
 
             Assert.Null(cli.Store("desktop").TryGet("twin"));
+            Equal(wSession, cli.Store("desktop").TryGet("w")!.SessionId, "server session of 'w' after the failed reattach");
+            Equal(wTitle, Ok("desktop", "get-title", "--session", "w").GetProperty("title").GetString()!, "title of 'w' after the failed reattach");
+            seen.Add($"w still answers get-title '{wTitle}'");
             return string.Join("; ", seen);
         });
         Verb("reattach-session (an exact title wins)", () =>

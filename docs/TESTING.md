@@ -118,7 +118,7 @@ bellatrix desktop get-attribute --session calc --locator "//*[@AutomationId='num
 bellatrix desktop close-session --session calc --json
 ```
 
-`close-session` on a session attached to a window (`attach-window`, `reattach-session`) closes that window: ending the driver session closes the window it was attached to (measured with WinAppDriver 1.2).
+`close-session` on a session attached to a window (`attach-window`, `reattach-session`) closes that window: ending the driver session closes the window it was attached to (measured with WinAppDriver 1.2). A `reattach-session` that fails (the window is not found, or `ambiguous_window`) changes nothing: the window is found and checked before the current driver is replaced, so the session stays on its window and keeps answering.
 
 You can also start an app without configuring it first: `start-session --app-path <exe or AUMID>`.
 
