@@ -16,7 +16,7 @@ Use the bellatrix desktop CLI (`bellatrix desktop` CLI) to interact with a live 
 
 ### Driver Backend — the User's Job, NOT Yours
 
-The user runs the driver (WinAppDriver, or Appium with NovaWindows) at `http://127.0.0.1:4723` (or the `McpSettings__ServerUrl` environment variable); `McpSettings__DriverType` tells the CLI which one it is. The `bellatrix desktop` CLI only connects to it — it never starts or stops a driver, and **neither do you**: do NOT start, stop, or probe any driver process yourself.
+The user runs WinAppDriver at `http://127.0.0.1:4723` (or the `McpSettings__ServerUrl` environment variable); it is the default, so nothing needs configuring. Alternative: Appium with the NovaWindows driver on the same URL, selected with `McpSettings__DriverType=NovaWindows`. The `bellatrix desktop` CLI only connects to it — it never starts or stops a driver, and **neither do you**: do NOT start, stop, or probe any driver process yourself.
 
 **FORBIDDEN actions:**
 - Running `Get-Process -Name "WinAppDriver"` / `Get-Process -Name "Appium"` to check state
@@ -26,7 +26,7 @@ The user runs the driver (WinAppDriver, or Appium with NovaWindows) at `http://1
 
 **Correct behavior:** Call `bellatrix desktop start-session` / `bellatrix desktop attach-window` directly. If the CLI returns the error code `driver_unreachable` ("Could not reach the desktop driver. Start your driver at http://127.0.0.1:4723 and try again."), the driver is not running — **ask the user to start it**. Do not try to start it yourself. Example message:
 
-> "bellatrix cannot reach the desktop driver at 127.0.0.1:4723. Please start WinAppDriver (or Appium with NovaWindows, per `McpSettings__DriverType`) and let me know when it's up."
+> "bellatrix cannot reach the desktop driver at 127.0.0.1:4723. Please start WinAppDriver and let me know when it's up."
 
 Then retry `bellatrix desktop start-session` once the user confirms.
 

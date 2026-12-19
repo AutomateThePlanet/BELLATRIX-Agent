@@ -47,7 +47,7 @@ mainAgent: true
 
 > **Project settings:** run `bellatrix config validate --json` and read `.bellatrix/config.json` before anything else.
 > `{project.*}` below are the values of `domains.desktop.project` there (`{project.dir}` = the folder of
-# sha256: 5f9daa7bfa99ef0c
+# sha256: 3848f4ab7a323295
 # file: .agents/rules/bellatrix.md
 ---
 trigger: always_on
@@ -63,7 +63,7 @@ trigger: always_on
 Drive UI automation with the **`bellatrix <domain> <verb>`** CLI. It runs no model and
 holds no credentials — all inference is yours. The driver, browser server, or device
 is the user's to run; never start, stop, or probe it (if a command returns a
-# sha256: b31a40ba00bbf2bc
+# sha256: f235ac79f008bb25
 # file: .agents/skills/bellatrix-desktop-components/SKILL.md
 ---
 name: bellatrix-desktop-components

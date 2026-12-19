@@ -47,7 +47,7 @@ agents: ['bellatrix-desktop-locator-specialist']
 
 # BELLATRIX Desktop System Tests Generator
 
-# sha256: 164438d5fd1d4e05
+# sha256: 9ca45f42b2d3b7e6
 # file: .github/instructions/bellatrix.instructions.md
 ---
 applyTo: "**"
@@ -63,7 +63,7 @@ applyTo: "**"
 Drive UI automation with the **`bellatrix <domain> <verb>`** CLI. It runs no model and
 holds no credentials — all inference is yours. The driver, browser server, or device
 is the user's to run; never start, stop, or probe it (if a command returns a
-# sha256: 07f41f8fd1e015f2
+# sha256: 59d096327e7db20b
 # file: .github/skills/bellatrix-desktop-components/SKILL.md
 ---
 name: bellatrix-desktop-components

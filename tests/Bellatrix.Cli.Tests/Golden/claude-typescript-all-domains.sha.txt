@@ -1,9 +1,9 @@
-784562fc338f7f1c  .bellatrix/bellatrix.instructions.md
+06b44aac676713a4  .bellatrix/bellatrix.instructions.md
 953e3e4229c5fbc8  .claude/agents/bellatrix-desktop-locator-specialist.md
 534d8222f955f7bf  .claude/agents/bellatrix-mobile-locator-specialist.md
 588c46ab090b2cbd  .claude/agents/bellatrix-web-locator-specialist.md
 13d859c1936889e0  .claude/agents/bellatrix-web-system-tests-generator.md
-bec9944021063bb4  .claude/skills/bellatrix-desktop-execute-scenario/SKILL.md
+051365bab32655ab  .claude/skills/bellatrix-desktop-execute-scenario/SKILL.md
 85ade904f9342ccc  .claude/skills/bellatrix-desktop-execute-spectra-test/SKILL.md
 9a1159cf3e225e3a  .claude/skills/bellatrix-mobile-execute-scenario/SKILL.md
 4502245fb24cb2e2  .claude/skills/bellatrix-mobile-execute-spectra-test/SKILL.md
