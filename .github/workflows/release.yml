@@ -85,7 +85,7 @@ jobs:
 
       # Code written from the api skills builds against the pinned frameworks (scripts/api-compile-smoke.ps1;
       # BELLATRIX-Java needs JDK 19). Builds only: no test is run.
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '19'
