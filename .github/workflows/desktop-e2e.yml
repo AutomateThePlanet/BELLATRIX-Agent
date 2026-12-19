@@ -22,6 +22,11 @@ on:
       - 'scripts/desktop-e2e-ci.ps1'
       - 'tests/Bellatrix.Cli.E2E/DesktopLocatorE2ETests.cs'
       - 'tests/fixtures/desktop-sample-app/**'
+      - 'tests/fixtures/desktop-verbs-app/**'
+      - 'tests/Bellatrix.Cli.E2E/DesktopVerbsE2ETests.cs'
+      - 'src/Bellatrix.Execution/SessionMounting/**'
+      - 'src/Bellatrix.Execution/DesktopService.cs'
+      - 'src/Bellatrix.Execution/DesktopSessionManager.cs'
 
 permissions:
   contents: read
@@ -87,7 +92,7 @@ jobs:
           [xml]$x = Get-Content $trx
           $c = $x.TestRun.ResultSummary.Counters
           Write-Host "total=$($c.total) executed=$($c.executed) passed=$($c.passed) failed=$($c.failed)"
-          if ([int]$c.passed -lt 3 -or [int]$c.executed -ne [int]$c.total) { throw "The desktop E2E was skipped or did not run (expected both demo apps and the in-repo sample to pass)." }
+          if ([int]$c.passed -lt 4 -or [int]$c.executed -ne [int]$c.total) { throw "The desktop E2E was skipped or did not run (expected both demo apps, the in-repo sample and the verbs window to pass)." }
 
       - uses: actions/upload-artifact@v4
         if: always()

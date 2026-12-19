@@ -1,0 +1,232 @@
+using System.Text.Json;
+
+namespace Bellatrix.Cli.E2E;
+
+/// <summary>
+/// Every desktop verb of the command registry, run as its own CLI process against WinAppDriver 1.2 (legacy protocol) and the
+/// in-repo WPF window tests/fixtures/desktop-verbs-app, with one assertion on an effect the app itself shows (its Status
+/// text, its title, its dialog, a PNG on disk). A verb that fails does not stop the others: each is recorded in
+/// BELLATRIX_E2E_ARTIFACTS/verbs/verbs-results.json (verb, ok, observed) and the test fails at the end with all of them.
+/// </summary>
+public class DesktopVerbsE2ETests
+{
+    private const string Main = "Bellatrix Verbs";
+    // Not a substring of Main: attach-window and reattach-session match a title by "contains".
+    private const string Dialog = "Verbs Popup";
+
+    [E2EFact(Gates = "DESKTOP")]
+    public void VerbsApp_EveryDesktopVerb_HasItsEffect()
+    {
+        var exe = Environment.GetEnvironmentVariable("BELLATRIX_E2E_VERBS_APP");
+        Skip.IfNot(!string.IsNullOrEmpty(exe) && File.Exists(exe), "Verbs app not found: set BELLATRIX_E2E_VERBS_APP (scripts/desktop-e2e-ci.ps1 -Action Apps builds it).");
+
+        using var cli = new CliProcess("desktop-verbs");
+        cli.Env["McpSettings__Apps__0__Name"] = "verbs";
+        cli.Env["McpSettings__Apps__0__Path"] = exe!;
+        var artifacts = Path.Combine(Environment.GetEnvironmentVariable("BELLATRIX_E2E_ARTIFACTS") is { Length: > 0 } a ? a : Path.Combine(Path.GetTempPath(), "bellatrix-e2e-artifacts"), "verbs");
+        Directory.CreateDirectory(artifacts);
+
+        var start = cli.Run("desktop", "start-session", "--app", "verbs", "--session", "v", "--json");
+        CliProcess.SkipIfUnreachable(start, "WinAppDriver");
+        _ = start.Ok;
+        Thread.Sleep(2000);
+
+        var results = new List<object>();
+        var failures = new List<string>();
+
+        void Verb(string name, Func<string> check)
+        {
+            try
+            {
+                var observed = check();
+                results.Add(new { verb = name, ok = true, observed });
+            }
+            catch (Exception ex)
+            {
+                results.Add(new { verb = name, ok = false, observed = ex.Message });
+                failures.Add($"{name}: {ex.Message}");
+            }
+        }
+
+        static string By(string id) => $"//*[@AutomationId='{id}']";
+        JsonElement Ok(params string[] args) => cli.Run(args.Append("--json").ToArray()).Ok;
+        string Text(string session, string id) => Ok("desktop", "get-text", "--session", session, "--locator", By(id)).GetProperty("text").GetString() ?? "";
+        void Equal(string expected, string actual, string what) => Assert.True(expected == actual, $"{what}: expected '{expected}', got '{actual}'");
+
+        Verb("start-session", () => start.Ok.GetProperty("sessionId").GetString()!);
+        Verb("list-apps", () =>
+        {
+            var apps = Ok("desktop", "list-apps");
+            Assert.Contains(apps.GetProperty("apps").EnumerateArray(), x => x.GetProperty("name").GetString() == "verbs");
+            return apps.GetProperty("count").GetInt32().ToString();
+        });
+        Verb("list-sessions", () =>
+        {
+            var sessions = Ok("desktop", "list-sessions");
+            Assert.True(sessions.GetProperty("count").GetInt32() >= 1, "the started session is not listed");
+            return sessions.GetProperty("count").GetInt32().ToString();
+        });
+        Verb("get-title", () =>
+        {
+            var title = Ok("desktop", "get-title", "--session", "v").GetProperty("title").GetString()!;
+            Equal(Main, title, "title");
+            return title;
+        });
+        Verb("get-page-source", () =>
+        {
+            var source = Ok("desktop", "get-page-source", "--session", "v", "--allow-large").GetProperty("pageSource").GetString()!;
+            Assert.Contains("AutomationId=\"ClickButton\"", source);
+            return source.Length + " chars";
+        });
+        Verb("snapshot", () =>
+        {
+            var snap = Ok("desktop", "snapshot", "--session", "v");
+            Assert.True(snap.GetProperty("lineCount").GetInt32() > 0);
+            return snap.GetProperty("lineCount").GetInt32() + " lines";
+        });
+        Verb("find", () =>
+        {
+            var found = Ok("desktop", "find", "--session", "v", "--automation-id", "ClickButton");
+            Assert.Equal(1, found.GetProperty("count").GetInt32());
+            return found.GetProperty("lines")[0].GetString()!;
+        });
+        Verb("locator", () =>
+        {
+            var found = Ok("desktop", "find", "--session", "v", "--automation-id", "ClickButton");
+            var reference = found.GetProperty("lines")[0].GetString()!.Split(' ')[0];
+            var reply = Ok("desktop", "locator", "--session", "v", "--ref", reference, "--snapshot", found.GetProperty("snapshot").GetString()!);
+            Assert.False(reply.GetProperty("lacked").GetBoolean());
+            return reply.GetProperty("candidates")[0].GetProperty("value").GetString()!;
+        });
+
+        Verb("get-text", () =>
+        {
+            var text = Text("v", "Greeting");
+            Equal("Hello Bellatrix", text, "Greeting text");
+            return text;
+        });
+        Verb("get-attribute", () =>
+        {
+            var name = Ok("desktop", "get-attribute", "--session", "v", "--locator", By("Greeting"), "--attribute", "Name").GetProperty("value").GetString();
+            var disabled = Ok("desktop", "get-attribute", "--session", "v", "--locator", By("DisabledButton"), "--attribute", "IsEnabled").GetProperty("value").GetString();
+            Equal("Hello Bellatrix", name ?? "", "Name");
+            Equal("False", disabled ?? "", "IsEnabled of the disabled button");
+            return $"Name={name}; IsEnabled={disabled}";
+        });
+        Verb("is-visible", () =>
+        {
+            var shown = Ok("desktop", "is-visible", "--session", "v", "--locator", By("ClickButton")).GetProperty("visible").GetBoolean();
+            var hidden = Ok("desktop", "is-visible", "--session", "v", "--locator", By("HiddenButton")).GetProperty("visible").GetBoolean();
+            Assert.True(shown, "the visible button was reported not visible");
+            Assert.False(hidden, "the collapsed button was reported visible");
+            return $"visible={shown}; collapsed={hidden}";
+        });
+        Verb("is-enabled", () =>
+        {
+            var on = Ok("desktop", "is-enabled", "--session", "v", "--locator", By("ClickButton")).GetProperty("enabled").GetBoolean();
+            var off = Ok("desktop", "is-enabled", "--session", "v", "--locator", By("DisabledButton")).GetProperty("enabled").GetBoolean();
+            Assert.True(on, "the enabled button was reported disabled");
+            Assert.False(off, "the disabled button was reported enabled");
+            return $"enabled={on}; disabled={off}";
+        });
+        Verb("click", () =>
+        {
+            Assert.True(Ok("desktop", "click", "--session", "v", "--locator", By("ClickButton")).GetProperty("success").GetBoolean());
+            var status = Text("v", "Status");
+            Equal("clicked", status, "Status after click");
+            return status;
+        });
+        Verb("type-text", () =>
+        {
+            Assert.True(Ok("desktop", "type-text", "--session", "v", "--locator", By("Input"), "--text", "hello").GetProperty("success").GetBoolean());
+            var status = Text("v", "Status");
+            Equal("text=hello", status, "Status after type-text");
+            return status;
+        });
+        Verb("get-text (edit)", () =>
+        {
+            var text = Text("v", "Input");
+            Equal("hello", text, "text of the edit");
+            return text;
+        });
+        Verb("type-text (spaces and punctuation)", () =>
+        {
+            const string typed = "Name: O'Brien & Co. #1, (50%)";
+            Ok("desktop", "type-text", "--session", "v", "--locator", By("Input"), "--text", typed);
+            var status = Text("v", "Status");
+            Equal("text=" + typed, status, "Status after typing punctuation");
+            return status;
+        });
+        Verb("locator flags (--xpath, --strategy xpath)", () =>
+        {
+            var viaXpath = Ok("desktop", "get-text", "--session", "v", "--xpath", By("Greeting")).GetProperty("text").GetString();
+            var viaStrategy = Ok("desktop", "get-text", "--session", "v", "--strategy", "xpath", "--locator", By("Greeting")).GetProperty("text").GetString();
+            Equal("Hello Bellatrix", viaXpath ?? "", "--xpath");
+            Equal("Hello Bellatrix", viaStrategy ?? "", "--strategy xpath");
+            return "both forms read the Greeting";
+        });
+        Verb("click (missing element is an error)", () =>
+        {
+            var started = DateTime.UtcNow;
+            var missing = cli.Run("desktop", "click", "--session", "v", "--locator", By("NoSuchControl"), "--json");
+            Assert.True(missing.ExitCode != 0 && missing.ErrorCode is not null, $"expected an error reply, got exit {missing.ExitCode}: {missing.Stdout}");
+            return $"exit {missing.ExitCode}, code {missing.ErrorCode}, {(DateTime.UtcNow - started).TotalSeconds:F1}s";
+        });
+        Verb("clear", () =>
+        {
+            Assert.True(Ok("desktop", "clear", "--session", "v", "--locator", By("Input")).GetProperty("success").GetBoolean());
+            var status = Text("v", "Status");
+            Equal("text=", status, "Status after clear");
+            return status;
+        });
+        Verb("maximize", () =>
+        {
+            Assert.True(Ok("desktop", "maximize", "--session", "v").GetProperty("success").GetBoolean());
+            Thread.Sleep(500);
+            var status = Text("v", "Status");
+            Equal("state=Maximized", status, "Status after maximize");
+            return status;
+        });
+        Verb("take-screenshot", () =>
+        {
+            var shot = Ok("desktop", "take-screenshot", "--session", "v", "--out", Path.Combine(artifacts, "window.png"));
+            var path = shot.GetProperty("path").GetString()!;
+            var bytes = File.ReadAllBytes(Path.IsPathRooted(path) ? path : Path.Combine(cli.WorkDir, path));
+            Assert.True(bytes.Length > 1000 && bytes[0] == 0x89 && bytes[1] == 0x50 && bytes[2] == 0x4E && bytes[3] == 0x47, "not a PNG");
+            Assert.True(shot.GetProperty("width").GetInt32() > 100 && shot.GetProperty("height").GetInt32() > 100);
+            return $"{shot.GetProperty("width").GetInt32()}x{shot.GetProperty("height").GetInt32()}, {bytes.Length} bytes";
+        });
+
+        Verb("attach-window", () =>
+        {
+            Ok("desktop", "click", "--session", "v", "--locator", By("OpenDialogButton"));
+            Thread.Sleep(1500);
+            var attached = Ok("desktop", "attach-window", "--session", "w", "--window-title", Dialog);
+            Equal(Dialog, Ok("desktop", "get-title", "--session", "w").GetProperty("title").GetString()!, "title of the attached window");
+            Ok("desktop", "click", "--session", "w", "--locator", By("DialogOk"));
+            var label = Text("w", "DialogLabel");
+            Equal("ok pressed", label, "dialog label after OK");
+            return $"{attached.GetProperty("sessionId").GetString()}: {label}";
+        });
+        Verb("reattach-session", () =>
+        {
+            var reattached = Ok("desktop", "reattach-session", "--session", "w", "--window-title", Main);
+            Assert.True(reattached.GetProperty("success").GetBoolean());
+            var title = Ok("desktop", "get-title", "--session", "w").GetProperty("title").GetString()!;
+            Equal(Main, title, "title after reattach");
+            Equal("state=Maximized", Text("w", "Status"), "the main window's Status read through the reattached session");
+            return title;
+        });
+        Verb("close-session", () =>
+        {
+            Assert.True(Ok("desktop", "close-session", "--session", "w").GetProperty("success").GetBoolean());
+            Assert.True(Ok("desktop", "close-session", "--session", "v").GetProperty("success").GetBoolean());
+            Assert.Null(cli.Store("desktop").TryGet("v"));
+            Assert.Null(cli.Store("desktop").TryGet("w"));
+            return "both closed";
+        });
+
+        File.WriteAllText(Path.Combine(artifacts, "verbs-results.json"), JsonSerializer.Serialize(results, new JsonSerializerOptions { WriteIndented = true }));
+        Assert.True(failures.Count == 0, "Desktop verbs that failed:\n" + string.Join("\n", failures));
+    }
+}

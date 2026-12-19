@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- A code-only WPF window with one control and one visible effect per desktop element verb, for the Desktop E2E job
+       (DesktopVerbsE2ETests). Built by scripts/desktop-e2e-ci.ps1 -Action Apps; not part of the solution, nothing ships from it. -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>BellatrixVerbsApp</AssemblyName>
+    <RootNamespace>Bellatrix.VerbsApp</RootNamespace>
+  </PropertyGroup>
+</Project>
