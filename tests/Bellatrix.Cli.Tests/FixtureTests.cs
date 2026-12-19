@@ -77,10 +77,13 @@ public class FixtureTests
     [Theory]
     [InlineData("desktop-calculator")]
     [InlineData("desktop-volatile")]
+    [InlineData("desktop-wpf-sample")]
+    [InlineData("desktop-winforms-sample")]
     public void SyntheticDesktopFixture_PairEqualsProductionOutput(string fixture)
     {
+        // Synthetic or recorded, the pair is always derived from the committed page source by the production code.
         var key = LoadKey(fixture);
-        Assert.True(key.GetProperty("synthetic").GetBoolean(), "only synthetic fixtures are generated from XML");
+        Assert.Equal("desktop", key.GetProperty("domain").GetString());
 
         var xml = File.ReadAllText(Path.Combine(Dir(), key.GetProperty("source").GetString()!));
         var records = DesktopPageSourceParser.Parse(xml).ToList();

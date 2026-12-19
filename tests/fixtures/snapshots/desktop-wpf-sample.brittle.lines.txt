@@ -1,0 +1,197 @@
+n1 Window Name="WPF Sample App"
+n2 MenuBar AutomationId=MenuBar Name=System
+n3 MenuItem Name=System
+n4 Button Name=Minimize
+n5 Button Name=Maximize
+n6 Button Name=Close
+n7 Button AutomationId=ButtonId Name="E Button"
+n8 Text Name="E Button" ClassName=TextBlock
+n9 Button AutomationId=DisabledButton Name="D Button"
+n10 Text Name="D Button" ClassName=TextBlock
+n11 Button AutomationId=ShowAfterButton Name=ShowAfterButton
+n12 Text Name=ShowAfterButton ClassName=TextBlock
+n13 Text AutomationId=ResultLabelId Name="Result Label"
+n14 Text Name="Result Label" ClassName=TextBlock
+n15 Calendar AutomationId=calendar
+n16 Button AutomationId=PART_PreviousButton Name="Previous button"
+n17 Button AutomationId=PART_HeaderButton Name="December 2026"
+n18 Text Name="December 2026" ClassName=TextBlock
+n19 Button AutomationId=PART_NextButton Name="Next button"
+n20 Text Name=Su ClassName=TextBlock
+n21 Text Name=Mo ClassName=TextBlock
+n22 Text Name=Tu ClassName=TextBlock
+n23 Text Name=We ClassName=TextBlock
+n24 Text Name=Th ClassName=TextBlock
+n25 Text Name=Fr ClassName=TextBlock
+n26 Text Name=Sa ClassName=TextBlock
+n27 Button Name="Sunday, November 29, 2026" ClassName=CalendarDayButton
+n28 Text Name=29 ClassName=TextBlock
+n29 Button Name="Monday, November 30, 2026" ClassName=CalendarDayButton
+n30 Text Name=30 ClassName=TextBlock
+n31 Button Name="Tuesday, December 1, 2026" ClassName=CalendarDayButton
+n32 Text Name=1 ClassName=TextBlock
+n33 Button Name="Wednesday, December 2, 2026" ClassName=CalendarDayButton
+n34 Text Name=2 ClassName=TextBlock
+n35 Button Name="Thursday, December 3, 2026" ClassName=CalendarDayButton
+n36 Text Name=3 ClassName=TextBlock
+n37 Button Name="Friday, December 4, 2026" ClassName=CalendarDayButton
+n38 Text Name=4 ClassName=TextBlock
+n39 Button Name="Saturday, December 5, 2026" ClassName=CalendarDayButton
+n40 Text Name=5 ClassName=TextBlock
+n41 Button Name="Sunday, December 6, 2026" ClassName=CalendarDayButton
+n42 Text Name=6 ClassName=TextBlock
+n43 Button Name="Monday, December 7, 2026" ClassName=CalendarDayButton
+n44 Text Name=7 ClassName=TextBlock
+n45 Button Name="Tuesday, December 8, 2026" ClassName=CalendarDayButton
+n46 Text Name=8 ClassName=TextBlock
+n47 Button Name="Wednesday, December 9, 2026" ClassName=CalendarDayButton
+n48 Text Name=9 ClassName=TextBlock
+n49 Button Name="Thursday, December 10, 2026" ClassName=CalendarDayButton
+n50 Text Name=10 ClassName=TextBlock
+n51 Button Name="Friday, December 11, 2026" ClassName=CalendarDayButton
+n52 Text Name=11 ClassName=TextBlock
+n53 Button Name="Saturday, December 12, 2026" ClassName=CalendarDayButton
+n54 Text Name=12 ClassName=TextBlock
+n55 Button Name="Sunday, December 13, 2026" ClassName=CalendarDayButton
+n56 Text Name=13 ClassName=TextBlock
+n57 Button Name="Monday, December 14, 2026" ClassName=CalendarDayButton
+n58 Text Name=14 ClassName=TextBlock
+n59 Button Name="Tuesday, December 15, 2026" ClassName=CalendarDayButton
+n60 Text Name=15 ClassName=TextBlock
+n61 Button Name="Wednesday, December 16, 2026" ClassName=CalendarDayButton
+n62 Text Name=16 ClassName=TextBlock
+n63 Button Name="Thursday, December 17, 2026" ClassName=CalendarDayButton
+n64 Text Name=17 ClassName=TextBlock
+n65 Button Name="Friday, December 18, 2026" ClassName=CalendarDayButton
+n66 Text Name=18 ClassName=TextBlock
+n67 Button Name="Saturday, December 19, 2026" ClassName=CalendarDayButton
+n68 Text Name=19 ClassName=TextBlock
+n69 Button Name="Sunday, December 20, 2026" ClassName=CalendarDayButton
+n70 Text Name=20 ClassName=TextBlock
+n71 Button Name="Monday, December 21, 2026" ClassName=CalendarDayButton
+n72 Text Name=21 ClassName=TextBlock
+n73 Button Name="Tuesday, December 22, 2026" ClassName=CalendarDayButton
+n74 Text Name=22 ClassName=TextBlock
+n75 Button Name="Wednesday, December 23, 2026" ClassName=CalendarDayButton
+n76 Text Name=23 ClassName=TextBlock
+n77 Button Name="Thursday, December 24, 2026" ClassName=CalendarDayButton
+n78 Text Name=24 ClassName=TextBlock
+n79 Button Name="Friday, December 25, 2026" ClassName=CalendarDayButton
+n80 Text Name=25 ClassName=TextBlock
+n81 Button Name="Saturday, December 26, 2026" ClassName=CalendarDayButton
+n82 Text Name=26 ClassName=TextBlock
+n83 Button Name="Sunday, December 27, 2026" ClassName=CalendarDayButton
+n84 Text Name=27 ClassName=TextBlock
+n85 Button Name="Monday, December 28, 2026" ClassName=CalendarDayButton
+n86 Text Name=28 ClassName=TextBlock
+n87 Button Name="Tuesday, December 29, 2026" ClassName=CalendarDayButton
+n88 Text Name=29 ClassName=TextBlock
+n89 Button Name="Wednesday, December 30, 2026" ClassName=CalendarDayButton
+n90 Text Name=30 ClassName=TextBlock
+n91 Button Name="Thursday, December 31, 2026" ClassName=CalendarDayButton
+n92 Text Name=31 ClassName=TextBlock
+n93 Button Name="Friday, January 1, 2027" ClassName=CalendarDayButton
+n94 Text Name=1 ClassName=TextBlock
+n95 Button Name="Saturday, January 2, 2027" ClassName=CalendarDayButton
+n96 Text Name=2 ClassName=TextBlock
+n97 Button Name="Sunday, January 3, 2027" ClassName=CalendarDayButton
+n98 Text Name=3 ClassName=TextBlock
+n99 Button Name="Monday, January 4, 2027" ClassName=CalendarDayButton
+n100 Text Name=4 ClassName=TextBlock
+n101 Button Name="Tuesday, January 5, 2027" ClassName=CalendarDayButton
+n102 Text Name=5 ClassName=TextBlock
+n103 Button Name="Wednesday, January 6, 2027" ClassName=CalendarDayButton
+n104 Text Name=6 ClassName=TextBlock
+n105 Button Name="Thursday, January 7, 2027" ClassName=CalendarDayButton
+n106 Text Name=7 ClassName=TextBlock
+n107 Button Name="Friday, January 8, 2027" ClassName=CalendarDayButton
+n108 Text Name=8 ClassName=TextBlock
+n109 Button Name="Saturday, January 9, 2027" ClassName=CalendarDayButton
+n110 Text Name=9 ClassName=TextBlock
+n111 CheckBox AutomationId=checkBox Name=BellaCheckBox
+n112 Text Name=BellaCheckBox ClassName=TextBlock
+n113 CheckBox AutomationId=disabledCheckBox Name=CheckBox
+n114 Text Name=CheckBox ClassName=TextBlock
+n115 CheckBox AutomationId=checkedCheckBox Name=MeissaCheckBox
+n116 Text Name=MeissaCheckBox ClassName=TextBlock
+n117 ComboBox AutomationId=select
+n118 ComboBox AutomationId=disalbedSelect
+n119 Image AutomationId=image
+n120 List AutomationId=listBoxEnabled ClassName=ListBox
+n121 ListItem AutomationId=lb1 Name="ListBox Item #1" ClassName=ListBoxItem
+n122 Text Name="ListBox Item #1" ClassName=TextBlock
+n123 ListItem AutomationId=lb2 Name="ListBox Item #2" ClassName=ListBoxItem
+n124 Text Name="ListBox Item #2" ClassName=TextBlock
+n125 ListItem AutomationId=lb3 Name="ListBox Item #3" ClassName=ListBoxItem
+n126 Text Name="ListBox Item #3" ClassName=TextBlock
+n127 ListItem Name="System.Windows.Controls.ListBox Items.Count:0" ClassName=ListBoxItem
+n128 List AutomationId=listBox ClassName=ListBox
+n129 List AutomationId=ListBoxDisabled ClassName=ListBox
+n130 ListItem AutomationId=lb12 Name="ListBox Item #5" ClassName=ListBoxItem
+n131 Text Name="ListBox Item #5" ClassName=TextBlock
+n132 ListItem AutomationId=lb32 Name="ListBox Item #6" ClassName=ListBoxItem
+n133 Text Name="ListBox Item #6" ClassName=TextBlock
+n134 Edit AutomationId=EnabledPasswordBox ClassName=PasswordBox
+n135 ProgressBar AutomationId=progress
+n136 RadioButton AutomationId=radioButton Name=RadioButton
+n137 Text Name=RadioButton ClassName=TextBlock
+n138 RadioButton AutomationId=selectedRadioButton Name=SelectedRadioButton
+n139 Text Name=SelectedRadioButton ClassName=TextBlock
+n140 Document AutomationId=textArea ClassName=RichTextBox
+n141 Document AutomationId=disabledTextArea ClassName=RichTextBox
+n142 Tab AutomationId=tabs ClassName=TabControl
+n143 TabItem Name=TabItem1
+n144 Text Name=TabItem1 ClassName=TextBlock
+n145 TabItem Name=TabItem2
+n146 Text Name=TabItem2 ClassName=TextBlock
+n147 Text AutomationId=TextBlock Name="TextBlockThis is a TextBlock" ClassName=TextBlock
+n148 Edit AutomationId=textBox ClassName=TextBox
+n149 Edit AutomationId=disabledTextBox ClassName=TextBox
+n150 Edit AutomationId=passwordBox ClassName=PasswordBox
+n151 Edit AutomationId=disabledPasswordBox ClassName=PasswordBox
+n152 Slider AutomationId=Slider
+n153 Button AutomationId=DecreaseLarge ClassName=RepeatButton
+n154 Button AutomationId=IncreaseLarge ClassName=RepeatButton
+n155 Thumb AutomationId=Thumb
+n156 Custom AutomationId=DatePicker ClassName=DatePicker
+n157 Button AutomationId=PART_Button Name="Show Calendar"
+n158 Edit AutomationId=PART_TextBox ClassName=TextBox
+n159 Text Name="Select a date" ClassName=TextBlock
+n160 Custom AutomationId=DatePickerDisabled ClassName=DatePicker
+n161 Button AutomationId=PART_Button Name="Show Calendar"
+n162 Edit AutomationId=PART_TextBox ClassName=TextBox
+n163 Text Name="Select a date" ClassName=TextBlock
+n164 Group AutomationId=expander ClassName=Expander
+n165 Button AutomationId=HeaderSite
+n166 Group AutomationId=disabledExpander ClassName=Expander
+n167 Button AutomationId=HeaderSite
+n168 Menu AutomationId=menu
+n169 Text Name=_File ClassName=TextBlock
+n170 Text AutomationId=ScrolledToLabel Name=scrolledToEnd
+n171 Text Name=scrolledToEnd ClassName=TextBlock
+n172 Document AutomationId=documentViewer ClassName=DocumentViewer
+n173 Button AutomationId=OverflowButton
+n174 Button AutomationId=PrintButton Name=Print
+n175 Button AutomationId=CopyButton Name=Copy
+n176 Button AutomationId=ZoomInButton Name="Increase Zoom"
+n177 Button AutomationId=ZoomOutButton Name="Decrease Zoom"
+n178 Button AutomationId=ActualSizeButton Name=Zoom
+n179 Button AutomationId=PageWidthButton Name="Page Width"
+n180 Button AutomationId=WholePageButton Name="Fit Pages"
+n181 Button AutomationId=TwoPagesButton Name="Fit Pages"
+n182 ScrollBar AutomationId=VerticalScrollBar
+n183 Button AutomationId=PART_LineUpButton ClassName=RepeatButton
+n184 Button AutomationId=PART_LineDownButton ClassName=RepeatButton
+n185 ToolBar AutomationId=FindToolbar
+n186 Button AutomationId=OverflowButton
+n187 Text AutomationId=FindTextLabel Name="Type text to find..."
+n188 Text Name="Type text to find..." ClassName=TextBlock
+n189 Edit AutomationId=FindTextBox ClassName=TextBox
+n190 Button AutomationId=FindPreviousButton
+n191 Button AutomationId=FindNextButton
+n192 Menu AutomationId=OptionsMenu
+n193 ScrollBar AutomationId=VerticalScrollBar
+n194 Button AutomationId=PART_LineUpButton ClassName=RepeatButton
+n195 Button AutomationId=PageUp ClassName=RepeatButton
+n196 Button AutomationId=PageDown ClassName=RepeatButton
+n197 Button AutomationId=PART_LineDownButton ClassName=RepeatButton

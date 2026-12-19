@@ -14,13 +14,17 @@ namespace Bellatrix.Cli.Tests;
 /// </summary>
 public class DesktopLocatorFixtureTests
 {
-    public static readonly string[] Fixtures = { "desktop-calculator", "desktop-volatile" };
+    public static readonly string[] Fixtures = { "desktop-calculator", "desktop-volatile", "desktop-wpf-sample", "desktop-winforms-sample" };
 
     public static TheoryData<string, string, bool> Goldens()
     {
         var data = new TheoryData<string, string, bool>();
         data.Add("desktop-volatile", "desktop-volatile.lines.txt", false);
         data.Add("desktop-volatile", "desktop-volatile.brittle.lines.txt", true);
+        data.Add("desktop-wpf-sample", "desktop-wpf-sample.lines.txt", false);
+        data.Add("desktop-wpf-sample", "desktop-wpf-sample.brittle.lines.txt", true);
+        data.Add("desktop-winforms-sample", "desktop-winforms-sample.lines.txt", false);
+        data.Add("desktop-winforms-sample", "desktop-winforms-sample.brittle.lines.txt", true);
         return data;
     }
 
@@ -116,7 +120,10 @@ public class DesktopLocatorFixtureTests
             {
                 var found = window.Select(candidate.GetProperty("value").GetString()!);
                 var single = Assert.Single(found);
-                Assert.Equal(record.Attr("RuntimeId"), (string?)single.Attribute("RuntimeId"));
+                // Some recorded controls report an empty RuntimeId; the resolver then falls back to AutomationId + Name + ClassName.
+                Assert.Equal(record.Attr("RuntimeId") ?? "", (string?)single.Attribute("RuntimeId") ?? "");
+                Assert.Equal(record.Attr("AutomationId") ?? "", (string?)single.Attribute("AutomationId") ?? "");
+                Assert.Equal(record.Attr("Name") ?? "", (string?)single.Attribute("Name") ?? "");
             }
         }
     }
@@ -141,6 +148,8 @@ public class DesktopLocatorFixtureTests
     [Theory]
     [InlineData("desktop-calculator")]
     [InlineData("desktop-volatile")]
+    [InlineData("desktop-wpf-sample")]
+    [InlineData("desktop-winforms-sample")]
     public void NoLine_EverPrints_AGeneratedToken_ARuntimeId_OrAStateAttribute(string fixture)
     {
         var records = Records(fixture);

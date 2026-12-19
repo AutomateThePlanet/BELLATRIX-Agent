@@ -1,0 +1,61 @@
+n1 Window AutomationId=Form1 Name=Form1
+n2 Tab AutomationId=tabs
+n3 Pane AutomationId=tabPage1 Name=tabPage1
+n4 TabItem Name=tabPage1
+n5 TabItem Name=tabPage2
+n6 List AutomationId=listBox
+n7 Thumb AutomationId=disabledComboBox
+n8 Edit AutomationId=1001
+n9 Button Name=Open
+n10 CheckBox AutomationId=checkedCheckBox Name="Checked CheckBox"
+n11 RadioButton AutomationId=radioButton2 Name=radioButton2
+n12 Edit AutomationId=disabledTextArea
+n13 Edit AutomationId=disabledTextField
+n14 Pane AutomationId=dateTimePickerDisabled Name="Saturday, December 19, 2026"
+n15 List AutomationId=clBox
+n16 CheckBox Name="First Item 1"
+n17 CheckBox Name="First Item 2"
+n18 CheckBox Name="First Item 3"
+n19 Button AutomationId=btnDisappear Name=DisappearButton
+n20 Text AutomationId=labelScrolledTo Name=scrolledSuccessful
+n21 Slider AutomationId=trackBar1
+n22 Button Name="Page left"
+n23 Thumb Name=Position
+n24 Button Name="Page right"
+n25 Pane AutomationId=dateTimePicker1 Name="Saturday, December 19, 2026"
+n26 Edit AutomationId=maskedTextBox1
+n27 ComboBox AutomationId=numericUpDown1 Name=linkLabel1
+n28 Spinner Name=Spinner
+n29 Button Name=Up
+n30 Button Name=Down
+n31 Edit Name=linkLabel1
+n32 Text AutomationId=linkLabel1 Name=linkLabel1
+n33 HyperLink Name=linkLabel1
+n34 List AutomationId=listBox1
+n35 ListItem Name=Sofia
+n36 ListItem Name=Berlin
+n37 ListItem Name=Moscow
+n38 Pane AutomationId=calendar
+n39 Pane AutomationId=image
+n40 Edit AutomationId=textArea
+n41 Edit AutomationId=textBox
+n42 RadioButton AutomationId=enabledRadioButton Name=radioButton1
+n43 ProgressBar AutomationId=progress Name=imageHovered
+n44 Text AutomationId=resultLabel Name=imageHovered
+n45 CheckBox AutomationId=disabledCheckBox Name=checkBox1
+n46 CheckBox AutomationId=checkBox Name="Not Checked CheckBox"
+n47 Thumb AutomationId=comboBox
+n48 Edit AutomationId=1001
+n49 Button Name=Open
+n50 Button AutomationId=DisabledButton Name="D Button"
+n51 Button AutomationId=EnabledButton Name="E Button"
+n52 ScrollBar AutomationId=NonClientVerticalScrollBar Name=Vertical
+n53 Button AutomationId=UpButton Name="Line up"
+n54 Thumb AutomationId=ScrollbarThumb Name=Position
+n55 Button AutomationId=DownPageButton Name="Page down"
+n56 Button AutomationId=DownButton Name="Line down"
+n57 MenuBar AutomationId=MenuBar Name=System
+n58 MenuItem Name=System
+n59 Button Name=Minimize
+n60 Button Name=Maximize
+n61 Button Name=Close
