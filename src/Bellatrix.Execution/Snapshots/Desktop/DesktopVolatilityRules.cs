@@ -41,8 +41,9 @@ public static class DesktopVolatilityRules
             @"(?i)^(?:.*[-_.])?(?=[0-9a-f]*\d)[0-9a-f]{8,}$",
             @"(?i)^(?:(?:.*[-_.])(?=[0-9a-f]*\d)[0-9a-f]{6,}|(?=[0-9a-f]*\d)[0-9a-f]{8,})$"),
 
-        // A purely numeric AutomationId of six or more digits is a handle-based id (Win32 resource ids are small: 15, 1001).
-        OnlyAutomationId("numeric-id", @"^\d{6,}$"),
+        // A purely numeric AutomationId of 65536 (0x10000) or more is a window handle, which is new on every launch: WinForms
+        // controls without a name get one (66052, 131586, 1048593). Win32 resource ids are small and stay (15, 1001, 40001).
+        OnlyAutomationId("numeric-id", @"^(?:6553[6-9]|655[4-9]\d|65[6-9]\d{2}|6[6-9]\d{3}|[7-9]\d{4}|\d{6,})$"),
 
         // A counter: row_12871, ember12345 (a separator and 4+ digits, or 5+ digits glued to a word). txtName1 and button1 survive.
         OnlyAutomationId("numeric-suffix", @"^[A-Za-z][A-Za-z0-9]*?(?:[-_]\d{4,}|\d{5,})$"),

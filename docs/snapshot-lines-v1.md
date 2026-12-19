@@ -193,7 +193,7 @@ n20 Edit
 ```
 
 **Generated tokens** (`DesktopVolatilityRules`, named rules like web's): an `AutomationId` that is a GUID, a long hexadecimal
-handle, a number of six or more digits, or a name ending in a counter (`row_12871`); a `ClassName` that carries a WinForms hash
+handle, a number of 65536 or more (a window handle: WinForms controls without a name get one, new on every launch; resource ids such as 15 or 1001 stay), or a name ending in a counter (`row_12871`); a `ClassName` that carries a WinForms hash
 (`WindowsForms10.EDIT.app.0.141b42a_r6_ad1`), an `HwndWrapper[…]` instance name, a GUID or a hexadecimal suffix. `Name` is never
 stripped, since it is the visible text.
 

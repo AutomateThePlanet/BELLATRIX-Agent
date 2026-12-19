@@ -15,13 +15,18 @@ public class DesktopVolatilityRulesTests
         { "panel-3f9a8c7d1e", "hex-suffix" },
         { "1048593", "numeric-id" },
         { "5113850", "numeric-id" },
+        { "66052", "numeric-id" },     // window handles seen in real WinForms recordings
+        { "66150", "numeric-id" },
+        { "131586", "numeric-id" },
+        { "65536", "numeric-id" },
+        { "99999", "numeric-id" },
         { "row_12871", "numeric-suffix" },
         { "ember12345", "numeric-suffix" },
     };
 
     public static readonly TheoryData<string> HandWrittenAutomationIds = new()
     {
-        "num7Button", "equalButton", "CalculatorResults", "TitleBar", "PART_Content", "txtName1", "button1", "15", "1001", "Item-24",
+        "num7Button", "equalButton", "CalculatorResults", "TitleBar", "PART_Content", "txtName1", "button1", "15", "1001", "Item-24", "65535", "40001",
         "StandardOperators", "deadbeef", "menuItem_File", "AppBar",
     };
 
