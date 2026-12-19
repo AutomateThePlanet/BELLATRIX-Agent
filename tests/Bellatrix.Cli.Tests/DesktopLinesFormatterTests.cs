@@ -126,6 +126,16 @@ public class DesktopLinesFormatterTests
     }
 
     [Fact]
+    public void Brittle_DoesNotMarkAClassThatIsJustTheControlType()
+    {
+        // A nameless WPF CheckBox has ClassName=CheckBox: not generated, only redundant, and the builder offers no brittle candidate for it.
+        var records = new[] { Rec("CheckBox", className: "CheckBox") };
+
+        Assert.Equal(new[] { "n1 CheckBox" },
+            DesktopLinesFormatter.Format(records, new SnapshotLinesOptions { IncludeBrittle = true }).Lines);
+    }
+
+    [Fact]
     public void MaxLines_CapsTheOutput_ButCountsEveryLine()
     {
         var records = Enumerable.Range(1, 5).Select(i => Rec("Button", name: "B" + i)).ToArray();

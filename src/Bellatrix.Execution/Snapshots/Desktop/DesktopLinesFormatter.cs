@@ -52,7 +52,8 @@ public static class DesktopLinesFormatter
                 {
                     keys.Add(("~AutomationId", generatedId));
                 }
-                else if (Normalize(record.Attr("ClassName")) is { Length: > 0 } generatedClass)
+                else if (Normalize(record.Attr("ClassName")) is { Length: > 0 } generatedClass
+                         && !string.Equals(generatedClass, record.Tag, StringComparison.OrdinalIgnoreCase))
                 {
                     keys.Add(("~ClassName", generatedClass));
                 }
