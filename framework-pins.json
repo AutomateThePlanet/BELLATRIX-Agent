@@ -3,8 +3,8 @@
   "frameworks": {
     "csharp": {
       "repo": "https://github.com/AutomateThePlanet/BELLATRIX",
-      "ref": "c29bdd943b46f4a245ff1eed39e5d5502d356512",
-      "label": "BELLATRIX master after PR #71 (ShadowRoot rebuild); becomes tag 4.6.0.0"
+      "ref": "babb25901d71d73490e23d0426e03336c2eaae71",
+      "label": "BELLATRIX master after PR #117 (release 4.6.0.0); becomes tag 4.6.0.0"
     },
     "java": {
       "repo": "https://github.com/AutomateThePlanet/BELLATRIX-Java",

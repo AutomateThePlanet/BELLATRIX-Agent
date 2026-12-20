@@ -12,6 +12,8 @@ installs with `--add-source` ([docs/INSTALL-PREVIEW.md](docs/INSTALL-PREVIEW.md)
 
 ## [Unreleased]
 
+## [3.3.0] - 2026-12-20
+
 ### Added
 - The `api` domain: skills and a generator subagent for API tests as code with the BELLATRIX API modules, in C# (`Bellatrix.API`)
   and Java (`bellatrix.api`). Nine skills (`bellatrix-api-project-structure`, `-client-and-config`, `-requests`, `-assertions`,
@@ -80,6 +82,9 @@ installs with `--add-source` ([docs/INSTALL-PREVIEW.md](docs/INSTALL-PREVIEW.md)
   (`//*[@AutomationId=…]`, then Name or ClassName with the ControlType, then an XPath scoped under a stable ancestor), each checked on the
   live window (unique, the same element by `RuntimeId`, non-volatile, non-positional, no state); `lacked: true` instead of a guess. Same reply
   and error codes as `web locator`.
+- CI job `Android E2E` (`.github/workflows/android-e2e.yml`): Appium 3 with the uiautomator2 driver, an emulator and the public ApiDemos app on
+  `ubuntu-latest`, driving the built `bellatrix` CLI through the mobile E2E tests (`start-session`, `snapshot`, `find`, `click`, `get-text`,
+  `close-session`); by hand, nightly and on changes to its own files; not a required check.
 - CI job `Desktop E2E` (`.github/workflows/desktop-e2e.yml`): WinAppDriver and the BELLATRIX WPF and WinForms demo apps on
   `windows-latest`, by hand, nightly and on changes to its own files; not a required check.
 
@@ -292,6 +297,7 @@ Released on GitHub Releases (NuGet.org package coming soon). Install it with
   compile-verified against the framework source.
 - Support matrix (language × domain × agent) in the README.
 
+[3.3.0]: https://github.com/AutomateThePlanet/BELLATRIX-Agent/releases/tag/v3.3.0
 [3.2.0]: https://github.com/AutomateThePlanet/BELLATRIX-Agent/releases/tag/v3.2.0
 [3.1.4]: https://github.com/AutomateThePlanet/BELLATRIX-Agent/releases/tag/v3.1.4
 [3.1.3]: https://github.com/AutomateThePlanet/BELLATRIX-Agent/releases/tag/v3.1.3
