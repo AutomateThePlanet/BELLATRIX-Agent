@@ -78,6 +78,12 @@ public sealed class FakeAppiumServer : IDisposable
     /// <summary>The ids of the sessions that were ended with <c>DELETE /session/{id}</c>, in order (see <see cref="TrackSessions"/>).</summary>
     public readonly System.Collections.Concurrent.ConcurrentQueue<string> DeletedSessions = new();
 
+    /// <summary>
+    /// When set, every element lookup (<c>POST .../element</c> and <c>.../elements</c>) blocks until the gate is opened (at most 20 s),
+    /// like a driver that walks a huge UI tree. The server answers one request at a time, so it answers nothing else meanwhile.
+    /// </summary>
+    public volatile ManualResetEventSlim? HoldElementLookups;
+
     private readonly System.Collections.Concurrent.ConcurrentDictionary<string, byte> _dead = new();
     private int _sessionCounter;
 
@@ -132,6 +138,11 @@ public sealed class FakeAppiumServer : IDisposable
         var method = ctx.Request.HttpMethod;
         string json;
         var status = 200;
+
+        if (method == "POST" && (path.EndsWith("/elements", StringComparison.Ordinal) || path.EndsWith("/element", StringComparison.Ordinal)))
+        {
+            HoldElementLookups?.Wait(TimeSpan.FromSeconds(20));
+        }
 
         var sessionMatch = TrackSessions ? System.Text.RegularExpressions.Regex.Match(path, "^/session/([^/]+)") : System.Text.RegularExpressions.Match.Empty;
 

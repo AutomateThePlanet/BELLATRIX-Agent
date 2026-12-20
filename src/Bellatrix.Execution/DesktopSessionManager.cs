@@ -28,6 +28,9 @@ public class DesktopSessionManager : IDisposable
     private readonly Timer? _watchdogTimer;
     private const string DefaultServerUrl = "http://127.0.0.1:4723";
 
+    /// <summary>The overall time budget of one <see cref="ReattachSession"/> (the documented 15 retries x 2 s), unless a setting or the caller says otherwise.</summary>
+    public static readonly TimeSpan DefaultReattachBudget = TimeSpan.FromSeconds(30);
+
     public DesktopSessionManager(ILogger<DesktopSessionManager> logger, DesktopMcpSettings settings)
     {
         _logger = logger;
@@ -280,8 +283,12 @@ public class DesktopSessionManager : IDisposable
     /// swaps it in. When the window is not found or its title is ambiguous (<see cref="AmbiguousWindowException"/>), or the new driver
     /// cannot be created, the current driver is untouched: the session stays alive on the same window and keeps answering.
     /// Retries finding the window (15 x 2 s by default: the main window may not appear immediately after splash closes).
+    /// The whole find-and-attach runs under a hard time budget (<paramref name="timeBudget"/>, else
+    /// <see cref="DesktopMcpSettings.ReattachTimeoutSeconds"/>, else <see cref="DefaultReattachBudget"/>): every driver call in it is
+    /// abandoned when the budget runs out, and the call fails with <see cref="ReattachTimeoutException"/> (also when the retries are
+    /// used up without finding the window). The session entry is only touched here, after the work has succeeded within the budget.
     /// </summary>
-    public void ReattachSession(string sessionId, string windowTitle, string driverType = "WinAppDriver", string? serverUrl = null, DesktopMcpSettings? settings = null, int retryCount = 15, int retryDelayMs = 2000)
+    public void ReattachSession(string sessionId, string windowTitle, string driverType = "WinAppDriver", string? serverUrl = null, DesktopMcpSettings? settings = null, int retryCount = 15, int retryDelayMs = 2000, TimeSpan? timeBudget = null)
     {
         serverUrl ??= DefaultServerUrl;
 
@@ -290,16 +297,40 @@ public class DesktopSessionManager : IDisposable
             throw new InvalidOperationException($"Session {sessionId} not found");
         }
 
+        var budget = timeBudget ?? (settings?.ReattachTimeoutSeconds is > 0 and var seconds ? TimeSpan.FromSeconds(seconds) : DefaultReattachBudget);
+
         try
         {
             // Find and verify the target before touching the current driver: a not-found or ambiguous title throws from here.
-            var (windowHandle, rootDriver) = FindWindowByTitle(serverUrl, driverType, windowTitle, retryCount, retryDelayMs);
-            rootDriver.Quit();
+            // A driver call can block for minutes (e.g. the XPath over the whole desktop tree), so it runs on a worker the caller
+            // stops waiting for when the budget is spent; the worker only ever works on its own Root and window sessions.
+            var cancel = new CancellationTokenSource();
+            var work = Task.Run(() => FindWindowAndAttach(serverUrl, driverType, windowTitle, settings, retryCount, retryDelayMs, budget, cancel.Token));
 
-            // Create a new session attached to the found window (if this fails, the current driver is still the live one)
-            var windowOptions = new Dictionary<string, object> { { "appTopLevelWindow", windowHandle } };
-            ApplyIdleTimeout(windowOptions, settings);
-            var newDriver = CreateDriver(serverUrl, driverType, windowOptions, settings?.CreateSessionTimeout);
+            if (Task.WhenAny(work, Task.Delay(budget)).GetAwaiter().GetResult() != work)
+            {
+                cancel.Cancel();
+
+                // Whatever the worker still produces is not wanted: a window session it creates late is ended, a failure is observed.
+                work.ContinueWith(
+                    t =>
+                    {
+                        if (t.Status == TaskStatus.RanToCompletion)
+                        {
+                            QuitQuietly(t.Result);
+                        }
+                        else
+                        {
+                            _ = t.Exception;
+                        }
+                    },
+                    TaskScheduler.Default);
+
+                throw new ReattachTimeoutException(windowTitle, budget);
+            }
+
+            // (if this fails, the current driver is still the live one)
+            var newDriver = work.GetAwaiter().GetResult();
 
             // Only now dispose the stale driver (ignore errors — its window is usually already gone)
             var staleDriver = staleEntry.Driver;
@@ -310,13 +341,43 @@ public class DesktopSessionManager : IDisposable
             staleEntry.Driver = newDriver;
             staleEntry.LastActivityUtc = DateTime.UtcNow;
 
-            _logger.LogInformation("Re-attached session {SessionId} to window '{WindowTitle}' (handle: {Handle})", sessionId, windowTitle, windowHandle);
+            _logger.LogInformation("Re-attached session {SessionId} to window '{WindowTitle}'", sessionId, windowTitle);
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Failed to re-attach session {SessionId} to window '{WindowTitle}'", sessionId, windowTitle);
             throw;
         }
+    }
+
+    /// <summary>The worker of <see cref="ReattachSession"/>: finds the window, then creates a new driver on it. Stops at the next step once <paramref name="token"/> is cancelled.</summary>
+    private AppiumDriver FindWindowAndAttach(string serverUrl, string driverType, string windowTitle, DesktopMcpSettings? settings, int retryCount, int retryDelayMs, TimeSpan budget, CancellationToken token)
+    {
+        var (windowHandle, rootDriver) = FindWindowByTitle(
+            serverUrl, driverType, windowTitle, retryCount, retryDelayMs, token,
+            () => new ReattachTimeoutException(windowTitle, budget, $"Window containing '{windowTitle}' not found after {retryCount} attempts ({retryCount * retryDelayMs / 1000}s)"));
+        rootDriver.Quit();
+        token.ThrowIfCancellationRequested();
+
+        // Create a new session attached to the found window
+        var windowOptions = new Dictionary<string, object> { { "appTopLevelWindow", windowHandle } };
+        ApplyIdleTimeout(windowOptions, settings);
+        var newDriver = CreateDriver(serverUrl, driverType, windowOptions, settings?.CreateSessionTimeout);
+
+        if (token.IsCancellationRequested)
+        {
+            QuitQuietly(newDriver);
+            token.ThrowIfCancellationRequested();
+        }
+
+        _logger.LogInformation("Found window for '{WindowTitle}' (handle: {Handle})", windowTitle, windowHandle);
+        return newDriver;
+    }
+
+    private void QuitQuietly(AppiumDriver driver)
+    {
+        try { driver.Quit(); }
+        catch (Exception ex) { _logger.LogDebug(ex, "Could not end an abandoned driver session"); }
     }
 
     /// <summary>
@@ -327,7 +388,7 @@ public class DesktopSessionManager : IDisposable
     /// Returns the window handle already converted to the hex string WinAppDriver's <c>appTopLevelWindow</c>
     /// capability expects (see <see cref="ToAppTopLevelWindowHex"/>), and the root driver (caller must Quit it).
     /// </summary>
-    private (string windowHandle, AppiumDriver rootDriver) FindWindowByTitle(string serverUrl, string driverType, string windowTitle, int retryCount = 10, int retryDelayMs = 2000)
+    private (string windowHandle, AppiumDriver rootDriver) FindWindowByTitle(string serverUrl, string driverType, string windowTitle, int retryCount = 10, int retryDelayMs = 2000, CancellationToken token = default, Func<Exception>? onRetriesExhausted = null)
     {
         var rootOptions = new Dictionary<string, object> { { "app", "Root" } };
         var rootDriver = CreateDriver(serverUrl, driverType, rootOptions);
@@ -340,9 +401,11 @@ public class DesktopSessionManager : IDisposable
         {
             for (int attempt = 1; attempt <= retryCount; attempt++)
             {
+                token.ThrowIfCancellationRequested();
                 _logger.LogDebug("Finding window with title '{WindowTitle}' (attempt {Attempt}/{Max})", windowTitle, attempt, retryCount);
                 var exact = FindWindows(rootDriver, exactXPath);
                 var matches = exact.Count > 0 ? exact : FindWindows(rootDriver, containsXPath);
+                token.ThrowIfCancellationRequested();
 
                 if (matches.Count > 1)
                 {
@@ -365,18 +428,21 @@ public class DesktopSessionManager : IDisposable
                 if (attempt < retryCount)
                 {
                     _logger.LogDebug("Window '{WindowTitle}' not found yet, retrying in {Delay}ms...", windowTitle, retryDelayMs);
-                    Thread.Sleep(retryDelayMs);
+                    if (token.WaitHandle.WaitOne(retryDelayMs))
+                    {
+                        token.ThrowIfCancellationRequested();
+                    }
                 }
             }
         }
         catch
         {
-            rootDriver.Quit();
+            QuitQuietly(rootDriver);
             throw;
         }
 
         rootDriver.Quit();
-        throw new InvalidOperationException($"Window containing '{windowTitle}' not found after {retryCount} attempts ({retryCount * retryDelayMs / 1000}s)");
+        throw onRetriesExhausted?.Invoke() ?? new InvalidOperationException($"Window containing '{windowTitle}' not found after {retryCount} attempts ({retryCount * retryDelayMs / 1000}s)");
     }
 
     // The windows an XPath finds under the Root session; none is an empty list whether the driver answers [] or "no such element".
