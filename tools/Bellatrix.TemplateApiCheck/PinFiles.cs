@@ -26,6 +26,38 @@ public static class PinFile
 
     public static bool IsTag(string value) => Tag.IsMatch(value);
 
+    /// <summary>Languages whose pin must be a release tag when --require-tags is used; they can never be marked "preview".</summary>
+    private static readonly string[] ReleaseTagLanguages = { "csharp", "java" };
+
+    /// <summary>
+    /// --require-tags (the release check): every selected pin must be a version tag. The one exception is a pin that
+    /// framework-pins.json marks <c>"preview": true</c> (a framework with no release tag yet, today TypeScript): a commit is
+    /// accepted for it, and the log says so. C# and Java can not be marked preview (see <see cref="Parse"/>).
+    /// </summary>
+    public static void RequireReleaseTags(IReadOnlyDictionary<string, PinEntry> pins, IEnumerable<string> languages, TextWriter log)
+    {
+        foreach (var language in languages)
+        {
+            if (!pins.TryGetValue(language, out var pin))
+            {
+                throw new PinFileException($"framework-pins.json has no entry for '{language}'.");
+            }
+
+            if (IsTag(pin.Ref))
+            {
+                continue;
+            }
+
+            if (pin.Preview)
+            {
+                log.WriteLine($"template-api-check: --require-tags: the {language} pin '{pin.Ref}' is a commit, accepted because framework-pins.json marks it \"preview\": true (no release tag yet).");
+                continue;
+            }
+
+            throw new PinFileException($"--require-tags: the {language} pin '{pin.Ref}' is not a version tag. Update framework-pins.json to the framework release tags first (only a pin marked \"preview\": true may be a commit).");
+        }
+    }
+
     public static Dictionary<string, PinEntry> Parse(string json)
     {
         JsonDocument doc;
@@ -60,7 +92,23 @@ public static class PinFile
                     throw new PinFileException($"{language.Name}: ref '{gitRef}' is neither a 40-character commit SHA nor a version tag (branches are not pins).");
                 }
 
-                result[language.Name] = new PinEntry(repo, gitRef, language.Value.TryGetProperty("label", out var label) ? label.GetString() : null);
+                var preview = false;
+                if (language.Value.TryGetProperty("preview", out var previewValue))
+                {
+                    if (previewValue.ValueKind is not (JsonValueKind.True or JsonValueKind.False))
+                    {
+                        throw new PinFileException($"{language.Name}: 'preview' must be true or false.");
+                    }
+
+                    preview = previewValue.GetBoolean();
+                }
+
+                if (preview && ReleaseTagLanguages.Contains(language.Name, StringComparer.Ordinal))
+                {
+                    throw new PinFileException($"{language.Name}: 'preview' is not allowed; the {language.Name} pin must be a release tag for a release.");
+                }
+
+                result[language.Name] = new PinEntry(repo, gitRef, language.Value.TryGetProperty("label", out var label) ? label.GetString() : null, preview);
             }
 
             return result;

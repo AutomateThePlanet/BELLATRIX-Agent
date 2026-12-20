@@ -18,7 +18,10 @@
   at the pins (or a stale entry in framework-api-exceptions.json), 2 = setup error (pin file, ref, repository).
 
 .PARAMETER RequireTags
-  Fail unless every pin is a version tag. The release workflow passes it: a release is checked against framework releases.
+  Fail unless every selected pin is a version tag. The release workflow passes it: a release is checked against framework
+  releases. The rule is applied by the tool (--require-tags), after the pins are read: a pin marked "preview": true in
+  framework-pins.json (a framework with no release tag yet, today TypeScript) may be a commit, and the log says so. C# and
+  Java can not be marked preview.
 
 .PARAMETER NoFail
   Report only: exit 0 even when names are missing (setup errors still exit 2).
@@ -63,10 +66,6 @@ try {
     foreach ($lang in $languages) {
         $pin = $pins.$lang
         if (-not $pin) { throw "framework-pins.json has no entry for '$lang'." }
-        if ($RequireTags -and $pin.ref -notmatch $tagShape) {
-            throw "-RequireTags: the $lang pin '$($pin.ref)' is not a version tag. Update framework-pins.json to the framework release tags first."
-        }
-
         $dir = $local[$lang]
         if ($dir) {
             if (-not (Test-Path $dir)) { throw "$lang repository '$dir' does not exist." }
@@ -94,6 +93,7 @@ try {
 
     $toolArgs = @("--pins", $pinPath, "--templates", (Join-Path $repo "src/Bellatrix.Cli/Templates"),
         "--exceptions", (Join-Path $repo "framework-api-exceptions.json"), "--out", $OutDir, "--language", $Language) + $repoArgs
+    if ($RequireTags) { $toolArgs += "--require-tags" }
     & dotnet run --project (Join-Path $repo "tools/Bellatrix.TemplateApiCheck") --configuration Release --no-launch-profile -- @toolArgs
     $exit = $LASTEXITCODE
 

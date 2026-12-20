@@ -44,11 +44,13 @@ Work through this list in order; the release is published by the tag push, so ev
 4. **Install docs.** Change the version in `docs/INSTALL-PREVIEW.md` (the workflow fails without
    `--version <version>` there) and `docs/TESTING.md`.
 5. **Checks.**
-   - **Framework pins.** Update `framework-pins.json` to the framework release tags (C# `4.6.0.0`, Java `4.8.0.0`,
-     TypeScript `v0.1.0` once they exist) and run the `template-api-check` workflow (Actions → Template API check →
-     Run workflow, `workflow_dispatch`) green before tagging, even when no template changed: it checks every API name
-     the templates use against those releases. `release.yml` repeats the check with `-RequireTags` and stops before
-     anything is packed or published if a pin is a branch or a commit. Locally:
+   - **Framework pins.** Update `framework-pins.json` to the framework release tags (C# `4.6.0.0`, Java `4.7.1.0` or its
+     next tag; TypeScript `v0.1.0` once it exists, and then remove `"preview": true` from its pin) and run the
+     `template-api-check` workflow (Actions → Template API check → Run workflow, `workflow_dispatch`) green before tagging,
+     even when no template changed: it checks every API name the templates use against those releases. `release.yml`
+     repeats the check with `-RequireTags` and stops before anything is packed or published if the C# or Java pin is a
+     branch or a commit. Only a pin marked `"preview": true` in `framework-pins.json` (a framework with no release tag yet,
+     today TypeScript) may be a commit; the check logs that it accepted it, and C# and Java can not be marked preview. Locally:
      `powershell -File scripts/template-api-check.ps1` (see its header for the local clone options).
    - **API compile smoke.** `release.yml` also runs `scripts/api-compile-smoke.ps1` (C# and Java api examples build against the
      pinned frameworks, JDK 19 needed) before packing; the `api-compile-smoke` workflow can be started by hand

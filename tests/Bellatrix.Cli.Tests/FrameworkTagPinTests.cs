@@ -12,7 +12,7 @@ public class FrameworkTagPinTests
 {
     private const string Tag = "4.7.1.0";
 
-    private static string Git(string dir, params string[] args)
+    internal static string Git(string dir, params string[] args)
     {
         var start = new ProcessStartInfo("git")
         {

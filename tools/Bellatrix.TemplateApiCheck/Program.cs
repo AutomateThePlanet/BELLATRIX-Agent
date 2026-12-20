@@ -5,7 +5,10 @@ namespace Bellatrix.TemplateApiCheck;
 public static class Program
 {
     /// <summary>0 clean; 1 unexplained missing names or stale exceptions; 2 setup error.</summary>
-    public static int Main(string[] args)
+    public static int Main(string[] args) => Run(args, Console.Out, Console.Error);
+
+    /// <summary>Main with the output streams given, so a test can read them.</summary>
+    public static int Run(string[] args, TextWriter output, TextWriter error)
     {
         try
         {
@@ -17,6 +20,11 @@ public static class Program
                 : new List<ExceptionEntry>();
 
             var languages = options.Language == "all" ? rules.Languages.Keys.ToArray() : new[] { options.Language };
+            if (options.RequireTags)
+            {
+                PinFile.RequireReleaseTags(pins, languages, output);
+            }
+
             var sources = new Dictionary<string, IFrameworkSource>(StringComparer.Ordinal);
             foreach (var language in languages)
             {
@@ -47,12 +55,12 @@ public static class Program
             File.WriteAllText(Path.Combine(options.Out, "report.json"), Report.ToJson(result), new UTF8Encoding(false));
             var markdown = Report.ToMarkdown(result);
             File.WriteAllText(Path.Combine(options.Out, "report.md"), markdown, new UTF8Encoding(false));
-            Console.Out.Write(markdown);
+            output.Write(markdown);
             return Checker.ExitCodeFor(result);
         }
         catch (Exception e) when (e is PinFileException or ArgumentException or InvalidOperationException or IOException or System.Text.Json.JsonException)
         {
-            Console.Error.WriteLine("template-api-check: " + e.Message);
+            error.WriteLine("template-api-check: " + e.Message);
             return 2;
         }
     }
@@ -71,6 +79,8 @@ public static class Program
 
         public string Language { get; set; } = "all";
 
+        public bool RequireTags { get; set; }
+
         public Dictionary<string, string> Repos { get; } = new(StringComparer.Ordinal);
     }
 
@@ -88,6 +98,7 @@ public static class Program
                 case "--rules": options.RulesPath = Next(); break;
                 case "--out": options.Out = Next(); break;
                 case "--language": options.Language = Next(); break;
+                case "--require-tags": options.RequireTags = true; break;
                 case "--repo":
                     var pair = Next().Split('=', 2);
                     if (pair.Length != 2)
