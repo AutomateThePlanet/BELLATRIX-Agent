@@ -1,20 +1,21 @@
 {
-  "$comment": "Framework versions the language templates are checked against (AGENTS.md rule 6, scripts/template-api-check.ps1). Update this file at release time to the framework release tags, then run the template-api-check workflow.",
+  "$comment": "Framework versions the language templates are checked against (AGENTS.md rule 6, scripts/template-api-check.ps1). Update this file at release time to the framework release tags, then run the template-api-check workflow. The release check (-RequireTags) needs a version tag for C# and Java; a pin with \"preview\": true (only a framework that has no release tag yet, today TypeScript) may be a commit.",
   "frameworks": {
     "csharp": {
       "repo": "https://github.com/AutomateThePlanet/BELLATRIX",
-      "ref": "babb25901d71d73490e23d0426e03336c2eaae71",
-      "label": "BELLATRIX master after PR #117 (release 4.6.0.0); becomes tag 4.6.0.0"
+      "ref": "4.6.0.0",
+      "label": "BELLATRIX 4.6.0.0"
     },
     "java": {
       "repo": "https://github.com/AutomateThePlanet/BELLATRIX-Java",
       "ref": "4.7.1.0",
-      "label": "BELLATRIX-Java 4.7.1.0; becomes tag 4.8.0.0"
+      "label": "BELLATRIX-Java 4.7.1.0"
     },
     "typescript": {
       "repo": "https://github.com/AutomateThePlanet/BELLATRIX-JavaScript",
       "ref": "f1ed4c263358cb605f625f376ba4a0eb0c4e6b5a",
-      "label": "BELLATRIX-JavaScript main; becomes tag v0.1.0"
+      "label": "BELLATRIX-JavaScript main; becomes tag v0.1.0",
+      "preview": true
     }
   }
 }

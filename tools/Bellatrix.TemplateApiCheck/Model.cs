@@ -164,6 +164,6 @@ public sealed class FileReport
     public int SkippedRegions { get; set; }
 }
 
-public sealed record PinEntry(string Repo, string Ref, string? Label);
+public sealed record PinEntry(string Repo, string Ref, string? Label, bool Preview = false);
 
 public sealed record ExceptionEntry(string Language, string File, string Name, string Reason);

@@ -16,11 +16,47 @@ public class VerifyTests
 
     private static readonly string Pin = FrameworkPins.RefFor("csharp")!;
 
+    // The C# pin is a release tag (a commit only between releases): a tag is resolved with git in the framework clone, so then
+    // the clone is a real repository whose first commit carries the tag; a commit pin needs only the HEAD file.
+    private static readonly bool PinIsCommit = System.Text.RegularExpressions.Regex.IsMatch(Pin, "^[0-9a-f]{40}$");
+
+    private static void FrameworkClone(TempRepo repo, string head)
+    {
+        if (PinIsCommit)
+        {
+            repo.Write("vendor/BELLATRIX/.git/HEAD", (head.Length > 0 ? head : Pin) + "\n");
+            return;
+        }
+
+        var clone = repo.Path("vendor/BELLATRIX");
+        Directory.CreateDirectory(clone);
+        FrameworkTagPinTests.Git(clone, "init", "-q");
+        repo.Write("vendor/BELLATRIX/a.txt", "one");
+        FrameworkTagPinTests.Git(clone, "add", "a.txt");
+        FrameworkTagPinTests.Git(clone, "commit", "-q", "-m", "first");
+        FrameworkTagPinTests.Git(clone, "tag", "-a", Pin, "-m", "release");
+        if (head.Length > 0)
+        {
+            repo.Write("vendor/BELLATRIX/a.txt", "two");
+            FrameworkTagPinTests.Git(clone, "commit", "-q", "-a", "-m", "second");
+        }
+
+        FrameworkTagPinTests.Git(clone, "checkout", "-q", "--detach"); // HEAD holds the commit, as in a submodule
+    }
+
+    /// <summary>The commit the pin means in this project's framework clone.</summary>
+    private static string PinCommit(TempRepo repo)
+        => PinIsCommit ? Pin : FrameworkTagPinTests.Git(repo.Path("vendor/BELLATRIX"), "rev-parse", Pin + "^{commit}");
+
+    /// <summary>The commit a clone made with a non-empty <c>head</c> is at.</summary>
+    private static string AnotherCommit(TempRepo repo, string head)
+        => PinIsCommit ? head : FrameworkTagPinTests.Git(repo.Path("vendor/BELLATRIX"), "rev-parse", "HEAD");
+
     /// <summary>A test project that references a nested BELLATRIX clone at <paramref name="head"/>, scaffolded for web.</summary>
     private static TempRepo Project(string agents = "claude", string head = "", string domains = "web")
     {
         var repo = new TempRepo();
-        repo.Write("vendor/BELLATRIX/.git/HEAD", (head.Length > 0 ? head : Pin) + "\n");
+        FrameworkClone(repo, head);
         repo.Write("Tests/My.Tests.csproj",
             "<Project Sdk=\"Microsoft.NET.Sdk\"><ItemGroup><ProjectReference Include=\"..\\vendor\\BELLATRIX\\src\\Bellatrix.Web\\Bellatrix.Web.csproj\" />" +
             "<ProjectReference Include=\"..\\vendor\\BELLATRIX\\src\\Bellatrix.API\\Bellatrix.API.csproj\" /></ItemGroup></Project>");
@@ -67,7 +103,7 @@ public class VerifyTests
         var row = Assert.Single(body.GetProperty("framework").EnumerateArray());
         Assert.Equal("match", row.GetProperty("status").GetString());
         Assert.Equal(Pin, row.GetProperty("templatePin").GetString());
-        Assert.StartsWith("submodule@" + Pin, row.GetProperty("detected").GetString());
+        Assert.StartsWith("submodule@" + PinCommit(repo), row.GetProperty("detected").GetString());
     }
 
     [Fact]
@@ -302,13 +338,14 @@ public class VerifyTests
     [Fact]
     public void FrameworkAtAnotherCommit_Differs_IsAWarning_WithDetectedAndPin()
     {
-        using var repo = Project(head: "1111111111111111111111111111111111111111");
+        const string other = "1111111111111111111111111111111111111111";
+        using var repo = Project(head: other);
 
         var (exit, body) = Verify(repo);
 
         Assert.Equal(0, exit);
         var warning = Finding(body.GetProperty("warnings"), "framework-differs");
-        Assert.Contains("1111111111111111111111111111111111111111", warning.GetProperty("message").GetString());
+        Assert.Contains(AnotherCommit(repo, other), warning.GetProperty("message").GetString());
         Assert.Contains(Pin, warning.GetProperty("message").GetString());
         Assert.Equal("differs", body.GetProperty("framework")[0].GetProperty("status").GetString());
         Assert.DoesNotContain("framework-unknown", Kinds(body.GetProperty("warnings")));
@@ -319,14 +356,14 @@ public class VerifyTests
     public void FrameworkThatCannotBeTold_IsUnknown_AndReportedSeparatelyFromDiffers()
     {
         using var repo = new TempRepo();
-        repo.Write("Tests/My.Tests.csproj", "<Project Sdk=\"Microsoft.NET.Sdk\"><ItemGroup><PackageReference Include=\"Bellatrix.Web\" Version=\"4.6.0.0\" /></ItemGroup></Project>");
+        repo.Write("Tests/My.Tests.csproj", "<Project Sdk=\"Microsoft.NET.Sdk\"><ItemGroup><PackageReference Include=\"Bellatrix.Web\" Version=\"4.5.1.0\" /></ItemGroup></Project>");
         CliHarness.Run(repo.Root, "init", "--agent", "claude", "--language", "csharp", "--domains", "web", "--no-interaction", "--out", repo.Root);
 
         var (exit, body) = Verify(repo);
 
         Assert.Equal(0, exit);
         var warning = Finding(body.GetProperty("warnings"), "framework-unknown");
-        Assert.Contains("package:Bellatrix.Web@4.6.0.0", warning.GetProperty("message").GetString());
+        Assert.Contains("package:Bellatrix.Web@4.5.1.0", warning.GetProperty("message").GetString());
         Assert.DoesNotContain("framework-differs", Kinds(body.GetProperty("warnings")));
         Assert.Equal("unknown", body.GetProperty("framework")[0].GetProperty("status").GetString());
     }

@@ -26,7 +26,8 @@ installs with `--add-source` ([docs/INSTALL-PREVIEW.md](docs/INSTALL-PREVIEW.md)
   framework API name the language templates use (imports, component types, attributes, base types, enum members, app
   members, the `Create*`/`Validate*`/`To*`/`Wait*` families) against the BELLATRIX, BELLATRIX-Java and BELLATRIX-JavaScript sources at the
   refs pinned in `framework-pins.json`, read only, and write a JSON and markdown report; deliberate exceptions go to
-  `framework-api-exceptions.json` with a reason. The release workflow repeats the check against framework release tags.
+  `framework-api-exceptions.json` with a reason. The release workflow repeats the check against framework release tags (`-RequireTags`: C# and Java must be tags; a pin marked
+  `"preview": true` in `framework-pins.json`, today TypeScript, may be a commit, and the log says so).
   The checker is a repository tool (`tools/Bellatrix.TemplateApiCheck`), not part of the `Bellatrix.Cli` package.
 - API compile smoke: `scripts/api-compile-smoke.ps1` and the `api-compile-smoke` workflow (also run by `release.yml` before
   packing) clone BELLATRIX (C#) and BELLATRIX-Java at the refs pinned in `framework-pins.json`, run `bellatrix init --domains api`

@@ -78,7 +78,8 @@ jobs:
         run: ./scripts/gen-readme-matrix.ps1 -Check
 
       # RELEASE-CHECKLIST.md: the templates are checked against the framework release tags (-RequireTags fails on a
-      # branch or commit pin), read only, before anything is packed or published.
+      # branch or commit pin; only a pin marked "preview": true in framework-pins.json, today TypeScript, may be a commit),
+      # read only, before anything is packed or published.
       - name: Template API check (framework release tags)
         shell: pwsh
         run: ./scripts/template-api-check.ps1 -RequireTags
