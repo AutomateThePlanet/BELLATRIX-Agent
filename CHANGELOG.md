@@ -167,6 +167,14 @@ installs with `--add-source` ([docs/INSTALL-PREVIEW.md](docs/INSTALL-PREVIEW.md)
   `element_not_found` as not shown.
 - Desktop `reattach-session` quit the current driver before it looked for the target window, so a window that was not found or an `ambiguous_window` left the session without a live driver. It now finds and verifies the window first and attaches the new driver before disposing the old one: on any of those errors the session stays on the same driver and window and keeps answering.
 - Documented: `close-session` on a desktop session attached to a window (`attach-window`, `reattach-session`) closes that window.
+- Desktop `reattach-session` has a hard time budget (30 s, the documented 15 retries x 2 s; `McpSettings__ReattachTimeoutSeconds` changes it). Finding the window
+  and attaching to it run under it, so a driver call that blocks can no longer keep the verb running without end. When it runs out, or the retries are used up without
+  finding the window, the verb fails with the new error code `reattach_timeout` (exit 1, `error.details` has `windowTitle` and `budgetSeconds`), and the session is left untouched:
+  the stored record and the driver are unchanged, so the next verb (`get-title`) still answers.
+
+### Known issues
+- Desktop `reattach-session` to a second top-level window of the same app (for example a popup) may not find the window with WinAppDriver 1.2, and then ends with
+  `reattach_timeout` after the budget; the session stays on its window. Fixed in 3.3.1.
 
 ## [3.2.0] - 2026-11-25
 

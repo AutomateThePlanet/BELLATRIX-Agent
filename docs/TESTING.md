@@ -21,6 +21,7 @@ The codes you will meet most often:
 | `driver_unreachable` | The driver, Selenium server or browser is not running: start it yourself. |
 | `element_not_found` | Web, desktop and mobile: the element the verb should act on does not exist (`click`, `type-text`, `clear`, `get-text`, `get-attribute`, `is-visible`, `is-enabled`, and in web `select`, in mobile `scroll-to-element`). `is-visible` / `is-enabled` answer `false` only for an element that exists and the driver reports as not displayed, or as disabled. In desktop a collapsed control is not in the UI Automation tree, so for it `is-visible` is `element_not_found`. |
 | `ambiguous_window` | Desktop `attach-window` / `reattach-session`: several windows contain the title and none equals it, or several windows have exactly that title. `error.details.candidates` lists their full titles; repeat with a unique one. An exact title that is unique always wins over a longer title that contains it. |
+| `reattach_timeout` | Desktop `reattach-session`: the window was not found, or the driver did not answer, within the time budget (30 s; `McpSettings__ReattachTimeoutSeconds` changes it). `error.details` has `windowTitle` and `budgetSeconds`. The session is untouched and keeps answering; check the driver and the title, then repeat. |
 | `snapshot_not_found`, `ref_not_found`, `snapshot_stale` | A snapshot or a ref the `locator` verb needs is missing or out of date ([snapshot-lines-v1.md](snapshot-lines-v1.md)). |
 | `context_guard` | Whole-page output without `--allow-large` (humans only). |
 | `error` | Any other failure; the message says which. |
@@ -118,7 +119,7 @@ bellatrix desktop get-attribute --session calc --locator "//*[@AutomationId='num
 bellatrix desktop close-session --session calc --json
 ```
 
-`close-session` on a session attached to a window (`attach-window`, `reattach-session`) closes that window: ending the driver session closes the window it was attached to (measured with WinAppDriver 1.2). A `reattach-session` that fails (the window is not found, or `ambiguous_window`) changes nothing: the window is found and checked before the current driver is replaced, so the session stays on its window and keeps answering.
+`close-session` on a session attached to a window (`attach-window`, `reattach-session`) closes that window: ending the driver session closes the window it was attached to (measured with WinAppDriver 1.2). A `reattach-session` that fails (the window is not found, `ambiguous_window`, or `reattach_timeout`) changes nothing: the window is found and checked before the current driver is replaced, so the session stays on its window and keeps answering.
 
 You can also start an app without configuring it first: `start-session --app-path <exe or AUMID>`.
 

@@ -205,7 +205,7 @@ public class DesktopWindowMatchTests
         }
         else
         {
-            Assert.IsType<InvalidOperationException>(ex);
+            Assert.IsType<ReattachTimeoutException>(ex); // the retries are the time budget: reattach_timeout
             Assert.Contains("not found after 2 attempts", ex.Message);
         }
 

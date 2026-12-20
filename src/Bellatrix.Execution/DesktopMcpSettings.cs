@@ -65,6 +65,13 @@ public class DesktopMcpSettings
     public int? CreateSessionTimeout { get; set; }
 
     /// <summary>
+    /// Overall time budget in seconds for one <c>reattach-session</c> (finding the window, with its retries, and attaching to it).
+    /// When it runs out the verb fails with <c>reattach_timeout</c> and the session is left untouched. Default: 30.
+    /// Env: McpSettings__ReattachTimeoutSeconds
+    /// </summary>
+    public int? ReattachTimeoutSeconds { get; set; }
+
+    /// <summary>
     /// Driver-level idle timeout in MINUTES between driver commands before the driver terminates
     /// the session (Appium/WinAppDriver "newCommandTimeout" capability). Appium's default is 60
     /// seconds, which is why sessions die after ~1 minute of inactivity. Set to a large value

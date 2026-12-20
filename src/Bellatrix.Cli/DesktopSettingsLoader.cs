@@ -25,6 +25,7 @@ public static class DesktopSettingsLoader
         if (int.TryParse(Env("McpSettings__WaitForAppLaunch"), out var wait)) settings.WaitForAppLaunch = wait;
         if (int.TryParse(Env("McpSettings__CreateSessionTimeout"), out var cst)) settings.CreateSessionTimeout = cst;
         if (int.TryParse(Env("McpSettings__NewCommandTimeoutMinutes"), out var nct)) settings.NewCommandTimeoutMinutes = nct;
+        if (int.TryParse(Env("McpSettings__ReattachTimeoutSeconds"), out var rts)) settings.ReattachTimeoutSeconds = rts;
 
         // Keep-alive default 10 minutes when unset. The in-process watchdog is disabled
         // by the CLI (no daemon) — see CommandContext.BuildEngine.

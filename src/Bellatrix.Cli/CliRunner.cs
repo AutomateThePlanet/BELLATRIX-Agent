@@ -148,6 +148,10 @@ public static class CliRunner
         {
             return JsonOutput.Error("ambiguous_window", ex.Message, new { candidates = ex.Candidates });
         }
+        catch (ReattachTimeoutException ex)
+        {
+            return JsonOutput.Error("reattach_timeout", ex.Message, new { windowTitle = ex.WindowTitle, budgetSeconds = ex.Budget.TotalSeconds });
+        }
         catch (ArgumentException ex)
         {
             return JsonOutput.Error("bad_request", ex.Message);
