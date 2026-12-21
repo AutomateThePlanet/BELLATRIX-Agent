@@ -423,7 +423,15 @@ public class DesktopVerbsE2ETests
         });
         Verb("close-session (a session attached to a window closes that window; there is no separate close-window verb)", () =>
         {
-            // A fresh popup, so that only this close can produce "popup-closed" (the app sets it from the popup's Closed event).
+            // The first popup closed when its session "w" was ended by the reattach above, but a few seconds later: let that event arrive first,
+            // then use a fresh popup, so that only this close can produce "popup-closed" (the app sets it from the popup's Closed event).
+            var earlier = "";
+            for (var i = 0; i < 16 && !earlier.StartsWith("popup-closed"); i++)
+            {
+                earlier = Text("w", "Status");
+                if (!earlier.StartsWith("popup-closed")) Thread.Sleep(500);
+            }
+            Assert.True(earlier.StartsWith("popup-closed"), $"the first popup did not close when its session ended: Status reads '{earlier}'");
             Ok("desktop", "click", "--session", "w", "--locator", By("ResetButton"));
             Equal("ready", Text("w", "Status"), "Status after Reset");
             Ok("desktop", "click", "--session", "w", "--locator", By("OpenDialogButton"));
