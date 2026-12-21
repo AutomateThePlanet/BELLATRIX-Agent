@@ -32,6 +32,8 @@ installs with `--add-source` ([docs/INSTALL-PREVIEW.md](docs/INSTALL-PREVIEW.md)
 - Mobile labelled every failure while finding an element, other than "no such element", "Element not found with ..." with the generic code `error`
   (a malformed locator, a stale element, a lost connection). They now keep their own code and the driver's message, with the locator appended;
   `element_not_found` is only for an element that is not there. An unsupported locator type is `bad_request`.
+- `init --dry-run` and `add-domain --dry-run` printed `.bellatrix/config.json: created` on stderr although a dry run writes nothing. It now says
+  `would create` (or `would merge` / `would replace`). The `config.status` value in the JSON is unchanged.
 - Desktop `reattach-session` to the window the session is already attached to ended that session and created a new one, which closes the window on
   WinAppDriver. It now changes nothing (no session is ended or created, the window stays open) and the reply says `"reattached": false`; when the
   session moved to another window the reply has `"reattached": true`.
