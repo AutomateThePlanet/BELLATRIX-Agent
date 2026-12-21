@@ -51,7 +51,7 @@ You run in an ISOLATED context. The caller sends one request and gets back one s
 
 <!-- schema:start -->
 ## Input and return schema (the same for web, desktop and mobile)
-# sha256: c223614b47577c34
+# sha256: 6cec8c712f48b686
 # file: .opencode/agents/bellatrix-desktop-system-tests-generator.md
 ---
 description: Expert agent for generating production-ready desktop system tests, page objects, and XPath locators using the BELLATRIX framework with bellatrix desktop CLI commands for live Windows application analysis via WinAppDriver. Can automate SPECTRA manual test cases with full traceability.

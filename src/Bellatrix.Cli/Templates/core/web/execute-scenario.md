@@ -210,6 +210,20 @@ bellatrix web execute-js --session shop --script "return document.querySelectorA
 ```
 Use `execute-js` to answer a narrow question (a count, a computed value, scrolling). Never return `document.body.innerHTML` or other large payloads — that defeats context economy. Never use it to perform the test action itself when an element verb exists.
 
+### When a Verb Fails: Read the Error Code
+
+A failed verb prints `{ "error": { "code", "message" } }` and exits non-zero. Act on the code; never guess past it:
+
+| Code | What to do |
+|------|------------|
+| `element_not_found` | The element is not in the page. In a step that asserts "not shown" that is the expected result; otherwise re-delegate to the locator specialist (`"rejected": ["<the value that failed>"]`) from a fresh snapshot. |
+| `stale_element` | The page re-rendered after the element was found. Find the element again (fresh snapshot, locator specialist) and retry the verb once. |
+| `element_not_interactable` | Hidden, covered, disabled or off screen. Wait for it (`wait-for-element`, `wait-for-page-ready`) or scroll it into view / dismiss what covers it, then retry once. |
+| `invalid_selector` | The selector is malformed for its strategy. Re-delegate to the locator specialist with `"rejected": ["<the value>"]`; never repair a selector by hand. |
+| `no_such_window` | The tab or window the session was on is closed. The CLI has no window-switching verb: `start-session` again and `navigate` back. |
+| `javascript_error`, `driver_error` | Report the driver's message as it is. Do not guess a cause and do not retry blindly. |
+| `wait_timeout` | A page load or script ran out of time. Report what was waited for and the timeout; do not raise it silently. |
+
 ### IMPORTANT: Re-snapshot After Every DOM Change
 
 After any action that changes the page (route change, submit, opening a modal, expanding a menu, AJAX re-render):

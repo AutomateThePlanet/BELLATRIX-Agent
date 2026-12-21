@@ -184,6 +184,12 @@ Execution Complete
 |-------|--------|
 | Cannot reach Appium / no device | Stop; ask the user to start Appium and boot the device; retry |
 | Element not found | Snapshot, delegate again with `"rejected": ["<failed value>"]`; `lacked` or a second miss → FAIL "Element not found: {strategy} {value}" |
+| `stale_element` | Find the element again and retry the step once; fails again → FAIL |
+| `element_not_interactable` | Wait, or scroll to it, retry once; else FAIL |
+| `invalid_selector` | Treat it as a failed locator, as the element-miss row above |
+| `no_such_window` | `get-contexts`, then `set-context` to one that is open |
+| `javascript_error`, `driver_error` | FAIL or BLOCKED with the driver's message as it is; do not guess a cause |
+| `wait_timeout` | FAIL "Timed out waiting for {condition}" with the timeout |
 | App not responding | Wait 10s, retry once; still unresponsive → BLOCKED |
 | App crashed / closed | BLOCKED for the current test; `launch-app` (or restart the session) for the remaining tests |
 | System dialog (permissions, keyboard, rate-the-app) | Snapshot, dismiss it if a step allows; if blocking → BLOCKED |

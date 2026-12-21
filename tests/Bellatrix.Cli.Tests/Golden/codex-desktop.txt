@@ -67,7 +67,7 @@ Input: `{ "description", "snapshotPath"?, "session"?, "domain", "hints"?: { "nea
 `hints.near` names a visible neighbour (a label, a heading); `hints.containerRef` is a snapshot ref of the region to search in.
 
 Return ONLY this JSON: no prose, no tree, no HTML, at most about 700 characters.
-# sha256: 7a22e2a03aa3acaf
+# sha256: a0139f9bdb75914e
 # file: .codex/agents/bellatrix-desktop-system-tests-generator.toml
 name = "bellatrix-desktop-system-tests-generator"
 description = "Expert agent for generating production-ready desktop system tests, page objects, and XPath locators using the BELLATRIX framework with bellatrix desktop CLI commands for live Windows application analysis via WinAppDriver. Can automate SPECTRA manual test cases with full traceability."

@@ -319,6 +319,7 @@ After the build succeeds, **STOP**. Do NOT run the generated test(s). The user r
 ### When the user returns with feedback
 
 THEN you fix based on their concrete guidance:
+- **A live verb fails while you re-observe** → read its error code (see the error-code table in the execute-scenario skill): `stale_element` → find it again and retry once; `invalid_selector` → re-delegate to the locator specialist with `rejected`; `no_such_window` → `list-sessions`, then `attach-window`; `javascript_error` / `driver_error` → report the driver's message, never guess; `wait_timeout` → report the condition and timeout
 - **"XPath failed for Y"** → new CLI session, fresh snapshot, fix the `Map` class, rebuild, hand back
 - **"Assertion expected X got Y"** → fix the assertion, rebuild, hand back
 - **"Timing issue on Z"** → add a wait, rebuild, hand back

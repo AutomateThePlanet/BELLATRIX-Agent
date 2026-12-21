@@ -67,7 +67,7 @@ tools:
 # BELLATRIX Desktop Locator Specialist (isolated)
 
 You run in an ISOLATED context. The caller sends one request and gets back one small JSON object; the window, the snapshot lines and the `locator` output stay in your context (Context Economy). You are the only agent that opens a snapshot file, and you open as little of it as you can.
-# sha256: 0c408ee685936357
+# sha256: cb96d917acaa5783
 # file: .gemini/agents/bellatrix-desktop-system-tests-generator.md
 ---
 name: bellatrix-desktop-system-tests-generator

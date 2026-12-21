@@ -205,6 +205,12 @@ Execution Complete
 | Error | Action |
 |-------|--------|
 | Element not found | Capture snapshot, delegate again with `"rejected": ["<failed xpath>"]`; `lacked` or a second miss → FAIL with "Element not found: {xpath}" |
+| `stale_element` | Find the element again (re-`snapshot`, locator specialist) and retry the step once; fails again → FAIL |
+| `element_not_interactable` | `wait-visible` / `wait-enabled`, or scroll it into view, retry once; else FAIL |
+| `invalid_selector` | Delegate again with `"rejected": ["<the xpath>"]`; never repair an XPath by hand |
+| `no_such_window` | `list-sessions`, then `attach-window` / `reattach-session` to an open window; none open → BLOCKED |
+| `javascript_error`, `driver_error` | FAIL or BLOCKED with the driver's message as it is; do not guess a cause |
+| `wait_timeout` | FAIL "Timed out waiting for {condition} ({timeoutMs} ms)" |
 | App not responding | Wait 10s, retry. If still unresponsive → BLOCKED with "App not responding" |
 | App crashed | Log crash, BLOCKED for current test, restart session for remaining tests |
 | Unexpected dialog/popup | Capture snapshot, dismiss if possible, continue. If blocking → BLOCKED |

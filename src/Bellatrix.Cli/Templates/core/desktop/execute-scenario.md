@@ -193,6 +193,20 @@ bellatrix desktop is-enabled --session calc --locator "//Button[@AutomationId='b
 
 `false` means the element exists and the driver reports it as not displayed, or as disabled. An element that is not there is the error `element_not_found` (as for `click`, `type-text`, `clear`, `get-text` and `get-attribute`), never `false`. A collapsed or removed control is not in the UI Automation tree at all, so for it `is-visible` is `element_not_found`: that means "not shown"; for any other reason, re-snapshot and resolve the locator again.
 
+### When a Verb Fails: Read the Error Code
+
+A failed verb prints `{ "error": { "code", "message" } }` and exits non-zero. Act on the code; never guess past it:
+
+| Code | What to do |
+|------|------------|
+| `element_not_found` | The element is not in the UI tree (a collapsed control is not either). In a step that asserts "not shown" that is the expected result; otherwise re-snapshot and re-delegate to the locator specialist (`"rejected": ["<the xpath that failed>"]`). |
+| `stale_element` | The window changed after the element was found. Find the element again (fresh snapshot, locator specialist) and retry once. |
+| `element_not_interactable` | Disabled, hidden or off screen. Wait for it (`wait-visible` / `wait-enabled`) or scroll it into view, then retry once. |
+| `invalid_selector` | The XPath is malformed. Re-delegate to the locator specialist with `"rejected": ["<the xpath>"]`; never repair an XPath by hand. |
+| `no_such_window` | The window the session was on is closed. `list-sessions`, then `attach-window` / `reattach-session` to a window that is open. |
+| `javascript_error`, `driver_error` | Report the driver's message as it is. Do not guess a cause and do not retry blindly. |
+| `wait_timeout` | A `wait-*` verb's condition did not hold in time. Report the condition and the timeout (`error.details`: `condition`, `timeoutMs`); do not raise the timeout silently. |
+
 ### IMPORTANT: Re-snapshot After Navigation
 
 After any action that changes the window (clicking a tab, opening a dialog, navigating to a new view):

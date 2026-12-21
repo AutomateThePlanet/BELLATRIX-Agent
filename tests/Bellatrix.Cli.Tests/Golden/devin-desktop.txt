@@ -31,7 +31,7 @@ You run in an ISOLATED context. The caller sends one request and gets back one s
 ## Input and return schema (the same for web, desktop and mobile)
 
 Input: `{ "description", "snapshotPath"?, "session"?, "domain", "hints"?: { "near", "containerRef", "allowBrittle" }, "rejected"?: ["<value>", ...], "platform"?: "android"|"ios" }`.
-# sha256: 65a12d6335cf8d6f
+# sha256: 9683fbba54c7fe00
 # file: .devin/agents/bellatrix-desktop-system-tests-generator.md
 ---
 name: bellatrix-desktop-system-tests-generator

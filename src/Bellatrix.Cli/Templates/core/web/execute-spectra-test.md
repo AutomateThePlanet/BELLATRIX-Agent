@@ -179,6 +179,12 @@ Execution Complete
 | Error | Action |
 |-------|--------|
 | Element not found | `snapshot`, delegate again with `"rejected": ["<failed value>"]`; the specialist returns `lacked` or the retry misses too → FAIL "Element not found: {selector}" |
+| `stale_element` | Find the element again (`snapshot`, locator specialist) and retry the step once; fails again → FAIL |
+| `element_not_interactable` | `wait-for-element` or scroll it into view, retry once; else FAIL |
+| `invalid_selector` | Delegate again with `"rejected": ["<the value>"]`; never repair a selector by hand |
+| `no_such_window` | The tab is closed: BLOCKED for the current test, `start-session` again for the remaining tests |
+| `javascript_error`, `driver_error` | FAIL or BLOCKED with the driver's message as it is; do not guess a cause |
+| `wait_timeout` | FAIL "Timed out waiting for {condition} ({timeout})" |
 | Click intercepted (overlay, sticky header, cookie banner) | `snapshot`, dismiss the overlay or scroll (`execute-js --script "window.scrollBy(0, -200);"`), retry once; else FAIL |
 | Page not responding / slow | `wait-for-page-ready`, retry once; still unresponsive → BLOCKED "Page not responding" |
 | Navigation error / 5xx / DNS | log, BLOCKED for the current test, `navigate` to the start URL for the remaining tests |

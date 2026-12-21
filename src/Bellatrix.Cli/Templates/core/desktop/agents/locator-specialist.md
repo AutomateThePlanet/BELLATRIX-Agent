@@ -49,6 +49,7 @@ Return ONLY this JSON: no prose, no tree, no HTML, at most about 700 characters.
 4. **Lacked.** If the verb says `lacked: true`, return it as it is with its note. Retry once, only when `hints.allowBrittle` is true: `bellatrix desktop snapshot --session <name> --include-brittle --json`, find the line again in the new pair, `bellatrix desktop locator ... --allow-brittle --json`. Brittle results keep `stability: "brittle"`.
 5. **Errors** (the verb prints `{ "error": { "code", "message" } }`):
    - `snapshot_stale`: the window changed since the snapshot (another title). Take a new snapshot once and redo steps 1 to 3 on it, using the new path from then on.
+   - A `rejected` value that the caller sends after the driver answered `invalid_selector` is handled like any other failed value: drop it.
    - `session_not_found`, `snapshot_not_found`, `ref_not_found`, `usage`: return `lacked: true` with the code and one short clause as the note. Do not build an XPath from the snapshot line yourself.
 
 ## Rules

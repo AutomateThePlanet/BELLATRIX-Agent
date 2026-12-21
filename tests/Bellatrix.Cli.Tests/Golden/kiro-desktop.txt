@@ -31,7 +31,7 @@ resources:
 You run in an ISOLATED context. The caller sends one request and gets back one small JSON object; the window, the snapshot lines and the `locator` output stay in your context (Context Economy). You are the only agent that opens a snapshot file, and you open as little of it as you can.
 
 <!-- schema:start -->
-# sha256: 3ebfd742877c4128
+# sha256: d0375ded4fbcf4da
 # file: .kiro/agents/bellatrix-desktop-system-tests-generator.md
 ---
 name: bellatrix-desktop-system-tests-generator

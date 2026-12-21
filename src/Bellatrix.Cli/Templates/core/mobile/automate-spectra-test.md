@@ -227,6 +227,7 @@ device, and the test run, and returns with feedback.
 ### When the user returns with feedback
 
 Fix based on their concrete guidance:
+- **A live verb fails while you re-observe** → read its error code (see the error-code table in the execute-scenario skill) and follow it; `javascript_error` / `driver_error` → report the driver's message, never guess; `wait_timeout` → report the condition and timeout
 - **"Locator failed for Y"** → new CLI session, fresh snapshot, re-validate, fix the Map file, rebuild, hand back
 - **"Assertion expected X got Y"** → fix the assertion, rebuild, hand back
 - **"Timing issue on Z"** → add a wait on that component, rebuild, hand back
