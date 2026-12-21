@@ -119,7 +119,7 @@ bellatrix desktop get-attribute --session calc --locator "//*[@AutomationId='num
 bellatrix desktop close-session --session calc --json
 ```
 
-`close-session` on a session attached to a window (`attach-window`, `reattach-session`) closes that window: ending the driver session closes the window it was attached to (measured with WinAppDriver 1.2). A `reattach-session` that fails (the window is not found, `ambiguous_window`, or `reattach_timeout`) changes nothing: the window is found and checked before the current driver is replaced, so the session stays on its window and keeps answering.
+`close-session` on a session attached to a window (`attach-window`, `reattach-session`) closes that window: ending the driver session closes the window it was attached to (measured with WinAppDriver 1.2). A `reattach-session` to the window the session is already attached to changes nothing (`"reattached": false`): no session is ended or created, so the window stays open. A `reattach-session` that fails (the window is not found, `ambiguous_window`, or `reattach_timeout`) changes nothing: the window is found and checked before the current driver is replaced, so the session stays on its window and keeps answering.
 
 You can also start an app without configuring it first: `start-session --app-path <exe or AUMID>`.
 
@@ -169,7 +169,7 @@ flag still works.
 
 **Prerequisites**
 
-- **Appium 2** server on `http://127.0.0.1:4723` with the `uiautomator2` driver installed:
+- **Appium 3** server on `http://127.0.0.1:4723` with the `uiautomator2` driver installed:
 
   ```powershell
   appium driver install uiautomator2

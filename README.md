@@ -41,7 +41,7 @@ framework in C#, Java or TypeScript. It has two parts:
 ## Quick start
 
 **Prerequisites:** [.NET 10.0+](https://dotnet.microsoft.com/download), and for the domain you automate: WinAppDriver
-(desktop), Chrome/Edge/Firefox (web) or Appium 2 with a device (mobile).
+(desktop), Chrome/Edge/Firefox (web) or Appium 3 with a device (mobile).
 
 ```bash
 # Install the CLI

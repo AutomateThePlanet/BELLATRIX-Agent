@@ -36,8 +36,8 @@ internal static class DesktopCommands
             Verb("attach-window", "Attach a new session to an already-running top-level window by title.", AttachWindow,
                 "{sessionId, windowTitle, driverType}", session,
                 Flags.Value("window-title", "<title>", "Exact window title to attach to.", required: true)),
-            Verb("reattach-session", "Re-point an existing session at another window (e.g. the main window after a splash screen).", ReattachSession,
-                "{success, sessionId, windowTitle, driverType}", session,
+            Verb("reattach-session", "Re-point an existing session at another window (e.g. the main window after a splash screen). A session already on that window is left as it is.", ReattachSession,
+                "{success, sessionId, windowTitle, driverType, reattached}", session,
                 Flags.Value("window-title", "<title>", "Exact window title to attach to.", required: true)),
             Verb("close-session", "Close the app session and forget it.", CloseSession, "{success, sessionId}", session),
             Verb("list-sessions", "List the live desktop sessions (stale rows of this domain are pruned).", ListSessions, "{sessions[], count}"),
@@ -167,17 +167,22 @@ internal static class DesktopCommands
         var (manager, _) = ctx.BuildEngine();
         var realId = ctx.MountSession(manager);
 
-        // Splash recovery within a live session: re-derive the window (creates a fresh server session).
-        manager.ReattachSession(realId, windowTitle, ctx.Settings.DriverType, ctx.Settings.ServerUrl, ctx.Settings);
+        // Splash recovery within a live session: re-derive the window (creates a fresh server session). When the session is already
+        // on that window nothing is created or ended (ending it would close the window on WinAppDriver): same session id, reattached=false.
+        var reattached = manager.ReattachSession(realId, windowTitle, ctx.Settings.DriverType, ctx.Settings.ServerUrl, ctx.Settings);
         var newId = manager.GetDriver(realId).SessionId.ToString();
 
         var record = ctx.Registry.TryGet(ctx.SessionName)!;
         record.SessionId = newId;
-        record.LastWindowTitle = windowTitle;
+        if (reattached)
+        {
+            record.LastWindowTitle = windowTitle;
+        }
+
         record.LastActivityUtc = DateTime.UtcNow;
         ctx.Registry.Upsert(record);
 
-        return JsonOutput.Success(new { success = true, sessionId = newId, windowTitle, driverType = ctx.Settings.DriverType });
+        return JsonOutput.Success(new { success = true, sessionId = newId, windowTitle, driverType = ctx.Settings.DriverType, reattached });
     }
 
     public static async Task<int> CloseSession(CommandContext ctx)

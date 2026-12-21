@@ -287,8 +287,11 @@ public class DesktopSessionManager : IDisposable
     /// <see cref="DesktopMcpSettings.ReattachTimeoutSeconds"/>, else <see cref="DefaultReattachBudget"/>): every driver call in it is
     /// abandoned when the budget runs out, and the call fails with <see cref="ReattachTimeoutException"/> (also when the retries are
     /// used up without finding the window). The session entry is only touched here, after the work has succeeded within the budget.
+    /// When the window found is the one the session is already attached to, nothing is re-created or ended (ending a session attached to a window
+    /// closes that window on WinAppDriver): the call returns <c>false</c> and the live driver keeps answering. It returns <c>true</c> when the
+    /// session was moved to another window.
     /// </summary>
-    public void ReattachSession(string sessionId, string windowTitle, string driverType = "WinAppDriver", string? serverUrl = null, DesktopMcpSettings? settings = null, int retryCount = 15, int retryDelayMs = 2000, TimeSpan? timeBudget = null)
+    public bool ReattachSession(string sessionId, string windowTitle, string driverType = "WinAppDriver", string? serverUrl = null, DesktopMcpSettings? settings = null, int retryCount = 15, int retryDelayMs = 2000, TimeSpan? timeBudget = null)
     {
         serverUrl ??= DefaultServerUrl;
 
@@ -305,7 +308,7 @@ public class DesktopSessionManager : IDisposable
             // A driver call can block for minutes (e.g. the XPath over the whole desktop tree), so it runs on a worker the caller
             // stops waiting for when the budget is spent; the worker only ever works on its own Root and window sessions.
             var cancel = new CancellationTokenSource();
-            var work = Task.Run(() => FindWindowAndAttach(serverUrl, driverType, windowTitle, settings, retryCount, retryDelayMs, budget, cancel.Token));
+            var work = Task.Run(() => FindWindowAndAttach(staleEntry.Driver, serverUrl, driverType, windowTitle, settings, retryCount, retryDelayMs, budget, cancel.Token));
 
             if (Task.WhenAny(work, Task.Delay(budget)).GetAwaiter().GetResult() != work)
             {
@@ -317,7 +320,10 @@ public class DesktopSessionManager : IDisposable
                     {
                         if (t.Status == TaskStatus.RanToCompletion)
                         {
-                            QuitQuietly(t.Result);
+                            if (t.Result is { } abandoned)
+                            {
+                                QuitQuietly(abandoned);
+                            }
                         }
                         else
                         {
@@ -332,6 +338,14 @@ public class DesktopSessionManager : IDisposable
             // (if this fails, the current driver is still the live one)
             var newDriver = work.GetAwaiter().GetResult();
 
+            if (newDriver is null)
+            {
+                // The window is the one this session is attached to: keep the live driver, end nothing.
+                staleEntry.LastActivityUtc = DateTime.UtcNow;
+                _logger.LogInformation("Session {SessionId} is already attached to window '{WindowTitle}'; nothing to re-attach", sessionId, windowTitle);
+                return false;
+            }
+
             // Only now dispose the stale driver (ignore errors — its window is usually already gone)
             var staleDriver = staleEntry.Driver;
             try { staleDriver.Quit(); }
@@ -342,6 +356,7 @@ public class DesktopSessionManager : IDisposable
             staleEntry.LastActivityUtc = DateTime.UtcNow;
 
             _logger.LogInformation("Re-attached session {SessionId} to window '{WindowTitle}'", sessionId, windowTitle);
+            return true;
         }
         catch (Exception ex)
         {
@@ -350,14 +365,22 @@ public class DesktopSessionManager : IDisposable
         }
     }
 
-    /// <summary>The worker of <see cref="ReattachSession"/>: finds the window, then creates a new driver on it. Stops at the next step once <paramref name="token"/> is cancelled.</summary>
-    private AppiumDriver FindWindowAndAttach(string serverUrl, string driverType, string windowTitle, DesktopMcpSettings? settings, int retryCount, int retryDelayMs, TimeSpan budget, CancellationToken token)
+    /// <summary>
+    /// The worker of <see cref="ReattachSession"/>: finds the window, then creates a new driver on it. Stops at the next step once <paramref name="token"/> is cancelled.
+    /// Returns <c>null</c>, creating nothing, when the window found is the one <paramref name="current"/> is attached to.
+    /// </summary>
+    private AppiumDriver? FindWindowAndAttach(AppiumDriver current, string serverUrl, string driverType, string windowTitle, DesktopMcpSettings? settings, int retryCount, int retryDelayMs, TimeSpan budget, CancellationToken token)
     {
         var (windowHandle, rootDriver) = FindWindowByTitle(
             serverUrl, driverType, windowTitle, retryCount, retryDelayMs, token,
             () => new ReattachTimeoutException(windowTitle, budget, $"Window containing '{windowTitle}' not found after {retryCount} attempts ({retryCount * retryDelayMs / 1000}s)"));
         rootDriver.Quit();
         token.ThrowIfCancellationRequested();
+
+        if (IsAttachedTo(current, windowHandle))
+        {
+            return null;
+        }
 
         // Create a new session attached to the found window
         var windowOptions = new Dictionary<string, object> { { "appTopLevelWindow", windowHandle } };
@@ -372,6 +395,32 @@ public class DesktopSessionManager : IDisposable
 
         _logger.LogInformation("Found window for '{WindowTitle}' (handle: {Handle})", windowTitle, windowHandle);
         return newDriver;
+    }
+
+    // The first element of a window session's page source is its top-level window; UI Automation gives such a window the runtime id
+    // "42.<HWND in decimal>" (every desktop page source recorded in tests/fixtures/snapshots).
+    private static readonly System.Text.RegularExpressions.Regex RootRuntimeId = new(
+        "^\\s*(?:<\\?xml[^>]*\\?>\\s*)?<[A-Za-z][\\w.-]*(?:\\s+[\\w:.-]+=(?:\"[^\"]*\"|'[^']*'))*?\\s+RuntimeId=\"42\\.(\\d+)\"",
+        System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
+    /// <summary>
+    /// True only when <paramref name="driver"/> is positively the session of the window <paramref name="windowHandleHex"/> (the hex handle
+    /// <see cref="FindWindowByTitle"/> returns): its page source's top-level window has the runtime id 42.&lt;that handle&gt;. When that cannot be
+    /// read (the window is gone, or its page source is not of that shape) the answer is false and the caller re-attaches as before.
+    /// </summary>
+    private bool IsAttachedTo(AppiumDriver driver, string windowHandleHex)
+    {
+        try
+        {
+            var match = RootRuntimeId.Match(driver.PageSource ?? string.Empty);
+            return match.Success
+                && long.Parse(match.Groups[1].Value, CultureInfo.InvariantCulture) == Convert.ToInt64(windowHandleHex, 16);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogDebug(ex, "Could not tell which window the current session is attached to");
+            return false;
+        }
     }
 
     private void QuitQuietly(AppiumDriver driver)

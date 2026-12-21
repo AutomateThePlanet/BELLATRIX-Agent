@@ -40,7 +40,9 @@ Work through this list in order; the release is published by the tag push, so ev
    is out. (`BellatrixConfigTests.GeneratedConfig_SchemaUrl_IsTheReleaseTagOfThePackageVersion` keeps the version, the
    `$id` and the README in step.)
 3. **Changelog.** Give the `## [<version>]` section its date (`## [3.2.0] - YYYY-MM-DD`), remove its "Not released
-   yet" line, keep an empty `## [Unreleased]` above it, and add the `[<version>]:` link at the bottom.
+   yet" line, keep an empty `## [Unreleased]` above it, and add the `[<version>]:` link at the bottom. For the website changelog add
+   `<!-- website:summary: … -->` under the heading and `<!-- website:skip -->` / `<!-- website:text: … -->` to the bullets it should leave out or
+   word differently (format: top of `scripts/changelog-json.ps1`); `scripts/export-website-data.ps1` writes `agent-changelog.json` from them.
 4. **Install docs.** Change the version in `docs/INSTALL-PREVIEW.md` (the workflow fails without
    `--version <version>` there) and `docs/TESTING.md`.
 5. **Checks.**

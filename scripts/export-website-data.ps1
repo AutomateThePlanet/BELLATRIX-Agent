@@ -5,10 +5,12 @@
 .DESCRIPTION
   Writes, into <Website>/src/data/:
     bellatrix-cli-help.json  = the output of `bellatrix help --json` of the installed (released) CLI
+    agent-changelog.json     = CHANGELOG.md in the website's format (scripts/changelog-json.ps1): a version with website markers
+                               (<!-- website:summary/skip/text -->) is generated, older versions are kept as they are in the file
     support-matrix.json      = the public fields of docs/support-matrix.json (languages, domains, agents, support,
                                footnotes). The `internal` verification tracking is not exported.
-  The website's /agent/ pages render the CLI reference, the per-agent init layouts and what is supported from these
-  two files. Run it after each release (the CLI version must match this repo's csproj), then rebuild the site.
+  The website's /agent/ pages render the CLI reference, the per-agent init layouts, what is supported and the changelog from
+  these three files. Run it after each release (the CLI version must match this repo's csproj), then rebuild the site.
 
 .EXAMPLE
   powershell -File scripts/export-website-data.ps1 -Website <path-to-website-repo>
@@ -46,4 +48,12 @@ $public = [pscustomobject][ordered]@{
     footnotes     = $matrix.footnotes
 }
 [IO.File]::WriteAllText((Join-Path $dataDir "support-matrix.json"), (ConvertTo-MatrixJson $public) + "`n", $utf8)
-Write-Host "Exported bellatrix $version help + support matrix to $dataDir"
+. (Join-Path $PSScriptRoot "changelog-json.ps1")
+$changelogPath = Join-Path $dataDir "agent-changelog.json"
+$existing = $null
+if (Test-Path $changelogPath) { $existing = [IO.File]::ReadAllText($changelogPath, $utf8) | ConvertFrom-Json }
+$tags = @()
+try { $tags = @(& git -C $repo tag --list "v*") } catch { Write-Warning "git is not available: no tag is known, so a version without website markers is only taken from the existing file." }
+$changelog = ConvertTo-AgentChangelog -Markdown ([IO.File]::ReadAllText((Join-Path $repo "CHANGELOG.md"), $utf8)) -Existing $existing -Tags $tags
+[IO.File]::WriteAllText($changelogPath, (ConvertTo-MatrixJson $changelog) + "`n", $utf8)
+Write-Host "Exported bellatrix $version help + support matrix + changelog to $dataDir"
