@@ -416,20 +416,31 @@ public class DesktopVerbsE2ETests
             Assert.True(reattached.GetProperty("success").GetBoolean());
             var title = Ok("desktop", "get-title", "--session", "w").GetProperty("title").GetString()!;
             Equal(Main, title, "title after reattach");
-            Equal("state=Maximized", Text("w", "Status"), "the main window's Status read through the reattached session");
+            // Reset the Status text through the reattached session and read it back: it is the main window's own control.
+            Ok("desktop", "click", "--session", "w", "--locator", By("ResetButton"));
+            Equal("ready", Text("w", "Status"), "the main window's Status read through the reattached session after Reset");
             return title;
         });
         Verb("close-session (a session attached to a window closes that window; there is no separate close-window verb)", () =>
         {
-            // The popup of the attach-window verb above is still open. Reset the Status text so only this close can produce "popup-closed".
+            // A fresh popup, so that only this close can produce "popup-closed" (the app sets it from the popup's Closed event).
             Ok("desktop", "click", "--session", "w", "--locator", By("ResetButton"));
             Equal("ready", Text("w", "Status"), "Status after Reset");
+            Ok("desktop", "click", "--session", "w", "--locator", By("OpenDialogButton"));
+            Thread.Sleep(1500);
             Ok("desktop", "attach-window", "--session", "pop", "--window-title", Dialog);
+            Equal(Dialog, Ok("desktop", "get-title", "--session", "pop").GetProperty("title").GetString()!, "title of the session about to be closed");
+            Equal("ready", Text("w", "Status"), "Status before the close (nothing closed yet)");
             Assert.True(Ok("desktop", "close-session", "--session", "pop").GetProperty("success").GetBoolean());
-            Thread.Sleep(1000);
-            Equal("popup-closed", Text("w", "Status"), "Status of the main window after close-session on the popup's session");
+            var status = "";
+            for (var i = 0; i < 16 && !status.StartsWith("popup-closed"); i++)
+            {
+                Thread.Sleep(500);
+                status = Text("w", "Status");
+            }
+            Assert.True(status.StartsWith("popup-closed"), $"the popup did not close with its session: the main window's Status reads '{status}'");
             Assert.Null(cli.Store("desktop").TryGet("pop"));
-            return "the popup closed with its session";
+            return $"the popup closed with its session ({status})";
         });
         Verb("close-session", () =>
         {
