@@ -1,6 +1,7 @@
 using System.Runtime.CompilerServices;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using Bellatrix.Cli.Commands;
 using Bellatrix.Cli.Config;
 using Xunit;
 
@@ -417,6 +418,35 @@ public class BellatrixConfigTests : IDisposable
         Assert.Equal("created", JsonNode.Parse(output)!["config"]!["status"]!.GetValue<string>());
         Assert.False(repo.Exists(".bellatrix/config.json"));
     }
+
+    [Fact]
+    public void Init_DryRun_SaysItWouldCreateTheConfig_AndTheRealRunSaysItCreatedIt()
+    {
+        using var repo = new TempRepo();
+        repo.Write("src/Acme.UiTests/Acme.UiTests.csproj", Csproj("Bellatrix.Desktop"));
+        string[] init = { "init", "--agent", "claude", "--language", "csharp", "--domains", "desktop" };
+
+        var (_, _, dryErrors) = CliHarness.Run(repo.Root, init.Append("--dry-run").ToArray());
+
+        Assert.Contains(".bellatrix/config.json: would create.", dryErrors);
+        Assert.DoesNotContain("config.json: created", dryErrors);
+        Assert.False(repo.Exists(".bellatrix/config.json"));
+
+        var (_, _, realErrors) = CliHarness.Run(repo.Root, init);
+
+        Assert.Contains(".bellatrix/config.json: created.", realErrors);
+        Assert.DoesNotContain("would create", realErrors);
+        Assert.True(repo.Exists(".bellatrix/config.json"));
+    }
+
+    [Theory]
+    [InlineData("created", "would create")]
+    [InlineData("merged", "would merge")]
+    [InlineData("replaced", "would replace")]
+    [InlineData("unchanged", "unchanged")]
+    [InlineData("kept-invalid", "kept-invalid")]
+    public void WouldBe_WordsEachConfigStatusAsADryRunDoes(string status, string expected)
+        => Assert.Equal(expected, ScaffoldCommand.WouldBe(status));
 
     [Fact]
     public void Init_Ambiguous_FailsBeforeWritingAnything()

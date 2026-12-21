@@ -176,7 +176,9 @@ internal static class ScaffoldCommand
             Console.Error.WriteLine($"[bellatrix init] warning: {warning}");
         }
 
-        Console.Error.WriteLine($"[bellatrix init] {BellatrixConfig.RelativePath}: {plan.Outcome.status}. {InitConfig.CommitNote}");
+        // A dry run writes nothing: the progress line says what the real run would do (the JSON status keeps its values).
+        var status = dryRun ? WouldBe(plan.Outcome.status) : plan.Outcome.status;
+        Console.Error.WriteLine($"[bellatrix init] {BellatrixConfig.RelativePath}: {status}. {InitConfig.CommitNote}");
         return result with
         {
             config = plan.Outcome,
@@ -184,6 +186,15 @@ internal static class ScaffoldCommand
             warnings = result.warnings.Concat(plan.Outcome.warnings).ToArray(),
         };
     }
+
+    /// <summary>The config status as a dry run words it: what the real run would do, not what was done.</summary>
+    internal static string WouldBe(string status) => status switch
+    {
+        "created" => "would create",
+        "merged" => "would merge",
+        "replaced" => "would replace",
+        _ => status,
+    };
 
     /// <summary>
     /// Parses the comma-separated <c>--domains</c> selector into a validated set. Null/blank → all known

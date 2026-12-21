@@ -59,6 +59,27 @@ public sealed class AttachExistingSessionExecutor : HttpCommandExecutor
         return response;
     }
 
+    /// <summary>
+    /// WinAppDriver 1.2 answers a malformed XPath with the JSON Wire error <c>{"status":19,"value":{"error":"XPath Lookup Error",
+    /// "message":"Invalid XPath expression: ..."}}</c> (seen in the Desktop E2E job). Selenium 4 knows only W3C error strings, so it
+    /// throws a plain <see cref="WebDriverException"/>; the error becomes the W3C <c>invalid selector</c>, so the CLI reports
+    /// <c>invalid_selector</c>. Any other answer is left as it is.
+    /// </summary>
+    public static Response WithW3CErrors(Response response)
+    {
+        if (response.Status != WebDriverResult.Success
+            && response.Value is Dictionary<string, object?> error
+            && error.TryGetValue("error", out var name)
+            && string.Equals(name as string, LegacyXPathLookupError, StringComparison.Ordinal))
+        {
+            error["error"] = "invalid selector";
+            return new Response(response.SessionId, error, WebDriverResult.InvalidSelector);
+        }
+
+        return response;
+    }
+
+    private const string LegacyXPathLookupError = "XPath Lookup Error";
     private const string LegacyElementKey = "ELEMENT";
     private const string W3CElementKey = "element-6066-11e4-a52e-4f735466cecf";
 
@@ -97,7 +118,7 @@ public sealed class AttachExistingSessionExecutor : HttpCommandExecutor
             return BuildAttachResponse();
         }
 
-        return WithW3CElementKeys(base.Execute(commandToExecute));
+        return WithW3CErrors(WithW3CElementKeys(base.Execute(commandToExecute)));
     }
 
     /// <summary>
@@ -117,5 +138,5 @@ public sealed class AttachExistingSessionExecutor : HttpCommandExecutor
     }
 
     private async Task<Response> ExecuteAndNormalizeAsync(Command commandToExecute)
-        => WithW3CElementKeys(await base.ExecuteAsync(commandToExecute).ConfigureAwait(false));
+        => WithW3CErrors(WithW3CElementKeys(await base.ExecuteAsync(commandToExecute).ConfigureAwait(false)));
 }

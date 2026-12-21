@@ -84,6 +84,9 @@ public sealed class FakeAppiumServer : IDisposable
     /// </summary>
     public volatile ManualResetEventSlim? HoldElementLookups;
 
+    /// <summary>When set, every request that matches it is answered with this error instead of its normal answer (checked first).</summary>
+    public volatile InjectedAnswer? Inject;
+
     private readonly System.Collections.Concurrent.ConcurrentDictionary<string, byte> _dead = new();
     private int _sessionCounter;
 
@@ -146,7 +149,12 @@ public sealed class FakeAppiumServer : IDisposable
 
         var sessionMatch = TrackSessions ? System.Text.RegularExpressions.Regex.Match(path, "^/session/([^/]+)") : System.Text.RegularExpressions.Match.Empty;
 
-        if (sessionMatch.Success && method == "DELETE" && path.TrimEnd('/') == "/session/" + sessionMatch.Groups[1].Value)
+        if (Inject is { } injected && injected.Matches(method, path))
+        {
+            status = injected.Status;
+            json = injected.Body;
+        }
+        else if (sessionMatch.Success && method == "DELETE" && path.TrimEnd('/') == "/session/" + sessionMatch.Groups[1].Value)
         {
             DeletedSessions.Enqueue(sessionMatch.Groups[1].Value);
             _dead[sessionMatch.Groups[1].Value] = 0;

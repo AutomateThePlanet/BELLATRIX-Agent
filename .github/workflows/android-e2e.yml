@@ -3,8 +3,8 @@ name: Android E2E
 # Live Android E2E in GitHub Actions: Appium 3 + the uiautomator2 driver, an x86_64 emulator and the public ApiDemos sample
 # app, driving the built bellatrix CLI through tests/Bellatrix.Cli.E2E (MobileE2ETests: start-session, snapshot, find,
 # click, get-text, close-session). It never runs on a normal pull request: only by hand (workflow_dispatch), nightly, and
-# when this workflow or its script change (so a change to either is exercised by its own pull request). Do not make it a
-# required check. Nightly runs are started by GitHub from the default branch only.
+# when this workflow, its script or the mobile code and its E2E test change (so a change to any of them is exercised by its
+# own pull request). Do not make it a required check. Nightly runs are started by GitHub from the default branch only.
 #
 # Nothing here touches a developer machine: Appium, the driver, the emulator and the system image are installed in the runner.
 
@@ -16,6 +16,9 @@ on:
     paths:
       - '.github/workflows/android-e2e.yml'
       - 'scripts/android-e2e-ci.sh'
+      - 'src/Bellatrix.Execution/Mobile/**'
+      - 'src/Bellatrix.Cli/Commands/MobileCommands.cs'
+      - 'tests/Bellatrix.Cli.E2E/MobileE2ETests.cs'
 
 permissions:
   contents: read

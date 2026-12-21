@@ -18,8 +18,15 @@ The codes you will meet most often:
 |---|---|
 | `usage` | A missing or invalid flag. |
 | `session_not_found` | No session of that name (never started, closed, or pruned). |
-| `driver_unreachable` | The driver, Selenium server or browser is not running: start it yourself. |
+| `driver_unreachable` | Nothing answered: the driver, Selenium server or browser is not running (or the connection broke or timed out, or the local driver could not be started). Start it yourself. A failure the driver *did* answer has its own code below, never this one. |
 | `element_not_found` | Web, desktop and mobile: the element the verb should act on does not exist (`click`, `type-text`, `clear`, `get-text`, `get-attribute`, `is-visible`, `is-enabled`, and in web `select`, in mobile `scroll-to-element`). `is-visible` / `is-enabled` answer `false` only for an element that exists and the driver reports as not displayed, or as disabled. In desktop a collapsed control is not in the UI Automation tree, so for it `is-visible` is `element_not_found`. |
+| `element_not_interactable` | Web, desktop and mobile: the element exists but the driver cannot act on it now (hidden, covered by another element, disabled, off screen). Wait for it, scroll to it or close what covers it, then repeat. |
+| `stale_element` | The driver dropped its reference to the element (the page, window or screen changed since it was found). Find the element again and repeat; waiting or scrolling does not help. |
+| `invalid_selector` | The locator is malformed for its strategy (a bad XPath or CSS selector). Fix the locator; repeating does not help. |
+| `no_such_window` | The window or browser tab the session was on is closed. Web: start a new session. Desktop: `attach-window` or `reattach-session` to a window that is open. |
+| `javascript_error` | A script the driver ran in the page threw. The message carries the driver's text. |
+| `wait_timeout` | The driver reported a timeout (a page load or script ran out of time). The message says which. |
+| `driver_error` | The driver answered with an error none of the codes above covers (the message is the driver's own text), for example an unexpected alert, or a call the driver does not support. |
 | `ambiguous_window` | Desktop `attach-window` / `reattach-session`: several windows contain the title and none equals it, or several windows have exactly that title. `error.details.candidates` lists their full titles; repeat with a unique one. An exact title that is unique always wins over a longer title that contains it. |
 | `reattach_timeout` | Desktop `reattach-session`: the window was not found, or the driver did not answer, within the time budget (30 s; `McpSettings__ReattachTimeoutSeconds` changes it). `error.details` has `windowTitle` and `budgetSeconds`. The session is untouched and keeps answering; check the driver and the title, then repeat. |
 | `snapshot_not_found`, `ref_not_found`, `snapshot_stale` | A snapshot or a ref the `locator` verb needs is missing or out of date ([snapshot-lines-v1.md](snapshot-lines-v1.md)). |

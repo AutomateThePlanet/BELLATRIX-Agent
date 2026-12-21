@@ -144,7 +144,7 @@ test. After every command, record the JSON. **Pass** means each command exits 0 
 - [ ] navigate / snapshot / click as in B.2, each a separate invocation
 - [ ] `bellatrix web close-session --session w3 --json` → `"driverStopped":false`. The Selenium server keeps running
 
-### B.4 Mobile — Android emulator (Appium 2 + uiautomator2 on `http://127.0.0.1:4723`; stop WinAppDriver first)
+### B.4 Mobile — Android emulator (Appium 3 + uiautomator2 on `http://127.0.0.1:4723`; stop WinAppDriver first)
 - [ ] `bellatrix mobile start-session --platform android --app <path>\ApiDemos-debug.apk --session m1 --json`
 - [ ] `bellatrix mobile snapshot --session m1 --json`
 - [ ] `bellatrix mobile find --session m1 --snapshot <path> --text "Views" --json`

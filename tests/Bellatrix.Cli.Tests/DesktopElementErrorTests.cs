@@ -162,7 +162,7 @@ public class DesktopElementErrorTests : IDisposable
 
         Assert.Equal(1, run.Exit);
         var error = Json(run).GetProperty("error");
-        Assert.Equal("error", error.GetProperty("code").GetString());
+        Assert.Equal("driver_error", error.GetProperty("code").GetString()); // the driver answered "unknown error"
         Assert.False(Json(run).TryGetProperty("visible", out _));
     }
 

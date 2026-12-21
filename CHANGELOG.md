@@ -20,8 +20,21 @@ installs with `--add-source` ([docs/INSTALL-PREVIEW.md](docs/INSTALL-PREVIEW.md)
 
 ### Changed
 - README and `docs/TESTING.md` name Appium 3 for mobile (the Android E2E job runs Appium 3.9.1), not Appium 2.
+- Web, desktop and mobile: a failure the driver answered keeps its own error code. New codes `element_not_interactable`, `stale_element`,
+  `invalid_selector`, `no_such_window`, `javascript_error`, `wait_timeout` and `driver_error` (any other answer of the driver; its message is
+  passed through). `driver_unreachable` is now only for a failure to connect: nothing answered, the connection broke or timed out, or the local driver
+  could not be started. WinAppDriver 1.2 answers a malformed XPath with the JSON Wire error `XPath Lookup Error`; that is now `invalid_selector`
+  too (Selenium 4 does not know the name). A script that waited on `driver_unreachable` for a not-clickable element must read the new codes. The error table in
+  `docs/TESTING.md` lists them.
 
 ### Fixed
+- Web and mobile reported every failure of the driver (a hidden element, a stale element, a malformed locator, a closed window, a script error) as
+  `driver_unreachable` ("start your driver"), and desktop reported them as the generic `error`. One classifier now serves the three domains.
+- Mobile labelled every failure while finding an element, other than "no such element", "Element not found with ..." with the generic code `error`
+  (a malformed locator, a stale element, a lost connection). They now keep their own code and the driver's message, with the locator appended;
+  `element_not_found` is only for an element that is not there. An unsupported locator type is `bad_request`.
+- `init --dry-run` and `add-domain --dry-run` printed `.bellatrix/config.json: created` on stderr although a dry run writes nothing. It now says
+  `would create` (or `would merge` / `would replace`). The `config.status` value in the JSON is unchanged.
 - Desktop `reattach-session` to the window the session is already attached to ended that session and created a new one, which closes the window on
   WinAppDriver. It now changes nothing (no session is ended or created, the window stays open) and the reply says `"reattached": false`; when the
   session moved to another window the reply has `"reattached": true`.

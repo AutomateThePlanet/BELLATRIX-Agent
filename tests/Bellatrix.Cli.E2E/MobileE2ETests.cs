@@ -1,6 +1,6 @@
 namespace Bellatrix.Cli.E2E;
 
-/// <summary>Mobile over Appium 2 (uiautomator2) on 4723: an Android emulator with ApiDemos.</summary>
+/// <summary>Mobile over Appium 3 (uiautomator2) on 4723: an Android emulator with ApiDemos.</summary>
 public class MobileE2ETests
 {
     [E2EFact(Gates = "MOBILE")]
@@ -36,6 +36,12 @@ public class MobileE2ETests
             var miss = cli.Run("mobile", verb, "--session", "m1", "--locator", missing, "--json");
             Assert.True(miss.ExitCode != 0 && miss.ErrorCode == "element_not_found", $"{verb}: expected element_not_found, got exit {miss.ExitCode}: {miss.Stdout}");
         }
+
+        // A locator the driver cannot parse is the driver's answer, not "element not found": no "Element not found with ..." label, never unreachable.
+        var invalid = cli.Run("mobile", "click", "--session", "m1", "--locator", "//[", "--json");
+        Assert.True(invalid.ExitCode != 0 && invalid.ErrorCode == "invalid_selector",
+            $"a malformed XPath: expected invalid_selector, got exit {invalid.ExitCode}: {invalid.Stdout}");
+        Assert.DoesNotContain("Element not found", invalid.Stdout);
 
         _ = cli.Run("mobile", "close-session", "--session", "m1", "--json").Ok;
         Assert.Null(cli.Store("mobile").TryGet("m1"));

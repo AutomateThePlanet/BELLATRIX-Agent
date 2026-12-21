@@ -156,16 +156,12 @@ public static class CliRunner
         {
             return JsonOutput.Error("bad_request", ex.Message);
         }
-        catch (OpenQA.Selenium.WebDriverException ex)
-        {
-            // The driver/app is the user's responsibility — never start it.
-            var serverUrl = Environment.GetEnvironmentVariable("McpSettings__ServerUrl") ?? "http://127.0.0.1:4723";
-            return JsonOutput.Error("driver_unreachable",
-                $"Could not reach the desktop driver. Start your driver at {serverUrl} and try again. ({ex.Message})");
-        }
         catch (Exception ex)
         {
-            return JsonOutput.Error("error", ex.Message);
+            // The driver/app is the user's responsibility — never start it. Only a real connection failure is
+            // driver_unreachable; a failure the driver answered keeps its own code (DriverErrors).
+            var serverUrl = Environment.GetEnvironmentVariable("McpSettings__ServerUrl") ?? "http://127.0.0.1:4723";
+            return DriverErrors.Report(ex, $"Could not reach the desktop driver. Start your driver at {serverUrl} and try again.");
         }
     }
 
@@ -193,14 +189,9 @@ public static class CliRunner
         {
             return JsonOutput.Error("bad_request", ex.Message);
         }
-        catch (OpenQA.Selenium.WebDriverException ex)
-        {
-            return JsonOutput.Error("driver_unreachable",
-                $"Could not reach the Appium server. Start your driver at {MobileCommandContext.DefaultAppiumUrl} and try again. ({ex.Message})");
-        }
         catch (Exception ex)
         {
-            return JsonOutput.Error("error", ex.Message);
+            return DriverErrors.Report(ex, $"Could not reach the Appium server. Start your driver at {MobileCommandContext.DefaultAppiumUrl} and try again.");
         }
     }
 
@@ -228,14 +219,9 @@ public static class CliRunner
         {
             return JsonOutput.Error("bad_request", ex.Message);
         }
-        catch (OpenQA.Selenium.WebDriverException ex)
-        {
-            return JsonOutput.Error("driver_unreachable",
-                $"Could not reach the session's Selenium server or browser driver. If the session was started without --remote-url, its driver process has ended — start a new session; otherwise start your Selenium server and try again. ({ex.Message})");
-        }
         catch (Exception ex)
         {
-            return JsonOutput.Error("error", ex.Message);
+            return DriverErrors.Report(ex, "Could not reach the session's Selenium server or browser driver. If the session was started without --remote-url, its driver process has ended — start a new session; otherwise start your Selenium server and try again.");
         }
     }
 
