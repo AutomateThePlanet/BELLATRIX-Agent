@@ -92,7 +92,7 @@ internal static class Program
         AutomationProperties.SetAutomationId(colors, "Colors");
         colors.SelectionChanged += (_, _) => status.Text = "color=" + colors.SelectedItem;
 
-        // Three conditions that become true one after the other (1.5 s, 3 s, 4.5 s after the click): visible, enabled, gone.
+        // Three conditions that become true one after the other (2 s, 5 s, 8.5 s after the click): visible, enabled, gone.
         var later = Text("LaterLabel", "appears later");
         later.Visibility = Visibility.Collapsed;
         var laterButton = Button("LaterButton", "Enabled later");
@@ -102,9 +102,9 @@ internal static class Program
         startTimers.Click += (_, _) =>
         {
             status.Text = "timers-started";
-            Later(1500, () => later.Visibility = Visibility.Visible);
-            Later(3000, () => laterButton.IsEnabled = true);
-            Later(4500, () => { goneLabel.Visibility = Visibility.Collapsed; status.Text = "timers-done"; });
+            Later(2000, () => later.Visibility = Visibility.Visible);
+            Later(5000, () => laterButton.IsEnabled = true);
+            Later(8500, () => { goneLabel.Visibility = Visibility.Collapsed; status.Text = "timers-done"; });
         };
 
         var left = new StackPanel { Margin = new Thickness(12) };

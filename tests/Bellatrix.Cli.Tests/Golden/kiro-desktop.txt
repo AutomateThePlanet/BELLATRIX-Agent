@@ -79,4 +79,4 @@ inclusion: always
 Drive UI automation with the **`bellatrix <domain> <verb>`** CLI. It runs no model and
 holds no credentials — all inference is yours. The driver, browser server, or device
 is the user's to run; never start, stop, or probe it (if a command returns a
-# sha256: 16d6d410f0c55d16
+# sha256: bdcbc455aa5d1c7c

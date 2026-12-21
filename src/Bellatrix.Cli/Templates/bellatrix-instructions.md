@@ -94,9 +94,11 @@ those files (no Read, no `cat`, never `snapshot --inline`); only the locator spe
 `list-sessions`, `get-title`, `maximize`, `get-page-source` (guarded, never for the main agent), `snapshot`, `find`,
 `locator --ref <nK>` (up to 3 XPath candidates for a snapshot ref, each verified on the live window; the specialist runs it),
 `take-screenshot`, `click`, `type-text`, `clear`, `get-text`, `get-attribute`,
-`is-visible`, `is-enabled`.
+`is-visible`, `is-enabled`, `double-click`, `right-click`, `check`, `uncheck`, `select --text "<item>"` (combo box or list box item by exact name),
+`wait-visible` / `wait-enabled` / `wait-gone` (`--timeout-ms`, default 10000; a timeout is exit 1 `wait_timeout`).
 (`get-view-snapshot`→`snapshot` and `query-snapshot`→`find` remain as aliases.)
-`take-screenshot` saves a PNG under `.bellatrix/screenshots/` → `{ path, width, height }` (`--out <file>` picks the file).
+`take-screenshot` saves a PNG under `.bellatrix/screenshots/` → `{ path, width, height }` (`--out <file>` picks the file; `--locator "<xpath>"` captures one element).
+`double-click` and `right-click` are for live execution only: the BELLATRIX desktop components have no `DoubleClick`/`RightClick`, so generated test code never calls them.
 Every verb's flags and output: `bellatrix desktop help --json`.
 
 ### Locator hierarchy (desktop PascalCase UIA)

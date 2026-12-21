@@ -104,11 +104,13 @@ For each step, interpret the natural language instruction and map to
 |-------------|----------|---------|
 | "Click {button}" | `click` | `bellatrix desktop click --session tc --locator "//Button[@Name='5']" --json` |
 | "Enter/Type {text}" | `type-text` | `bellatrix desktop type-text --session tc --locator "//Edit[@AutomationId='input']" --text "42" --json` |
-| "Select {option}" | `click` ×2 | `click` the ComboBox, re-`snapshot`, then `click` the ListItem (there is no select verb) |
+| "Select {option}" | `select` | `bellatrix desktop select --session tc --locator "//ComboBox[@AutomationId='fruit']" --text "Banana" --json` (combo box or list box; the item's exact name) |
+| "Check/Uncheck {box}" | `check` / `uncheck` | `bellatrix desktop check --session tc --locator "//CheckBox[@AutomationId='agree']" --json` |
+| "Double-click / Right-click {x}" | `double-click` / `right-click` | `bellatrix desktop double-click --session tc --locator "…" --json` (live execution only: the generated test uses framework APIs that exist, never an invented one) |
 | "Press {key}" | — | **Unsupported** — the CLI has no key-press verb; click the equivalent button, or mark the step BLOCKED |
 | "Verify/Check {text}" | `get-text` | `bellatrix desktop get-text --session tc --locator "//Text[@AutomationId='result']" --json` |
 | "Navigate to {screen}" | `click` | Click the navigation element, then re-`snapshot` |
-| "Wait for {condition}" | `snapshot` + `is-visible` | Re-`snapshot`, then `bellatrix desktop is-visible --session tc --locator "…" --json` (no wait verb) |
+| "Wait for {condition}" | `wait-visible` / `wait-enabled` / `wait-gone` | `bellatrix desktop wait-visible --session tc --locator "…" --timeout-ms 10000 --json` (a timeout is the error `wait_timeout`) |
 | "Clear {field}" | `clear` | `bellatrix desktop clear --session tc --locator "…" --json` |
 
 **After each step**: capture a snapshot if the window changed or if the

@@ -27,7 +27,7 @@ public class HelpDriftTests
     {
         Assert.Equal(new[] { "init", "add-domain", "verify", "sessions", "version", "help" }, CommandRegistry.For(null).Select(s => s.Name));
         Assert.Equal(new[] { "show", "validate" }, CommandRegistry.For("config").Select(s => s.Name));
-        Assert.Equal(21, CommandRegistry.For("desktop").Count()); // 20 verbs + deprecated scaffold
+        Assert.Equal(29, CommandRegistry.For("desktop").Count()); // 28 verbs + deprecated scaffold
         Assert.Equal(25, CommandRegistry.For("web").Count());
         Assert.Equal(27, CommandRegistry.For("mobile").Count());
     }

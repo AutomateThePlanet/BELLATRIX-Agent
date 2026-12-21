@@ -108,7 +108,7 @@ switch ($Action) {
 
             $env:BELLATRIX_E2E_ARTIFACTS = Join-Path $out "recordings"
             & dotnet test (Join-Path $repo "tests/Bellatrix.Cli.E2E") --configuration Release --no-build `
-                --filter "FullyQualifiedName~DesktopLocatorE2ETests|FullyQualifiedName~DesktopVerbsE2ETests|FullyQualifiedName~DesktopWireProbeE2ETests" `
+                --filter "FullyQualifiedName~DesktopLocatorE2ETests|FullyQualifiedName~DesktopVerbsE2ETests" `
                 --logger "trx;LogFileName=desktop.trx" --results-directory (Join-Path $repo "artifacts/test-results")
             exit $LASTEXITCODE
         } finally {

@@ -20,12 +20,12 @@ The codes you will meet most often:
 | `session_not_found` | No session of that name (never started, closed, or pruned). |
 | `driver_unreachable` | Nothing answered: the driver, Selenium server or browser is not running (or the connection broke or timed out, or the local driver could not be started). Start it yourself. A failure the driver *did* answer has its own code below, never this one. |
 | `element_not_found` | Web, desktop and mobile: the element the verb should act on does not exist (`click`, `type-text`, `clear`, `get-text`, `get-attribute`, `is-visible`, `is-enabled`, and in web `select`, in mobile `scroll-to-element`). `is-visible` / `is-enabled` answer `false` only for an element that exists and the driver reports as not displayed, or as disabled. In desktop a collapsed control is not in the UI Automation tree, so for it `is-visible` is `element_not_found`. |
-| `element_not_interactable` | Web, desktop and mobile: the element exists but the driver cannot act on it now (hidden, covered by another element, disabled, off screen). Wait for it, scroll to it or close what covers it, then repeat. |
+| `element_not_interactable` | Web, desktop and mobile: the element exists but the driver cannot act on it now (hidden, covered by another element, disabled, off screen). Wait for it (desktop: `wait-visible` / `wait-enabled`), scroll to it or close what covers it, then repeat. The desktop `double-click`, `right-click`, `check`, `uncheck` and `select` also answer it for a disabled element, for a control with no toggle state and for a choice the control did not take. |
 | `stale_element` | The driver dropped its reference to the element (the page, window or screen changed since it was found). Find the element again and repeat; waiting or scrolling does not help. |
 | `invalid_selector` | The locator is malformed for its strategy (a bad XPath or CSS selector). Fix the locator; repeating does not help. |
 | `no_such_window` | The window or browser tab the session was on is closed. Web: start a new session. Desktop: `attach-window` or `reattach-session` to a window that is open. |
 | `javascript_error` | A script the driver ran in the page threw. The message carries the driver's text. |
-| `wait_timeout` | The driver reported a timeout (a page load or script ran out of time). The message says which. |
+| `wait_timeout` | The driver reported a timeout (a page load or script ran out of time; the message says which), or a desktop `wait-visible` / `wait-enabled` / `wait-gone` did not see its condition within `--timeout-ms`: `error.details` is `{condition, timeoutMs}`. |
 | `driver_error` | The driver answered with an error none of the codes above covers (the message is the driver's own text), for example an unexpected alert, or a call the driver does not support. |
 | `ambiguous_window` | Desktop `attach-window` / `reattach-session`: several windows contain the title and none equals it, or several windows have exactly that title. `error.details.candidates` lists their full titles; repeat with a unique one. An exact title that is unique always wins over a longer title that contains it. |
 | `reattach_timeout` | Desktop `reattach-session`: the window was not found, or the driver did not answer, within the time budget (30 s; `McpSettings__ReattachTimeoutSeconds` changes it). `error.details` has `windowTitle` and `budgetSeconds`. The session is untouched and keeps answering; check the driver and the title, then repeat. |
@@ -126,9 +126,26 @@ bellatrix desktop get-attribute --session calc --locator "//*[@AutomationId='num
 bellatrix desktop close-session --session calc --json
 ```
 
-`close-session` on a session attached to a window (`attach-window`, `reattach-session`) closes that window: ending the driver session closes the window it was attached to (measured with WinAppDriver 1.2). A `reattach-session` to the window the session is already attached to changes nothing (`"reattached": false`): no session is ended or created, so the window stays open. A `reattach-session` that fails (the window is not found, `ambiguous_window`, or `reattach_timeout`) changes nothing: the window is found and checked before the current driver is replaced, so the session stays on its window and keeps answering.
+`close-session` on a session attached to a window (`attach-window`, `reattach-session`) closes that window: ending the driver session closes the window it was attached to (measured with WinAppDriver 1.2). There is no separate `close-window` verb: on WinAppDriver 1.2 `close-session` already closes the window the session is on (a dialog attached with `attach-window`, or the main window of the launched app, which ends the app), so a second verb would do the same. A `reattach-session` to the window the session is already attached to changes nothing (`"reattached": false`): no session is ended or created, so the window stays open. A `reattach-session` that fails (the window is not found, `ambiguous_window`, or `reattach_timeout`) changes nothing: the window is found and checked before the current driver is replaced, so the session stays on its window and keeps answering.
 
 You can also start an app without configuring it first: `start-session --app-path <exe or AUMID>`.
+
+**Pointer, toggle, selection and wait verbs (3.4.0).** `double-click` and `right-click` (for live execution only: the BELLATRIX desktop components have no `DoubleClick` or `RightClick`,
+so generated test code does not call them), `check` and `uncheck` (idempotent: nothing is clicked when the box is already in the wanted state; a control with no toggle state is refused),
+`select --text <item>` (a combo box is expanded first; the item is found by its exact `Name`, under the control, then on the window, and checked afterwards; an item of a list that is scrolled out of
+view is not in the UI tree and is `element_not_found`), `wait-visible`, `wait-enabled`, `wait-gone` (the condition is checked every 250 ms; `--timeout-ms`, default 10000; a timeout is exit 1 `wait_timeout`
+with `error.details` `{condition, timeoutMs}`) and `take-screenshot --locator <xpath>` (one element). A disabled element is `element_not_interactable` for the pointer and toggle verbs.
+
+What WinAppDriver 1.2 does, measured in the Desktop E2E job (a probe of the raw wire forms, run on a `windows-latest` runner on 2026-12-21; the verbs are built on these answers):
+
+- Its W3C `/actions` refuse a mouse ("Currently only pen and touch pointer input source types are supported") and `/execute` is "Command not implemented", so the double click is `POST /moveto` then `POST /doubleclick`, and the right click `POST /moveto` then `POST /click {"button": 2}` (JSON Wire).
+- A click on a disabled element is answered with success and does nothing; the new verbs check `Enabled` first. The existing `click` is unchanged.
+- A collapsed control is not in the UI Automation tree: `/elements` answers an empty list (about 0.6 s), so `wait-visible` keeps polling instead of failing. The id of an element that has since gone still answers `displayed` false and its old `text`; a click on it is "element not interactable". WinAppDriver does not answer `stale element reference`.
+- The items of a combo box are in the tree only while it is expanded. A check box reports `Toggle.ToggleState` as `0` (off) or `1` (on). `GET /element/{id}/screenshot` returns the element's own PNG.
+- `close-session` on a session attached to a popup closed the popup (the app reported it); a launched app exited. `GET /window_handles` keeps listing the handle of a window that was closed this way, so a window list is not proof that a window is open.
+
+NovaWindows: `double-click` and `right-click` run its `windows: click` script (`times: 2`, `button: "right"`) and `check`/`uncheck` read `windows: getToggleState`. These request bodies come from the driver's documentation and
+are pinned by unit tests (`DesktopNewVerbsTests`); they have **not** been run against a live NovaWindows.
 
 **CI.** The `Desktop E2E` workflow (`.github/workflows/desktop-e2e.yml`, by hand, nightly and on changes to its own files; not a
 required check) runs the same verbs against the BELLATRIX WPF and WinForms demo apps on a `windows-latest` runner with WinAppDriver

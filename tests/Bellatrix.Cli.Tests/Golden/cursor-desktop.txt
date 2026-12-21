@@ -63,7 +63,7 @@ alwaysApply: true
 
 Drive UI automation with the **`bellatrix <domain> <verb>`** CLI. It runs no model and
 holds no credentials — all inference is yours. The driver, browser server, or device
-# sha256: bf27405f8f8a7800
+# sha256: da7ad898c87f64ea
 # file: .cursor/skills/bellatrix-desktop-components/SKILL.md
 ---
 name: bellatrix-desktop-components

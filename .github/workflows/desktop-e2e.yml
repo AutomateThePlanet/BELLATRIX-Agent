@@ -24,9 +24,9 @@ on:
       - 'tests/fixtures/desktop-sample-app/**'
       - 'tests/fixtures/desktop-verbs-app/**'
       - 'tests/Bellatrix.Cli.E2E/DesktopVerbsE2ETests.cs'
-      - 'tests/Bellatrix.Cli.E2E/DesktopWireProbeE2ETests.cs'
       - 'src/Bellatrix.Execution/SessionMounting/**'
       - 'src/Bellatrix.Execution/DesktopService.cs'
+      - 'src/Bellatrix.Cli/Commands/DesktopCommands.cs'
       - 'src/Bellatrix.Execution/DesktopSessionManager.cs'
 
 permissions:

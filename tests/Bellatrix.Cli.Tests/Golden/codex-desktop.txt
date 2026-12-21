@@ -51,7 +51,7 @@ connection error, ask the user to start it). Output is always JSON — the succe
 is the contract. Sessions persist across invocations by id (no daemon); always
 `close-session` when done.
 
-# sha256: 3b6e70a021e65231
+# sha256: f7ed3fb8f36a551d
 # file: .codex/agents/bellatrix-desktop-locator-specialist.toml
 name = "bellatrix-desktop-locator-specialist"
 description = "Isolated specialist that turns a description plus a saved desktop snapshot into up to 3 XPath locator candidates, each verified on the live window by `bellatrix desktop locator`, without returning the UI tree to the orchestrator."
