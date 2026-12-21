@@ -13,12 +13,23 @@ installs with `--add-source` ([docs/INSTALL-PREVIEW.md](docs/INSTALL-PREVIEW.md)
 ## [Unreleased]
 
 ### Added
+- Desktop verbs `double-click`, `right-click`, `check`, `uncheck`, `select --text <item>` (combo box or list box), `wait-visible`, `wait-enabled`, `wait-gone`
+  (`--timeout-ms`, default 10000; a timeout is exit 1 `wait_timeout` with `details` `{condition, timeoutMs}`), and `take-screenshot --locator <xpath>` for one element.
+  WinAppDriver 1.2 refuses W3C mouse actions and `windows:` scripts, so the pointer verbs use its JSON Wire `moveto`/`doubleclick`/`click`
+  (measured in the Desktop E2E job); on NovaWindows they run the `windows: click` and `windows: getToggleState` scripts from its documentation, which are
+  pinned by unit tests and not verified against a live driver. `double-click` and `right-click` are for live execution: the BELLATRIX desktop components
+  have no such methods, so generated test code never calls them. There is no `close-window` verb: on WinAppDriver 1.2 `close-session` already closes the window the
+  session is on. `docs/TESTING.md` has the measurements.
 - `scripts/export-website-data.ps1` also writes the website's `agent-changelog.json` from this file (`scripts/changelog-json.ps1`). A version section
   that has `<!-- website:summary: … -->`, `<!-- website:skip -->` or `<!-- website:text: … -->` comments is generated from its bullets (summary, entries
   left out, entries worded for the website); older versions stay as they are in the website file. The comments are invisible on GitHub. The 3.3.0
   section carries them. <!-- website:skip -->
 
 ### Changed
+- The web, desktop and mobile execute-scenario, execute-spectra-test and automate-spectra-test skills, and the web and desktop locator specialists, say what to do for each error code:
+  `element_not_found` (not shown, or re-delegate), `stale_element` (find it again, retry once), `element_not_interactable` (wait or scroll, retry once),
+  `invalid_selector` (re-delegate with `rejected`), `no_such_window` (list or attach windows), `javascript_error` / `driver_error` (report the driver's message, do not guess)
+  and `wait_timeout` (report the condition and timeout). The mobile text only tells the agent how to read the reply; it adds no locator or snapshot logic.
 - README and `docs/TESTING.md` name Appium 3 for mobile (the Android E2E job runs Appium 3.9.1), not Appium 2.
 - Web, desktop and mobile: a failure the driver answered keeps its own error code. New codes `element_not_interactable`, `stale_element`,
   `invalid_selector`, `no_such_window`, `javascript_error`, `wait_timeout` and `driver_error` (any other answer of the driver; its message is

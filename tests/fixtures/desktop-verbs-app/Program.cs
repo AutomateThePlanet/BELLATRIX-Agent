@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
+using System.Windows.Threading;
 
 namespace Bellatrix.VerbsApp;
 
@@ -38,7 +39,9 @@ internal static class Program
             var panel = new StackPanel { Margin = new Thickness(12) };
             panel.Children.Add(label);
             panel.Children.Add(ok);
-            new Window { Title = "Verbs Popup", Width = 260, Height = 160, Content = panel }.Show();
+            var popup = new Window { Title = "Verbs Popup", Width = 260, Height = 160, Content = panel };
+            popup.Closed += (_, _) => status.Text = "popup-closed";
+            popup.Show();
         };
 
         // Two windows whose titles overlap: "Foo" is also contained in "Foo Settings". Foo is opened first, so Foo Settings is on top
@@ -66,15 +69,74 @@ internal static class Program
             }
         };
 
-        var main = new StackPanel { Margin = new Thickness(12) };
+        // Second column: one control per new desktop verb, each reporting its effect in the Status text.
+        var reset = Button("ResetButton", "Reset");
+        reset.Click += (_, _) => status.Text = "ready";
+
+        // PreviewMouse* sees every button press whatever the Button does with it: ClickCount is 2 on the second press of a double-click.
+        var doubleTarget = Button("DoubleButton", "Double target");
+        doubleTarget.PreviewMouseLeftButtonDown += (_, e) => status.Text = "lclick=" + e.ClickCount;
+        var rightTarget = Button("RightButton", "Right target");
+        rightTarget.PreviewMouseRightButtonUp += (_, _) => status.Text = "right-clicked";
+
+        var agree = new CheckBox { Content = "Agree", Margin = new Thickness(0, 4, 0, 4) };
+        AutomationProperties.SetAutomationId(agree, "Agree");
+        agree.Checked += (_, _) => status.Text = "agree=True";
+        agree.Unchecked += (_, _) => status.Text = "agree=False";
+
+        var fruit = new ComboBox { Width = 120, Margin = new Thickness(0, 4, 0, 4), HorizontalAlignment = HorizontalAlignment.Left, ItemsSource = new[] { "Apple", "Banana", "Cherry" } };
+        AutomationProperties.SetAutomationId(fruit, "Fruit");
+        fruit.SelectionChanged += (_, _) => status.Text = "fruit=" + fruit.SelectedItem;
+
+        var colors = new ListBox { Width = 120, Height = 70, Margin = new Thickness(0, 4, 0, 4), HorizontalAlignment = HorizontalAlignment.Left, ItemsSource = new[] { "Red", "Green", "Blue" } };
+        AutomationProperties.SetAutomationId(colors, "Colors");
+        colors.SelectionChanged += (_, _) => status.Text = "color=" + colors.SelectedItem;
+
+        // Three conditions that become true one after the other (2 s, 5 s, 8.5 s after the click): visible, enabled, gone.
+        var later = Text("LaterLabel", "appears later");
+        later.Visibility = Visibility.Collapsed;
+        var laterButton = Button("LaterButton", "Enabled later");
+        laterButton.IsEnabled = false;
+        var goneLabel = Text("GoneLabel", "goes away");
+        var startTimers = Button("StartTimers", "Start timers");
+        startTimers.Click += (_, _) =>
+        {
+            status.Text = "timers-started";
+            Later(2000, () => later.Visibility = Visibility.Visible);
+            Later(5000, () => laterButton.IsEnabled = true);
+            Later(8500, () => { goneLabel.Visibility = Visibility.Collapsed; status.Text = "timers-done"; });
+        };
+
+        var left = new StackPanel { Margin = new Thickness(12) };
         foreach (var child in new UIElement[] { status, greeting, click, input, disabled, hidden, open, openFoo, openTwins })
         {
-            main.Children.Add(child);
+            left.Children.Add(child);
         }
 
-        var window = new Window { Title = "Bellatrix Verbs", Width = 360, Height = 360, Content = main };
+        var right = new StackPanel { Margin = new Thickness(12) };
+        foreach (var child in new UIElement[] { reset, doubleTarget, rightTarget, agree, fruit, colors, startTimers, later, laterButton, goneLabel })
+        {
+            right.Children.Add(child);
+        }
+
+        var main = new Grid();
+        main.ColumnDefinitions.Add(new ColumnDefinition());
+        main.ColumnDefinitions.Add(new ColumnDefinition());
+        Grid.SetColumn(right, 1);
+        main.Children.Add(left);
+        main.Children.Add(right);
+
+        var window = new Window { Title = "Bellatrix Verbs", Width = 640, Height = 460, Content = main };
         window.StateChanged += (_, _) => status.Text = "state=" + window.WindowState;
-        new Application().Run(window);
+        // The process ends with the main window, so a popup that is still open cannot keep a closed test app alive.
+        new Application { ShutdownMode = ShutdownMode.OnMainWindowClose }.Run(window);
+    }
+
+    private static void Later(int milliseconds, Action action)
+    {
+        var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(milliseconds) };
+        timer.Tick += (_, _) => { timer.Stop(); action(); };
+        timer.Start();
     }
 
     private static TextBlock Text(string id, string text)

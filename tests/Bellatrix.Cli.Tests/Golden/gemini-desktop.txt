@@ -51,7 +51,7 @@ connection error, ask the user to start it). Output is always JSON — the succe
 is the contract. Sessions persist across invocations by id (no daemon); always
 `close-session` when done.
 
-# sha256: 3b6e70a021e65231
+# sha256: f7ed3fb8f36a551d
 # file: .gemini/agents/bellatrix-desktop-locator-specialist.md
 ---
 name: bellatrix-desktop-locator-specialist
@@ -67,7 +67,7 @@ tools:
 # BELLATRIX Desktop Locator Specialist (isolated)
 
 You run in an ISOLATED context. The caller sends one request and gets back one small JSON object; the window, the snapshot lines and the `locator` output stay in your context (Context Economy). You are the only agent that opens a snapshot file, and you open as little of it as you can.
-# sha256: 0c408ee685936357
+# sha256: cb96d917acaa5783
 # file: .gemini/agents/bellatrix-desktop-system-tests-generator.md
 ---
 name: bellatrix-desktop-system-tests-generator

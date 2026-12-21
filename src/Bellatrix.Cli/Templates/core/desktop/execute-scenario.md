@@ -121,7 +121,10 @@ Also note:
 ### Optional: Screenshot for Visual Context
 ```
 bellatrix desktop take-screenshot --session calc --out shot.png --json
+bellatrix desktop take-screenshot --session calc --locator "//Button[@AutomationId='btnSubmit']" --out button.png --json
 ```
+
+The second form captures only that element.
 
 ---
 
@@ -144,6 +147,38 @@ bellatrix desktop click --session calc --locator "//Button[@AutomationId='btnSub
 bellatrix desktop clear --session calc --locator "//Edit[@AutomationId='txtInput']" --json
 ```
 
+### Double-click and Right-click
+```
+bellatrix desktop double-click --session calc --locator "//ListItem[@Name='Report.docx']" --json
+bellatrix desktop right-click --session calc --locator "//ListItem[@Name='Report.docx']" --json
+```
+
+These two exist for **live execution only**. The BELLATRIX desktop components have no double-click or right-click method, so the test code you generate afterwards must not
+call one: it uses only the framework API that exists (see the components skill and the validated APIs), never a name made up from these verbs. If a step cannot be written
+with the framework's API, say so in the test's report instead of inventing a method.
+
+### Check, Uncheck and Select
+```
+bellatrix desktop check --session calc --locator "//CheckBox[@AutomationId='chkAgree']" --json
+bellatrix desktop uncheck --session calc --locator "//CheckBox[@AutomationId='chkAgree']" --json
+bellatrix desktop select --session calc --locator "//ComboBox[@AutomationId='cmbFruit']" --text "Banana" --json
+```
+
+`check` and `uncheck` read the box first and click only when it is not already in the wanted state; the reply says `changed`. `select` opens a combo box, clicks the item whose
+`Name` is exactly `--text`, and checks what the control shows (`verified`); it also works on a list box. An item that is not in the UI tree (a list scrolled out of view) is
+`element_not_found`. The test code uses the BELLATRIX components for check boxes and combo boxes, which have their own methods for this.
+
+### Wait for a Condition
+```
+bellatrix desktop wait-visible --session calc --locator "//Text[@AutomationId='lblDone']" --timeout-ms 10000 --json
+bellatrix desktop wait-enabled --session calc --locator "//Button[@AutomationId='btnNext']" --timeout-ms 10000 --json
+bellatrix desktop wait-gone --session calc --locator "//ProgressBar[@AutomationId='busy']" --timeout-ms 10000 --json
+```
+
+The condition is checked every 250 ms; `--timeout-ms` defaults to 10000. A collapsed control is not in the UI tree, so `wait-visible` keeps polling until it appears. If the
+condition does not hold in time, the reply is the error `wait_timeout` with `details` `{condition, timeoutMs}`. The wait verbs are for the live run; the test code you generate uses the
+framework's own waits.
+
 ### Read Values
 ```
 bellatrix desktop get-text --session calc --locator "//Text[@AutomationId='lblResult']" --json
@@ -157,6 +192,20 @@ bellatrix desktop is-enabled --session calc --locator "//Button[@AutomationId='b
 ```
 
 `false` means the element exists and the driver reports it as not displayed, or as disabled. An element that is not there is the error `element_not_found` (as for `click`, `type-text`, `clear`, `get-text` and `get-attribute`), never `false`. A collapsed or removed control is not in the UI Automation tree at all, so for it `is-visible` is `element_not_found`: that means "not shown"; for any other reason, re-snapshot and resolve the locator again.
+
+### When a Verb Fails: Read the Error Code
+
+A failed verb prints `{ "error": { "code", "message" } }` and exits non-zero. Act on the code; never guess past it:
+
+| Code | What to do |
+|------|------------|
+| `element_not_found` | The element is not in the UI tree (a collapsed control is not either). In a step that asserts "not shown" that is the expected result; otherwise re-snapshot and re-delegate to the locator specialist (`"rejected": ["<the xpath that failed>"]`). |
+| `stale_element` | The window changed after the element was found. Find the element again (fresh snapshot, locator specialist) and retry once. |
+| `element_not_interactable` | Disabled, hidden or off screen. Wait for it (`wait-visible` / `wait-enabled`) or scroll it into view, then retry once. |
+| `invalid_selector` | The XPath is malformed. Re-delegate to the locator specialist with `"rejected": ["<the xpath>"]`; never repair an XPath by hand. |
+| `no_such_window` | The window the session was on is closed. `list-sessions`, then `attach-window` / `reattach-session` to a window that is open. |
+| `javascript_error`, `driver_error` | Report the driver's message as it is. Do not guess a cause and do not retry blindly. |
+| `wait_timeout` | A `wait-*` verb's condition did not hold in time. Report the condition and the timeout (`error.details`: `condition`, `timeoutMs`); do not raise the timeout silently. |
 
 ### IMPORTANT: Re-snapshot After Navigation
 

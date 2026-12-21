@@ -39,7 +39,7 @@ internal static class DesktopCommands
             Verb("reattach-session", "Re-point an existing session at another window (e.g. the main window after a splash screen). A session already on that window is left as it is.", ReattachSession,
                 "{success, sessionId, windowTitle, driverType, reattached}", session,
                 Flags.Value("window-title", "<title>", "Exact window title to attach to.", required: true)),
-            Verb("close-session", "Close the app session and forget it.", CloseSession, "{success, sessionId}", session),
+            Verb("close-session", "Close the app session and forget it. WinAppDriver also closes the window the session is on: a dialog attached with attach-window, or the main window of the launched app (which ends the app).", CloseSession, "{success, sessionId}", session),
             Verb("list-sessions", "List the live desktop sessions (stale rows of this domain are pruned).", ListSessions, "{sessions[], count}"),
             Verb("get-title", "Get the current window title.", GetTitle, "{title}", session),
             Verb("maximize", "Maximize the current window.", Maximize, "{success}", session),
@@ -54,7 +54,7 @@ internal static class DesktopCommands
                 Flags.DesktopFindText, Flags.DesktopFindGrep, Flags.DesktopFindInteractive, Flags.WebMax, Flags.WebKeep, Flags.DesktopIncludeBrittle) with { Aliases = new[] { "query-snapshot" } },
             Verb("locator", "Build up to 3 ranked XPath candidates for one snapshot ref and validate each live in the window.", Locator, Flags.DesktopLocatorOutput,
                 session, Flags.WebLocatorRef, Flags.WebLocatorSnapshot, Flags.DesktopAllowBrittle),
-            Verb("take-screenshot", "Screenshot the current window.", TakeScreenshot, Flags.ScreenshotOutput, session, Flags.Out, Flags.ScreenshotInline, Flags.AllowLarge),
+            Verb("take-screenshot", "Screenshot the current window, or one element with --locator.", TakeScreenshot, Flags.ScreenshotOutput, session, Flags.Out, Flags.ScreenshotInline, Flags.AllowLarge, Flags.DesktopScreenshotLocator),
             Verb("click", "Click an element.", Click, "{success}", session, locator),
             Verb("type-text", "Type text into an element.", TypeText, "{success}", session, locator,
                 Flags.Value("text", "<text>", "Text to type.", required: true)),
@@ -64,6 +64,14 @@ internal static class DesktopCommands
                 Flags.Value("attribute", "<name>", "Attribute name (e.g. Name, AutomationId, IsOffscreen).", required: true)),
             Verb("is-visible", "Whether an element is displayed.", IsVisible, "{visible}", session, locator),
             Verb("is-enabled", "Whether an element is enabled.", IsEnabled, "{enabled}", session, locator),
+            Verb("double-click", "Double-click an element (live execution only: BELLATRIX desktop components have no DoubleClick).", DoubleClick, "{success}", session, locator),
+            Verb("right-click", "Right-click an element (live execution only: BELLATRIX desktop components have no RightClick).", RightClick, "{success}", session, locator),
+            Verb("check", "Check a check box or toggle button; nothing is clicked when it is already checked.", Check, "{success, checked, changed}", session, locator),
+            Verb("uncheck", "Uncheck a check box or toggle button; nothing is clicked when it is already unchecked.", Uncheck, "{success, checked, changed}", session, locator),
+            Verb("select", "Select the item with the exact Name in a combo box or list box (a combo box is expanded first).", Select, "{success, selected, verified}", session, locator, Flags.DesktopSelectText),
+            Verb("wait-visible", "Wait until the element exists and is displayed. Exit 1 with wait_timeout {condition, timeoutMs} when it does not.", WaitVisible, "{success, condition, waitedMs}", session, locator, Flags.DesktopTimeoutMs),
+            Verb("wait-enabled", "Wait until the element exists and is enabled. Exit 1 with wait_timeout {condition, timeoutMs} when it does not.", WaitEnabled, "{success, condition, waitedMs}", session, locator, Flags.DesktopTimeoutMs),
+            Verb("wait-gone", "Wait until the element does not exist or is not displayed. Exit 1 with wait_timeout {condition, timeoutMs} when it does not.", WaitGone, "{success, condition, waitedMs}", session, locator, Flags.DesktopTimeoutMs),
             new("desktop", "scaffold", "Former name of bellatrix init (desktop only).", ScaffoldCommand.Run)
             {
                 Flags = CommandRegistry.InitFlags, Output = "same as init", DeprecatedUse = "bellatrix init",
@@ -442,7 +450,10 @@ internal static class DesktopCommands
 
         var (manager, service) = ctx.BuildEngine();
         var realId = ctx.MountSession(manager);
-        var screenshot = await service.TakeScreenshotAsync(realId);
+        var element = ctx.Opt("locator") ?? ctx.Opt("xpath");
+        var screenshot = element is null
+            ? await service.TakeScreenshotAsync(realId)
+            : await service.TakeElementScreenshotAsync(realId, element);
 
         if (ctx.Options.ContainsKey("inline"))
         {
@@ -462,6 +473,79 @@ internal static class DesktopCommands
         await service.ClickElementAsync(realId, ctx.Locator());
         return JsonOutput.Success(new { success = true });
     }
+
+    public static async Task<int> DoubleClick(CommandContext ctx)
+    {
+        var (manager, service) = ctx.BuildEngine();
+        var realId = ctx.MountSession(manager);
+        await service.DoubleClickElementAsync(realId, ctx.Locator(), SessionDriverType(ctx));
+        return JsonOutput.Success(new { success = true });
+    }
+
+    public static async Task<int> RightClick(CommandContext ctx)
+    {
+        var (manager, service) = ctx.BuildEngine();
+        var realId = ctx.MountSession(manager);
+        await service.RightClickElementAsync(realId, ctx.Locator(), SessionDriverType(ctx));
+        return JsonOutput.Success(new { success = true });
+    }
+
+    public static async Task<int> Check(CommandContext ctx)
+    {
+        var (manager, service) = ctx.BuildEngine();
+        var realId = ctx.MountSession(manager);
+        return JsonOutput.Success(await service.SetCheckedAsync(realId, ctx.Locator(), true, SessionDriverType(ctx)));
+    }
+
+    public static async Task<int> Uncheck(CommandContext ctx)
+    {
+        var (manager, service) = ctx.BuildEngine();
+        var realId = ctx.MountSession(manager);
+        return JsonOutput.Success(await service.SetCheckedAsync(realId, ctx.Locator(), false, SessionDriverType(ctx)));
+    }
+
+    public static async Task<int> Select(CommandContext ctx)
+    {
+        var (manager, service) = ctx.BuildEngine();
+        var realId = ctx.MountSession(manager);
+        return JsonOutput.Success(await service.SelectItemAsync(realId, ctx.Locator(), ctx.RequireOpt("text")));
+    }
+
+    private const int DefaultWaitMs = 10_000;
+
+    public static async Task<int> WaitVisible(CommandContext ctx)
+    {
+        var timeoutMs = WebCommands.PositiveInt("timeout-ms", ctx.Opt("timeout-ms"), DefaultWaitMs);
+        var (manager, service) = ctx.BuildEngine();
+        var realId = ctx.MountSession(manager);
+        return await Waited(service, realId, ctx.Locator(), "visible", timeoutMs);
+    }
+
+    public static async Task<int> WaitEnabled(CommandContext ctx)
+    {
+        var timeoutMs = WebCommands.PositiveInt("timeout-ms", ctx.Opt("timeout-ms"), DefaultWaitMs);
+        var (manager, service) = ctx.BuildEngine();
+        var realId = ctx.MountSession(manager);
+        return await Waited(service, realId, ctx.Locator(), "enabled", timeoutMs);
+    }
+
+    public static async Task<int> WaitGone(CommandContext ctx)
+    {
+        var timeoutMs = WebCommands.PositiveInt("timeout-ms", ctx.Opt("timeout-ms"), DefaultWaitMs);
+        var (manager, service) = ctx.BuildEngine();
+        var realId = ctx.MountSession(manager);
+        return await Waited(service, realId, ctx.Locator(), "gone", timeoutMs);
+    }
+
+    private static async Task<int> Waited(DesktopService service, string sessionId, string xpath, string condition, int timeoutMs)
+    {
+        var waitedMs = await service.WaitForAsync(sessionId, xpath, condition, timeoutMs);
+        return JsonOutput.Success(new { success = true, condition, waitedMs });
+    }
+
+    // The driver the session was created with (the registry row), else the configured one.
+    private static string SessionDriverType(CommandContext ctx)
+        => ctx.Registry.TryGet(ctx.SessionName)?.DriverType ?? ctx.Settings.DriverType;
 
     public static async Task<int> TypeText(CommandContext ctx)
     {

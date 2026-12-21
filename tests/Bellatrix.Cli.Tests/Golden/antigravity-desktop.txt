@@ -31,7 +31,7 @@ mainAgent: false
 # BELLATRIX Desktop Locator Specialist (isolated)
 
 You run in an ISOLATED context. The caller sends one request and gets back one small JSON object; the window, the snapshot lines and the `locator` output stay in your context (Context Economy). You are the only agent that opens a snapshot file, and you open as little of it as you can.
-# sha256: 8fb8af7ad58d2a44
+# sha256: 27c9b470b3b95eb6
 # file: .agents/agents/bellatrix-desktop-system-tests-generator/agent.md
 ---
 name: bellatrix-desktop-system-tests-generator
@@ -63,7 +63,7 @@ trigger: always_on
 Drive UI automation with the **`bellatrix <domain> <verb>`** CLI. It runs no model and
 holds no credentials — all inference is yours. The driver, browser server, or device
 is the user's to run; never start, stop, or probe it (if a command returns a
-# sha256: f235ac79f008bb25
+# sha256: 0e59777bc6ebb108
 # file: .agents/skills/bellatrix-desktop-components/SKILL.md
 ---
 name: bellatrix-desktop-components

@@ -35,7 +35,7 @@ connection error, ask the user to start it). Output is always JSON — the succe
 is the contract. Sessions persist across invocations by id (no daemon); always
 `close-session` when done.
 
-# sha256: 3b6e70a021e65231
+# sha256: f7ed3fb8f36a551d
 # file: .claude/agents/bellatrix-desktop-locator-specialist.md
 ---
 name: bellatrix-desktop-locator-specialist
@@ -51,7 +51,7 @@ You run in an ISOLATED context. The caller sends one request and gets back one s
 ## Input and return schema (the same for web, desktop and mobile)
 
 Input: `{ "description", "snapshotPath"?, "session"?, "domain", "hints"?: { "near", "containerRef", "allowBrittle" }, "rejected"?: ["<value>", ...], "platform"?: "android"|"ios" }`.
-# sha256: 953e3e4229c5fbc8
+# sha256: be73a1ca45f293b4
 # file: .claude/agents/bellatrix-desktop-system-tests-generator.md
 ---
 name: bellatrix-desktop-system-tests-generator

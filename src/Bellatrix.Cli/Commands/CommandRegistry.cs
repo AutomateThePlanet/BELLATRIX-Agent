@@ -203,6 +203,21 @@ internal static class Flags
         Value("strategy", "xpath", "Accepted for uniformity; only xpath is valid on desktop.", allowed: new[] { "xpath" }),
     };
 
+    /// <summary>The optional element of `desktop take-screenshot`: without it the whole window is captured.</summary>
+    private static readonly FlagSpec DesktopScreenshotLocatorFlag = Value("locator", "<xpath>", "Capture only this element (XPath) instead of the whole window.");
+
+    public static readonly IReadOnlyList<FlagSpec> DesktopScreenshotLocator = new[]
+    {
+        DesktopScreenshotLocatorFlag,
+        AliasOf(DesktopScreenshotLocatorFlag, "xpath"),
+    };
+
+    public static readonly FlagSpec DesktopTimeoutMs = Value("timeout-ms", "<ms>",
+        "How long to wait before failing with wait_timeout. The condition is checked every 250 ms.", @default: "10000");
+
+    public static readonly FlagSpec DesktopSelectText = Value("text", "<text>",
+        "The exact Name of the item to select in the combo box or list box.", required: true);
+
     private static readonly FlagSpec WebShadowPathFlag = Value("shadow-path", "<json>",
         "Reach an element inside open shadow DOM: a JSON array of host CSS selectors, outermost first, e.g. '[\"#host\",\"inner-card\"]'. The locator is then CSS relative to the innermost shadow root (take it from `web locator`).");
 

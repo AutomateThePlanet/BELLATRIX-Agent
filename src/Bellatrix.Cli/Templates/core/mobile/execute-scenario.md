@@ -219,6 +219,20 @@ bellatrix mobile get-contexts --session shop --json
 bellatrix mobile set-context --session shop --context NATIVE_APP --json
 ```
 
+### When a Verb Fails: Read the Error Code
+
+A failed verb prints `{ "error": { "code", "message" } }` and exits non-zero. Act on the code; never guess past it:
+
+| Code | What to do |
+|------|------------|
+| `element_not_found` | The element is not on the screen. In a step that asserts "not shown" that is the expected result; otherwise handle it as the element-miss rule of this skill. |
+| `stale_element` | The screen changed after the element was found. Find the element again and retry once. |
+| `element_not_interactable` | Hidden, covered, disabled or off screen. Wait, or scroll to it, then retry once. |
+| `invalid_selector` | The locator is malformed for its strategy: report it as a failed locator, as in the element-miss rule of this skill. |
+| `no_such_window` | The context or window the session was on is gone. `get-contexts`, then `set-context` to one that is open. |
+| `javascript_error`, `driver_error` | Report the driver's message as it is. Do not guess a cause and do not retry blindly. |
+| `wait_timeout` | Report what was waited for and the timeout; do not raise it silently. |
+
 ### IMPORTANT: Re-snapshot After Every Transition
 
 After any action that changes the screen (tap that navigates, dialog/sheet opens, keyboard appears,

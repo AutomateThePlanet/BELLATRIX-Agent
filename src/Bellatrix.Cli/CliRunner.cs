@@ -152,6 +152,10 @@ public static class CliRunner
         {
             return JsonOutput.Error("reattach_timeout", ex.Message, new { windowTitle = ex.WindowTitle, budgetSeconds = ex.Budget.TotalSeconds });
         }
+        catch (WaitTimeoutException ex)
+        {
+            return JsonOutput.Error("wait_timeout", ex.Message, new { condition = ex.Condition, timeoutMs = ex.TimeoutMs });
+        }
         catch (ArgumentException ex)
         {
             return JsonOutput.Error("bad_request", ex.Message);

@@ -193,6 +193,7 @@ After the build succeeds, **STOP**. Do NOT run the generated test(s). The user r
 ### When the user returns with feedback
 
 Fix based on their concrete guidance:
+- **A live verb fails while you re-observe** → read its error code (see the error-code table in the execute-scenario skill): `stale_element` → find it again and retry once; `invalid_selector` → re-delegate with `rejected`; `javascript_error` / `driver_error` → report the driver's message, never guess; `wait_timeout` → report the condition and timeout
 - **"Locator failed for Y"** → new CLI session, fresh snapshot, re-delegate to the locator specialist with `"rejected": ["<the failed value>"]`, fix the Map file with its `candidates[0]`, rebuild, hand back
 - **"Assertion expected X got Y"** → fix the assertion (re-observe live if unsure), rebuild, hand back
 - **"Timing issue on Z"** → add the right wait, rebuild, hand back

@@ -4,6 +4,9 @@ using System.Text;
 
 namespace Bellatrix.Cli.Tests;
 
+/// <summary>One request the fake server received.</summary>
+public sealed record RecordedRequest(string Method, string Path, string Body);
+
 /// <summary>
 /// Minimal in-process stand-in for a WinAppDriver/Appium server, used to prove the attach-by-id
 /// mounting path (<see cref="Bellatrix.Execution.DesktopSessionManager.MountExisting"/>) forwards
@@ -87,6 +90,21 @@ public sealed class FakeAppiumServer : IDisposable
     /// <summary>When set, every request that matches it is answered with this error instead of its normal answer (checked first).</summary>
     public volatile InjectedAnswer? Inject;
 
+    /// <summary>Every request the server received, oldest first (method, path, body).</summary>
+    public readonly System.Collections.Concurrent.ConcurrentQueue<RecordedRequest> Requests = new();
+
+    /// <summary>Called with (method, path) for every request, before it is answered: a test uses it to change what the server says next.</summary>
+    public volatile Action<string, string>? OnRequest;
+
+    /// <summary>Answers of <c>GET .../attribute/{name}</c> by attribute name (a null value answers JSON null), checked before the XML attributes.</summary>
+    public readonly System.Collections.Concurrent.ConcurrentDictionary<string, string?> Attributes = new();
+
+    /// <summary>What <c>GET .../text</c> answers.</summary>
+    public volatile string TextAnswer = "FakeElementText";
+
+    /// <summary>The JSON literal <c>POST .../execute/sync</c> answers (default null), e.g. <c>"\"Off\""</c>.</summary>
+    public volatile string ExecuteAnswer = "null";
+
     private readonly System.Collections.Concurrent.ConcurrentDictionary<string, byte> _dead = new();
     private int _sessionCounter;
 
@@ -142,6 +160,15 @@ public sealed class FakeAppiumServer : IDisposable
         string json;
         var status = 200;
 
+        string requestBody;
+        using (var bodyReader = new StreamReader(ctx.Request.InputStream, Encoding.UTF8))
+        {
+            requestBody = bodyReader.ReadToEnd();
+        }
+
+        Requests.Enqueue(new RecordedRequest(method, path, requestBody));
+        OnRequest?.Invoke(method, path);
+
         if (method == "POST" && (path.EndsWith("/elements", StringComparison.Ordinal) || path.EndsWith("/element", StringComparison.Ordinal)))
         {
             HoldElementLookups?.Wait(TimeSpan.FromSeconds(20));
@@ -168,7 +195,7 @@ public sealed class FakeAppiumServer : IDisposable
         else if (method == "POST" && path.EndsWith("/session", StringComparison.Ordinal))
         {
             Interlocked.Increment(ref NewSessionRequestCount);
-            using (var reader = new StreamReader(ctx.Request.InputStream, Encoding.UTF8))
+            using (var reader = new StringReader(requestBody))
             {
                 LastNewSessionBody = reader.ReadToEnd();
                 NewSessionBodies.Enqueue(LastNewSessionBody);
@@ -186,7 +213,7 @@ public sealed class FakeAppiumServer : IDisposable
         else if (EvaluateXPath && method == "POST" && path.EndsWith("/elements", StringComparison.Ordinal))
         {
             string xpath;
-            using (var reader = new StreamReader(ctx.Request.InputStream, Encoding.UTF8))
+            using (var reader = new StringReader(requestBody))
             {
                 xpath = System.Text.Json.JsonDocument.Parse(reader.ReadToEnd()).RootElement.GetProperty("value").GetString()!;
             }
@@ -205,7 +232,7 @@ public sealed class FakeAppiumServer : IDisposable
         else if (EvaluateXPath && method == "POST" && path.EndsWith("/element", StringComparison.Ordinal))
         {
             string xpath;
-            using (var reader = new StreamReader(ctx.Request.InputStream, Encoding.UTF8))
+            using (var reader = new StringReader(requestBody))
             {
                 xpath = System.Text.Json.JsonDocument.Parse(reader.ReadToEnd()).RootElement.GetProperty("value").GetString()!;
             }
@@ -238,7 +265,15 @@ public sealed class FakeAppiumServer : IDisposable
         }
         else if (path.EndsWith("/text", StringComparison.Ordinal))
         {
-            json = "{\"value\":\"FakeElementText\"}";
+            json = "{\"value\":" + System.Text.Json.JsonSerializer.Serialize(TextAnswer) + "}";
+        }
+        else if (method == "POST" && path.EndsWith("/execute/sync", StringComparison.Ordinal))
+        {
+            json = "{\"value\":" + ExecuteAnswer + "}";
+        }
+        else if (path.Contains("/attribute/", StringComparison.Ordinal) && Attributes.TryGetValue(path.Split('/')[^1], out var overridden))
+        {
+            json = "{\"value\":" + (overridden is null ? "null" : System.Text.Json.JsonSerializer.Serialize(overridden)) + "}";
         }
         else if (EvaluateXPath && path.Contains("/attribute/", StringComparison.Ordinal))
         {

@@ -26,6 +26,7 @@ on:
       - 'tests/Bellatrix.Cli.E2E/DesktopVerbsE2ETests.cs'
       - 'src/Bellatrix.Execution/SessionMounting/**'
       - 'src/Bellatrix.Execution/DesktopService.cs'
+      - 'src/Bellatrix.Cli/Commands/DesktopCommands.cs'
       - 'src/Bellatrix.Execution/DesktopSessionManager.cs'
 
 permissions:

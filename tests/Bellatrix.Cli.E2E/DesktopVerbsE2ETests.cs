@@ -218,6 +218,116 @@ public class DesktopVerbsE2ETests
             return $"{shot.GetProperty("width").GetInt32()}x{shot.GetProperty("height").GetInt32()}, {bytes.Length} bytes";
         });
 
+        // ----- the verbs added in 3.4.0: each against the control the verbs app gives it, with the effect the app shows -----
+
+        Verb("double-click", () =>
+        {
+            Ok("desktop", "click", "--session", "v", "--locator", By("ResetButton"));
+            Assert.True(Ok("desktop", "double-click", "--session", "v", "--locator", By("DoubleButton")).GetProperty("success").GetBoolean());
+            var status = Text("v", "Status");
+            Equal("lclick=2", status, "Status after double-click (the app saw the second press of a pair)");
+            // WinAppDriver would answer success and do nothing for a disabled element: the verb refuses it.
+            var disabled = cli.Run("desktop", "double-click", "--session", "v", "--locator", By("DisabledButton"), "--json");
+            Assert.True(disabled.ExitCode != 0 && disabled.ErrorCode == "element_not_interactable", $"expected element_not_interactable for the disabled button, got exit {disabled.ExitCode}: {disabled.Stdout}");
+            return $"{status}; disabled button: {disabled.ErrorCode}";
+        });
+        Verb("right-click", () =>
+        {
+            Ok("desktop", "click", "--session", "v", "--locator", By("ResetButton"));
+            Assert.True(Ok("desktop", "right-click", "--session", "v", "--locator", By("RightButton")).GetProperty("success").GetBoolean());
+            var status = Text("v", "Status");
+            Equal("right-clicked", status, "Status after right-click");
+            return status;
+        });
+        Verb("check", () =>
+        {
+            var first = Ok("desktop", "check", "--session", "v", "--locator", By("Agree"));
+            Assert.True(first.GetProperty("checked").GetBoolean() && first.GetProperty("changed").GetBoolean(), $"first check: {first}");
+            Equal("agree=True", Text("v", "Status"), "Status after check");
+            // Already checked: nothing is clicked (the app would report agree=False if it were toggled twice).
+            var again = Ok("desktop", "check", "--session", "v", "--locator", By("Agree"));
+            Assert.False(again.GetProperty("changed").GetBoolean(), $"second check: {again}");
+            Equal("agree=True", Text("v", "Status"), "Status after checking a checked box");
+            return "checked, then left alone";
+        });
+        Verb("uncheck", () =>
+        {
+            var first = Ok("desktop", "uncheck", "--session", "v", "--locator", By("Agree"));
+            Assert.True(!first.GetProperty("checked").GetBoolean() && first.GetProperty("changed").GetBoolean(), $"first uncheck: {first}");
+            Equal("agree=False", Text("v", "Status"), "Status after uncheck");
+            var again = Ok("desktop", "uncheck", "--session", "v", "--locator", By("Agree"));
+            Assert.False(again.GetProperty("changed").GetBoolean(), $"second uncheck: {again}");
+            return "unchecked, then left alone";
+        });
+        Verb("select (combo box)", () =>
+        {
+            var reply = Ok("desktop", "select", "--session", "v", "--locator", By("Fruit"), "--text", "Banana");
+            Assert.True(reply.GetProperty("verified").GetBoolean(), $"not verified: {reply}");
+            Equal("fruit=Banana", Text("v", "Status"), "Status after select");
+            return Text("v", "Status");
+        });
+        Verb("select (list box)", () =>
+        {
+            var reply = Ok("desktop", "select", "--session", "v", "--locator", By("Colors"), "--text", "Green");
+            Assert.True(reply.GetProperty("verified").GetBoolean(), $"not verified: {reply}");
+            Equal("color=Green", Text("v", "Status"), "Status after select");
+            return Text("v", "Status");
+        });
+        Verb("select (an item that is not there is element_not_found)", () =>
+        {
+            var missing = cli.Run("desktop", "select", "--session", "v", "--locator", By("Fruit"), "--text", "Durian", "--json");
+            Assert.True(missing.ExitCode != 0 && missing.ErrorCode == "element_not_found", $"expected element_not_found, got exit {missing.ExitCode}: {missing.Stdout}");
+            // The combo box it opened is closed again, and the selection is untouched.
+            Equal("Banana", Text("v", "Fruit"), "the combo box still shows the earlier choice");
+            return $"{missing.ErrorCode}: {missing.Stdout}";
+        });
+        Verb("wait-visible", () =>
+        {
+            // A collapsed control is not in the UI tree: before the timers it does not exist for the driver.
+            var before = cli.Run("desktop", "is-visible", "--session", "v", "--locator", By("LaterLabel"), "--json");
+            Assert.True(before.ErrorCode == "element_not_found", $"LaterLabel should not exist yet, got: {before.Stdout}");
+            Ok("desktop", "click", "--session", "v", "--locator", By("StartTimers"));
+            var reply = Ok("desktop", "wait-visible", "--session", "v", "--locator", By("LaterLabel"), "--timeout-ms", "15000");
+            Assert.True(Ok("desktop", "is-visible", "--session", "v", "--locator", By("LaterLabel")).GetProperty("visible").GetBoolean());
+            return $"visible after {reply.GetProperty("waitedMs").GetInt64()} ms";
+        });
+        Verb("wait-enabled", () =>
+        {
+            var reply = Ok("desktop", "wait-enabled", "--session", "v", "--locator", By("LaterButton"), "--timeout-ms", "15000");
+            Assert.True(Ok("desktop", "is-enabled", "--session", "v", "--locator", By("LaterButton")).GetProperty("enabled").GetBoolean());
+            return $"enabled after {reply.GetProperty("waitedMs").GetInt64()} ms";
+        });
+        Verb("wait-gone", () =>
+        {
+            var reply = Ok("desktop", "wait-gone", "--session", "v", "--locator", By("GoneLabel"), "--timeout-ms", "20000");
+            var after = cli.Run("desktop", "is-visible", "--session", "v", "--locator", By("GoneLabel"), "--json");
+            Assert.True(after.ErrorCode == "element_not_found", $"GoneLabel should have left the tree, got: {after.Stdout}");
+            return $"gone after {reply.GetProperty("waitedMs").GetInt64()} ms";
+        });
+        Verb("wait-visible (a timeout is wait_timeout with the condition and the timeout)", () =>
+        {
+            var started = DateTime.UtcNow;
+            var timedOut = cli.Run("desktop", "wait-visible", "--session", "v", "--locator", By("HiddenButton"), "--timeout-ms", "1500", "--json");
+            var seconds = (DateTime.UtcNow - started).TotalSeconds;
+            Assert.True(timedOut.ExitCode == 1 && timedOut.ErrorCode == "wait_timeout", $"expected wait_timeout, got exit {timedOut.ExitCode}: {timedOut.Stdout}");
+            var details = timedOut.Json!.Value.GetProperty("error").GetProperty("details");
+            Equal("visible", details.GetProperty("condition").GetString()!, "condition");
+            Equal("1500", details.GetProperty("timeoutMs").GetInt32().ToString(), "timeoutMs");
+            Assert.True(seconds >= 1.4, $"returned after {seconds:F1}s, before the timeout");
+            return $"{timedOut.ErrorCode} after {seconds:F1}s";
+        });
+        Verb("take-screenshot --locator (one element)", () =>
+        {
+            var window = Ok("desktop", "take-screenshot", "--session", "v", "--out", Path.Combine(artifacts, "window-again.png"));
+            var shot = Ok("desktop", "take-screenshot", "--session", "v", "--locator", By("ClickButton"), "--out", Path.Combine(artifacts, "element.png"));
+            var path = shot.GetProperty("path").GetString()!;
+            var bytes = File.ReadAllBytes(Path.IsPathRooted(path) ? path : Path.Combine(cli.WorkDir, path));
+            Assert.True(bytes.Length > 100 && bytes[0] == 0x89 && bytes[1] == 0x50 && bytes[2] == 0x4E && bytes[3] == 0x47, "not a PNG");
+            var (w, h) = (shot.GetProperty("width").GetInt32(), shot.GetProperty("height").GetInt32());
+            Assert.True(w > 10 && h > 5 && w < window.GetProperty("width").GetInt32() && h < window.GetProperty("height").GetInt32(), $"the element is {w}x{h}, the window {window.GetProperty("width").GetInt32()}x{window.GetProperty("height").GetInt32()}");
+            return $"element {w}x{h} in a window of {window.GetProperty("width").GetInt32()}x{window.GetProperty("height").GetInt32()}";
+        });
+
         Verb("attach-window", () =>
         {
             Ok("desktop", "click", "--session", "v", "--locator", By("OpenDialogButton"));
@@ -306,8 +416,39 @@ public class DesktopVerbsE2ETests
             Assert.True(reattached.GetProperty("success").GetBoolean());
             var title = Ok("desktop", "get-title", "--session", "w").GetProperty("title").GetString()!;
             Equal(Main, title, "title after reattach");
-            Equal("state=Maximized", Text("w", "Status"), "the main window's Status read through the reattached session");
+            // Reset the Status text through the reattached session and read it back: it is the main window's own control.
+            Ok("desktop", "click", "--session", "w", "--locator", By("ResetButton"));
+            Equal("ready", Text("w", "Status"), "the main window's Status read through the reattached session after Reset");
             return title;
+        });
+        Verb("close-session (a session attached to a window closes that window; there is no separate close-window verb)", () =>
+        {
+            // The first popup closed when its session "w" was ended by the reattach above, but a few seconds later: let that event arrive first,
+            // then use a fresh popup, so that only this close can produce "popup-closed" (the app sets it from the popup's Closed event).
+            var earlier = "";
+            for (var i = 0; i < 16 && !earlier.StartsWith("popup-closed"); i++)
+            {
+                earlier = Text("w", "Status");
+                if (!earlier.StartsWith("popup-closed")) Thread.Sleep(500);
+            }
+            Assert.True(earlier.StartsWith("popup-closed"), $"the first popup did not close when its session ended: Status reads '{earlier}'");
+            Ok("desktop", "click", "--session", "w", "--locator", By("ResetButton"));
+            Equal("ready", Text("w", "Status"), "Status after Reset");
+            Ok("desktop", "click", "--session", "w", "--locator", By("OpenDialogButton"));
+            Thread.Sleep(1500);
+            Ok("desktop", "attach-window", "--session", "pop", "--window-title", Dialog);
+            Equal(Dialog, Ok("desktop", "get-title", "--session", "pop").GetProperty("title").GetString()!, "title of the session about to be closed");
+            Equal("ready", Text("w", "Status"), "Status before the close (nothing closed yet)");
+            Assert.True(Ok("desktop", "close-session", "--session", "pop").GetProperty("success").GetBoolean());
+            var status = "";
+            for (var i = 0; i < 16 && !status.StartsWith("popup-closed"); i++)
+            {
+                Thread.Sleep(500);
+                status = Text("w", "Status");
+            }
+            Assert.True(status.StartsWith("popup-closed"), $"the popup did not close with its session: the main window's Status reads '{status}'");
+            Assert.Null(cli.Store("desktop").TryGet("pop"));
+            return $"the popup closed with its session ({status})";
         });
         Verb("close-session", () =>
         {
