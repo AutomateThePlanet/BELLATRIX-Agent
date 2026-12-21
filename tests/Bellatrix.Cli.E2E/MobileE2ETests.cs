@@ -37,6 +37,12 @@ public class MobileE2ETests
             Assert.True(miss.ExitCode != 0 && miss.ErrorCode == "element_not_found", $"{verb}: expected element_not_found, got exit {miss.ExitCode}: {miss.Stdout}");
         }
 
+        // A locator the driver cannot parse is the driver's answer, not "element not found": no "Element not found with ..." label, never unreachable.
+        var invalid = cli.Run("mobile", "click", "--session", "m1", "--locator", "//[", "--json");
+        Assert.True(invalid.ExitCode != 0 && invalid.ErrorCode is "invalid_selector" or "driver_error",
+            $"a malformed XPath: expected invalid_selector (or driver_error), got exit {invalid.ExitCode}: {invalid.Stdout}");
+        Assert.DoesNotContain("Element not found", invalid.Stdout);
+
         _ = cli.Run("mobile", "close-session", "--session", "m1", "--json").Ok;
         Assert.Null(cli.Store("mobile").TryGet("m1"));
     }

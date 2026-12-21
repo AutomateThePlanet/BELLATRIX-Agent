@@ -235,9 +235,11 @@ public class MobileService
         {
             throw new ElementNotFoundException($"Element not found with {locatorType}: {locatorValue}", ex);
         }
-        catch (Exception ex)
+        catch (WebDriverException ex)
         {
-            throw new InvalidOperationException($"Element not found with {locatorType}: {locatorValue}", ex);
+            // Any other answer of the driver (invalid locator, stale element, no connection) is not "element not found":
+            // it keeps its own error and message, with the locator for context. The CLI maps it (DriverErrors).
+            throw new InvalidOperationException($"{ex.Message} (locator {locatorType}: {locatorValue})", ex);
         }
     }
 

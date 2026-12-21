@@ -29,7 +29,7 @@ jobs:
         run: dotnet build BELLATRIX-Agent.sln --configuration Release --no-restore
 
       # Unit tests include the help/flag drift tests, the README support-matrix test and the public-safety guard.
-      # The live E2E suite (tests/Bellatrix.Cli.E2E) needs real drivers; only its SnapshotLines* browser tests run in CI,
+      # The live E2E suite (tests/Bellatrix.Cli.E2E) needs real drivers; only its SnapshotLines* and WebErrorCodes* browser tests run in CI,
       # in the browser-tests job below.
       - name: Unit tests
         run: dotnet test tests/Bellatrix.Cli.Tests --configuration Release --no-build --logger "trx;LogFileName=unit.trx" --results-directory artifacts/test-results
@@ -86,7 +86,7 @@ jobs:
           BELLATRIX_E2E: "1"
           BELLATRIX_E2E_WEB: "1"
           BELLATRIX_E2E_EXE: ${{ steps.exe.outputs.path }}
-        run: dotnet test tests/Bellatrix.Cli.E2E --configuration Release --no-build --filter "FullyQualifiedName~SnapshotLines" --logger "trx;LogFileName=browser.trx" --results-directory artifacts/test-results
+        run: dotnet test tests/Bellatrix.Cli.E2E --configuration Release --no-build --filter "FullyQualifiedName~SnapshotLines|FullyQualifiedName~WebErrorCodes" --logger "trx;LogFileName=browser.trx" --results-directory artifacts/test-results
 
       # An unreachable driver is a SKIP in the tests; in CI that must not look like a pass.
       - name: Browser tests ran (none skipped)

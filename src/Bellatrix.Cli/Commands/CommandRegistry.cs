@@ -239,7 +239,7 @@ internal static class CommandRegistry
     public static readonly IReadOnlyDictionary<int, string> ExitCodes = new SortedDictionary<int, string>
     {
         [0] = "Success; the success JSON on stdout is the contract.",
-        [1] = "Error; stdout is {\"error\":{\"code\",\"message\"}} (e.g. usage, unknown_verb, session_not_found, driver_unreachable).",
+        [1] = "Error; stdout is {\"error\":{\"code\",\"message\"}} (e.g. usage, unknown_verb, session_not_found, element_not_found, element_not_interactable, stale_element, invalid_selector, no_such_window, javascript_error, wait_timeout, driver_error, driver_unreachable).",
         [2] = "Usage error in agent, language or project selection (init: unknown/ambiguous --agent, --language or test project; a bad --project / --test-cases-dir).",
         [3] = "Conflict: files that BELLATRIX did not write already exist at scaffold paths (init skipped them and wrote the rest, stdout is the normal result with conflicts[]; --regenerate overwrites them).",
     };

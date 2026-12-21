@@ -57,6 +57,9 @@ public sealed class FakeSeleniumServer : IDisposable
     /// <summary>When true, <c>displayed</c> and <c>enabled</c> answer a W3C "unknown error" 500 instead of a value.</summary>
     public volatile bool FailElementState;
 
+    /// <summary>When set, every request that matches it is answered with this error instead of its normal answer (checked first).</summary>
+    public volatile InjectedAnswer? Inject;
+
     /// <summary>The page URL the server reports.</summary>
     public volatile string Url = "https://example.test/";
 
@@ -117,7 +120,12 @@ public sealed class FakeSeleniumServer : IDisposable
 
         string json;
         var status = 200;
-        if (method == "POST" && path.TrimEnd('/').EndsWith("/session", StringComparison.Ordinal))
+        if (Inject is { } injected && injected.Matches(method, path))
+        {
+            status = injected.Status;
+            json = injected.Body;
+        }
+        else if (method == "POST" && path.TrimEnd('/').EndsWith("/session", StringComparison.Ordinal))
         {
             Interlocked.Increment(ref NewSessionRequestCount);
             json = "{\"value\":{\"sessionId\":\"" + SessionId + "\",\"capabilities\":{\"browserName\":\"chrome\"}}}";
