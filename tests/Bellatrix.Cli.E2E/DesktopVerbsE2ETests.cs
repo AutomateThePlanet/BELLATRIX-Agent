@@ -223,6 +223,19 @@ public class DesktopVerbsE2ETests
             Equal("ok pressed", label, "dialog label after OK");
             return $"{attached.GetProperty("sessionId").GetString()}: {label}";
         });
+        Verb("reattach-session (to the window the session is already attached to: nothing changes, the window stays open)", () =>
+        {
+            // Session "w" is on the popup. Ending it and creating another would close the popup on WinAppDriver (measured); a no-op must not.
+            var before = cli.Store("desktop").TryGet("w")!.SessionId;
+            var same = Ok("desktop", "reattach-session", "--session", "w", "--window-title", Dialog);
+            Assert.True(same.GetProperty("success").GetBoolean());
+            Assert.False(same.GetProperty("reattached").GetBoolean(), $"expected reattached=false, got {same}");
+            Equal(before, cli.Store("desktop").TryGet("w")!.SessionId, "server session of 'w' after the no-op reattach");
+            Equal(before, same.GetProperty("sessionId").GetString()!, "sessionId in the reply");
+            Equal(Dialog, Ok("desktop", "get-title", "--session", "w").GetProperty("title").GetString()!, "title of 'w' after the no-op reattach (the window is still open)");
+            Equal("ok pressed", Text("w", "DialogLabel"), "dialog label after the no-op reattach");
+            return $"{before}: reattached=false, '{Dialog}' still open";
+        });
         Verb("attach-window (an exact title wins over a longer one that contains it)", () =>
         {
             // "Foo" is contained in "Foo Settings", which is on top of "Foo": taking the first "contains" hit would attach the wrong window.
