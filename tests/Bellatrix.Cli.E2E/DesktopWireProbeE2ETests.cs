@@ -361,6 +361,98 @@ public class DesktopWireProbeE2ETests
             }
         });
 
+        // Round 2: what does each way of ending a session do to the windows? The window list of the MAIN session is read before and
+        // after (GET /window_handles), so no other attach perturbs the measurement.
+        Group("close semantics (window handles of the main session)", () =>
+        {
+            int Handles() => OnMain("GET", "/window_handles").Json?["value"] is JsonArray list ? list.Count : -1;
+            string OpenPopup(string name)
+            {
+                OnMain("POST", $"/element/{El("OpenDialogButton")}/click");
+                Thread.Sleep(1500);
+                return cli.Run("desktop", "attach-window", "--session", name, "--window-title", Dialog, "--json").Ok.GetProperty("sessionId").GetString()!;
+            }
+
+            // Windows still open after the earlier rounds (so the numbers below are relative).
+            steps.Add(new { name = "handles of the main session at the start", count = Handles() });
+
+            var a = OpenPopup("c1");
+            steps.Add(new { name = "popup open (handles)", count = Handles() });
+            Step("c1: DELETE /session only (what the CLI's close-session sends)", "DELETE", "", session: a);
+            Thread.Sleep(1500);
+            steps.Add(new { name = "handles after DELETE /session on the attached popup session", count = Handles() });
+
+            var b = OpenPopup("c2");
+            var viaCli = cli.Run("desktop", "close-session", "--session", "c2", "--json");
+            Thread.Sleep(1500);
+            steps.Add(new { name = "handles after the CLI's close-session on an attached popup session", exit = viaCli.ExitCode, count = Handles() });
+
+            var c = OpenPopup("c3");
+            steps.Add(new { name = "popup open again (handles)", count = Handles() });
+            Step("c3: DELETE /window only", "DELETE", "/window", session: c);
+            Thread.Sleep(1500);
+            steps.Add(new { name = "handles after DELETE /window on the attached popup session", count = Handles() });
+            Step("c3: window_handles of the popup session after DELETE /window", "GET", "/window_handles", session: c);
+            Step("c3: DELETE /session after DELETE /window", "DELETE", "", session: c);
+
+            // A session on a window can still be pointed at the main window: is the main session itself usable after all that?
+            Step("main: title", "GET", "/title");
+
+            // Launched sessions: does ending the session end the app?
+            var third = cli.Run("desktop", "start-session", "--app", "verbs", "--session", "n", "--json");
+            if (third.ErrorCode is null)
+            {
+                Thread.Sleep(2000);
+                var before = Process.GetProcessesByName("BellatrixVerbsApp").Length;
+                var closed = cli.Run("desktop", "close-session", "--session", "n", "--json");
+                Thread.Sleep(2000);
+                steps.Add(new { name = "BellatrixVerbsApp processes before/after the CLI's close-session on a launched session", before, after = Process.GetProcessesByName("BellatrixVerbsApp").Length, exit = closed.ExitCode });
+            }
+        });
+
+        // Round 2: the items of a combo box, scoped to the combo box; and what the disabled-button double-click does.
+        Group("combo items scoped to the combo box", () =>
+        {
+            Reset();
+            var fruit = El("Fruit");
+            OnMain("POST", $"/element/{fruit}/click");
+            Thread.Sleep(300);
+            var scoped = Step("scoped: .//ListItem[@Name='Cherry'] under the combo box", "POST", $"/element/{fruit}/elements", new JsonObject { ["using"] = "xpath", ["value"] = ".//ListItem[@Name='Cherry']" });
+            var global = Step("global: //ListItem[@Name='Cherry']", "POST", "/elements", new JsonObject { ["using"] = "xpath", ["value"] = "//ListItem[@Name='Cherry']" });
+            var ids = scoped?.Elements ?? new List<string>();
+            steps.Add(new { name = "scoped ids / global ids", scoped = ids, global = global?.Elements });
+            if (ids.Count > 0)
+            {
+                Step("scoped: displayed of the first item", "GET", $"/element/{ids[0]}/displayed");
+                Step("scoped: location of the first item", "GET", $"/element/{ids[0]}/location");
+                Step("scoped: click the first scoped item", "POST", $"/element/{ids[0]}/click", effect: true);
+            }
+
+            Step("combo text after", "GET", $"/element/{fruit}/text");
+            Step("combo ExpandCollapseState after", "GET", $"/element/{fruit}/attribute/ExpandCollapse.ExpandCollapseState");
+
+            // The same with the second scoped hit, from a collapsed combo box.
+            Reset();
+            OnMain("POST", $"/element/{fruit}/click");
+            Thread.Sleep(300);
+            var again = Find(record.SessionId, "//ListItem[@Name='Apple']").Element;
+            Step("global: click the first //ListItem[@Name='Apple']", "POST", $"/element/{again}/click", effect: true);
+            Step("combo text after", "GET", $"/element/{fruit}/text");
+        });
+
+        Group("disabled and hidden targets of the new verbs", () =>
+        {
+            Reset();
+            var off = El("DisabledButton");
+            Step("moveto the disabled button", "POST", "/moveto", new JsonObject { ["element"] = off });
+            Step("doubleclick on the disabled button", "POST", "/doubleclick", effect: true);
+            Step("moveto, click button 2 on the disabled button", "POST", "/moveto", new JsonObject { ["element"] = off });
+            Step("right click on the disabled button", "POST", "/click", new JsonObject { ["button"] = 2 }, effect: true);
+            Step("moveto an unknown element id", "POST", "/moveto", new JsonObject { ["element"] = "1.2.3" });
+            Step("element screenshot of an unknown element id", "GET", "/element/1.2.3/screenshot");
+            Step("element screenshot of the disabled button", "GET", $"/element/{off}/screenshot");
+        });
+
         File.WriteAllText(Path.Combine(artifacts, "probe-results.json"), JsonSerializer.Serialize(steps, new JsonSerializerOptions { WriteIndented = true }));
     }
 
