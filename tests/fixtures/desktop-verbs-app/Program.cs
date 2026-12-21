@@ -39,7 +39,9 @@ internal static class Program
             var panel = new StackPanel { Margin = new Thickness(12) };
             panel.Children.Add(label);
             panel.Children.Add(ok);
-            new Window { Title = "Verbs Popup", Width = 260, Height = 160, Content = panel }.Show();
+            var popup = new Window { Title = "Verbs Popup", Width = 260, Height = 160, Content = panel };
+            popup.Closed += (_, _) => status.Text = "popup-closed";
+            popup.Show();
         };
 
         // Two windows whose titles overlap: "Foo" is also contained in "Foo Settings". Foo is opened first, so Foo Settings is on top
@@ -126,7 +128,8 @@ internal static class Program
 
         var window = new Window { Title = "Bellatrix Verbs", Width = 640, Height = 460, Content = main };
         window.StateChanged += (_, _) => status.Text = "state=" + window.WindowState;
-        new Application().Run(window);
+        // The process ends with the main window, so a popup that is still open cannot keep a closed test app alive.
+        new Application { ShutdownMode = ShutdownMode.OnMainWindowClose }.Run(window);
     }
 
     private static void Later(int milliseconds, Action action)
