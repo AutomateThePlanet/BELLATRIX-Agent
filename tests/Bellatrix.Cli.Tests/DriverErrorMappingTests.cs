@@ -107,6 +107,7 @@ public class DriverErrorMappingTests : IDisposable
     [InlineData(17, "javascript error", "javascript_error")]
     [InlineData(23, "no such window", "no_such_window")]
     [InlineData(32, "invalid selector", "invalid_selector")]
+    [InlineData(19, "XPath Lookup Error", "invalid_selector")] // what WinAppDriver 1.2 answers for a malformed XPath (seen in the Desktop E2E job)
     [InlineData(13, "unknown error", "driver_error")]
     public void Desktop_AWinAppDriverJsonWireAnswer_IsMappedToo(int wireStatus, string error, string expectedCode)
     {

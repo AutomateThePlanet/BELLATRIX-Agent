@@ -173,10 +173,10 @@ public class DesktopVerbsE2ETests
             Assert.True(missing.ExitCode != 0 && missing.ErrorCode == "element_not_found", $"expected element_not_found, got exit {missing.ExitCode}: {missing.Stdout}");
             return $"exit {missing.ExitCode}, code {missing.ErrorCode}, {(DateTime.UtcNow - started).TotalSeconds:F1}s";
         });
-        Verb("click (an invalid XPath is the driver's answer, not element_not_found or driver_unreachable)", () =>
+        Verb("click (a malformed XPath is invalid_selector: WinAppDriver answers \"XPath Lookup Error\")", () =>
         {
             var invalid = cli.Run("desktop", "click", "--session", "v", "--locator", "//[", "--json");
-            Assert.True(invalid.ExitCode != 0 && invalid.ErrorCode is "invalid_selector" or "driver_error", $"expected invalid_selector (or driver_error), got exit {invalid.ExitCode}: {invalid.Stdout}");
+            Assert.True(invalid.ExitCode != 0 && invalid.ErrorCode == "invalid_selector", $"expected invalid_selector, got exit {invalid.ExitCode}: {invalid.Stdout}");
             return $"exit {invalid.ExitCode}, code {invalid.ErrorCode}: {invalid.Stdout}";
         });
         Verb("is-visible / is-enabled (missing element is an error, not false)", () =>

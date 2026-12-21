@@ -23,7 +23,8 @@ installs with `--add-source` ([docs/INSTALL-PREVIEW.md](docs/INSTALL-PREVIEW.md)
 - Web, desktop and mobile: a failure the driver answered keeps its own error code. New codes `element_not_interactable`, `stale_element`,
   `invalid_selector`, `no_such_window`, `javascript_error`, `wait_timeout` and `driver_error` (any other answer of the driver; its message is
   passed through). `driver_unreachable` is now only for a failure to connect: nothing answered, the connection broke or timed out, or the local driver
-  could not be started. A script that waited on `driver_unreachable` for a not-clickable element must read the new codes. The error table in
+  could not be started. WinAppDriver 1.2 answers a malformed XPath with the JSON Wire error `XPath Lookup Error`; that is now `invalid_selector`
+  too (Selenium 4 does not know the name). A script that waited on `driver_unreachable` for a not-clickable element must read the new codes. The error table in
   `docs/TESTING.md` lists them.
 
 ### Fixed
