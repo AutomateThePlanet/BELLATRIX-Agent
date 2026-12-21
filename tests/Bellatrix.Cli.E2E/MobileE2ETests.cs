@@ -1,6 +1,6 @@
 namespace Bellatrix.Cli.E2E;
 
-/// <summary>Mobile over Appium 2 (uiautomator2) on 4723: an Android emulator with ApiDemos.</summary>
+/// <summary>Mobile over Appium 3 (uiautomator2) on 4723: an Android emulator with ApiDemos.</summary>
 public class MobileE2ETests
 {
     [E2EFact(Gates = "MOBILE")]
