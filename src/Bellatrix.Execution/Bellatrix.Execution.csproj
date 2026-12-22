@@ -25,7 +25,7 @@
          pinned to 4.55.0 so the whole Selenium stack resolves to one version. WebDriverManager fetches local
          browser-driver binaries. -->
     <PackageReference Include="Selenium.Support" Version="4.55.0" />
-    <PackageReference Include="WebDriverManager" Version="2.17.6" />
+    <PackageReference Include="WebDriverManager" Version="2.17.7" />
     <!-- WebDriverManager 2.17.6 pulls AngleSharp 1.1.2 (GHSA-pgww-w46g-26qg, fixed in 1.5.0); pin the fixed 1.x directly.
          Drop this line when WebDriverManager ships a fixed dependency. -->
     <PackageReference Include="AngleSharp" Version="1.11.2" />
